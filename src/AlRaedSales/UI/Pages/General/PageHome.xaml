@@ -1,0 +1,15 @@
+<UserControl x:Class="AlRaedSales.UI.Pages.General.PageHome"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+    <!-- Pattern E (design system §3.6): welcome and shortcuts to the screens this user may open.
+         Statistics cards are deferred until the services can count correctly for every role. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="{StaticResource Pad.Workspace}">
+            <TextBlock x:Name="TxtWelcome" Style="{StaticResource Text.H1}" />
+            <TextBlock x:Name="TxtDate" Style="{StaticResource Text.Caption}" Margin="0,4,0,0" />
+            <TextBlock Text="{x:Static l:Lang.Home_Shortcuts}" Style="{StaticResource Text.H2}" Margin="0,28,0,14" />
+            <WrapPanel x:Name="Shortcuts" />            <TextBlock Text="{x:Static l:Lang.Home_Intro}" Style="{StaticResource Text.Caption}" Margin="0,8,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

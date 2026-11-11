@@ -1,0 +1,311 @@
+﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using AlRaedSales.Controls;
+using AlRaedSales.Themes;
+using AlRaedSales.UI.Pages.General;
+using AlRaedSales.Utils;
+using Utility.Properties.Langs;
+
+namespace AlRaedSales;
+
+/// <summary>
+/// Shell (design system §1): main menu on the right, top bar, tabs of open screens, toasts and quick search.
+/// Rebuilds the menu whenever the session's permissions change, and closes tabs that lost their permission.
+/// </summary>
+public partial class MainWindow : AppWindow
+{
+    private bool _signingOut;
+    private bool _navApplied;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        SD.Main = this;
+        Nav.ItemInvoked += OpenPage;
+        Nav.CompactToggled += compact => { SD.Prefs.NavCollapsed = compact; SD.SavePrefs(); Nav.SetCompact(compact); };
+        SD.User.Changed += OnSessionChanged;
+        ThemeManager.Changed += UpdateThemeButton;
+        CommandBindings.Add(new CommandBinding(TabCommands.Close, (_, e) => { if (e.Parameter is TabItem t) TryClose(t); }));
+        InputBindings.Add(new KeyBinding(new RelayCommand(CloseCurrentTab), Key.W, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new RelayCommand(NextTab), Key.Tab, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new RelayCommand(OpenSearch), Key.K, ModifierKeys.Control));
+        KeyDown += OnKeyDown;
+        SizeChanged += (_, _) => ApplyNavMode();
+        Loaded += (_, _) =>
+        {
+            RefreshSession();
+            ApplyNavMode();
+            UpdateThemeButton();
+            OpenPage(SM.Home);
+        };
+    }
+
+    // ── session & menu ─────────────────────────────────────────────
+
+    private void OnSessionChanged() => Dispatcher.BeginInvoke(() =>
+    {
+        if (_signingOut) return;
+        if (SD.User.IsSignedIn) { RefreshSession(); return; }
+        // The session was ended without a sign-out request (e.g. this user was deactivated): back to sign-in.
+        _signingOut = true;
+        SD.Main = null;
+        new FrmLogin().Show();
+        Close();
+    });
+
+    private void RefreshSession()
+    {
+        TxtUser.Text = SD.User.UserName;
+        TxtInitial.Text = SD.User.UserName.Length > 0 ? SD.User.UserName[..1] : "";
+        TxtRole.Text = SM.RoleName(SD.User.RoleCode);
+        // A user named after their role would read twice ("Admin / Admin"): the role line is then hidden.
+        TxtRole.Visibility = TxtRole.Text.Length == 0 || TxtRole.Text == SD.User.UserName.Trim() ? Visibility.Collapsed : Visibility.Visible;
+        Nav.Build(SM.Visible(SD.User.Has));
+
+        // Tabs whose screen is no longer permitted are closed (edits cannot be kept without the permission).
+        foreach (var t in Tabs.Items.OfType<TabItem>().ToList())
+            if (t.Tag is NavItem { Permission: { } p } && !SD.User.Has(p)) Tabs.Items.Remove(t);
+        if (Tabs.SelectedItem is TabItem { Tag: NavItem current }) Nav.SetActive(current.Key);
+    }
+
+    /// <summary>Collapses the menu below 1280 px unless the user pinned a state.</summary>
+    private void ApplyNavMode()
+    {
+        if (!IsLoaded) return;
+        var compact = SD.Prefs.NavCollapsed ?? ActualWidth < 1280;
+        if (compact == Nav.IsCompact && _navApplied) return;
+        _navApplied = true;
+        Nav.SetCompact(compact);
+    }
+
+    // ── tabs ───────────────────────────────────────────────────────
+
+    /// <summary>Opens a screen in a tab, or focuses its tab if already open.</summary>
+    public void OpenPage(NavItem item)
+    {
+        if (item.Create is null) return;
+        foreach (TabItem t in Tabs.Items)
+            if (t.Tag is NavItem n && n.Key == item.Key) { Tabs.SelectedItem = t; return; }
+
+        var section = SM.Sections().FirstOrDefault(s => s.Key == item.SectionKey);
+        var tab = new TabItem { Tag = item, Header = item.Title, Content = item.Create() };
+        tab.SetResourceReference(Ui.AccentProperty, section?.AccentKey ?? "Primary");
+        Ui.SetClosable(tab, item.Key != SM.Home.Key);
+        tab.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) TryClose(tab); };
+        Tabs.Items.Add(tab);
+        Tabs.SelectedItem = tab;
+    }
+
+    /// <summary>The page in the selected tab.</summary>
+    public UserControl? CurrentPage => (Tabs.SelectedItem as TabItem)?.Content as UserControl;
+
+    /// <summary>Opens the document's screen and loads the document into it.</summary>
+    public async Task OpenDocument(Utility.DocumentType type, int id)
+    {
+        var item = SM.Find(SM.KeyFor(type));
+        if (item is null || (item.Permission is not null && !SD.User.Has(item.Permission))) return;
+        OpenPage(item);
+        switch (CurrentPage)
+        {
+            case UI.Pages.Documents.PageDocument d: await d.Load(id); break;
+            case UI.Pages.Documents.PageVoucher v: await v.Load(id); break;
+        }
+    }
+
+    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource != Tabs || Tabs.SelectedItem is not TabItem { Tag: NavItem item }) return;
+        var section = SM.Sections().FirstOrDefault(s => s.Key == item.SectionKey);
+        TxtScreen.Text = item.Title;
+        TxtPath.Text = section is null || section.IsLeaf ? Lang.Nav_Home : $"{Lang.Nav_Home}  /  {section.Title}  /  {item.Title}";
+        Nav.SetActive(item.Key);
+    }
+
+    /// <summary>Closes a tab; a screen with unsaved edits asks first (all close paths come here).</summary>
+    private void TryClose(TabItem tab)
+    {
+        if (!Ui.GetClosable(tab)) return;
+        if (tab.Content is IDirtyAware { IsDirty: true } && !DialogWindow.Confirm(Lang.Ask_DiscardChanges)) return;
+        Tabs.Items.Remove(tab);
+    }
+
+    private void CloseCurrentTab()
+    {
+        if (Tabs.SelectedItem is TabItem t) TryClose(t);
+    }
+
+    private void NextTab()
+    {
+        if (Tabs.Items.Count > 1) Tabs.SelectedIndex = (Tabs.SelectedIndex + 1) % Tabs.Items.Count;
+    }
+
+    /// <summary>Esc closes the current tab, unless a control used it first (grid edit, open drop-down, popup).</summary>
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || e.Handled || SearchPopup.IsOpen) return;
+        if (Keyboard.FocusedElement is TextBox box && FindAncestor<DataGrid>(box) is not null) return; // leaving a grid cell edit
+        CloseCurrentTab();
+        e.Handled = true;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject d) where T : DependencyObject
+    {
+        for (DependencyObject? x = d; x is not null; x = VisualTreeHelper.GetParent(x) ?? LogicalTreeHelper.GetParent(x))
+            if (x is T t) return t;
+        return null;
+    }
+
+    // ── top bar ────────────────────────────────────────────────────
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        // Utility.ThemeMode is spelled out: inside Window, ThemeMode names WPF's own property.
+        SD.Prefs.ThemeMode = ThemeManager.IsDark ? Utility.ThemeMode.Light : Utility.ThemeMode.Dark;
+        ThemeManager.ApplySaved(SD.Prefs);
+        SD.SavePrefs();
+    }
+
+    private void UpdateThemeButton() => Ui.SetIcon(BtnTheme, ThemeManager.IsDark ? "sun" : "moon");
+
+    private void Help_Click(object sender, RoutedEventArgs e) =>
+        DialogWindow.Show(Lang.Top_Help, Lang.Help_Shortcuts, DialogKind.Info, Lang.Btn_Ok);
+
+    private void User_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = BtnUser, Placement = PlacementMode.Bottom };
+        menu.Items.Add(new MenuItem { Header = SD.User.UserName, IsEnabled = false });
+        var pwd = new MenuItem { Header = Lang.User_ChangePassword, IsEnabled = false, InputGestureText = Lang.Nav_Soon };
+        Ui.SetIcon(pwd, "lock");
+        menu.Items.Add(pwd);
+        menu.Items.Add(new Separator());
+        var signOut = new MenuItem { Header = Lang.Btn_SignOut };
+        Ui.SetIcon(signOut, "logout");
+        signOut.Click += (_, _) => SignOut();
+        menu.Items.Add(signOut);
+        menu.IsOpen = true;
+    }
+
+    private void SignOut()
+    {
+        var dirty = Tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Content is IDirtyAware { IsDirty: true });
+        if (dirty is not null)
+        {
+            Tabs.SelectedItem = dirty;
+            if (!DialogWindow.Confirm(Lang.Ask_DiscardChanges)) return;
+        }
+        _signingOut = true;
+        SD.User.SignOut();
+        SD.Main = null;
+        new FrmLogin().Show();
+        Close();
+    }
+
+    // ── quick search ───────────────────────────────────────────────
+
+    private void Search_Click(object sender, RoutedEventArgs e) => OpenSearch();
+
+    private void OpenSearch()
+    {
+        TxtQuick.Text = "";
+        FillQuick("");
+        SearchPopup.IsOpen = true;
+        Dispatcher.BeginInvoke(() => TxtQuick.Focus(), DispatcherPriority.Input);
+    }
+
+    /// <summary>Only permitted screens that are already built are offered.</summary>
+    private void FillQuick(string text)
+    {
+        var items = SM.Visible(SD.User.Has).SelectMany(s => s.Items.Select(i => (Item: i, Section: s)))
+            .Where(x => x.Item.IsReady && (text.Length == 0 || x.Item.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase)))
+            .Select(x => new ListBoxItem { Content = x.Section.IsLeaf ? x.Item.Title : $"{x.Item.Title}   ·   {x.Section.Title}", Tag = x.Item })
+            .ToList();
+        LstQuick.ItemsSource = items;
+        LstQuick.SelectedIndex = items.Count > 0 ? 0 : -1;
+    }
+
+    private void Quick_TextChanged(object sender, TextChangedEventArgs e) => FillQuick(TxtQuick.Text.Trim());
+
+    private void Quick_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Down && LstQuick.Items.Count > 0) { LstQuick.SelectedIndex = Math.Min(LstQuick.SelectedIndex + 1, LstQuick.Items.Count - 1); e.Handled = true; }
+        else if (e.Key == Key.Up && LstQuick.Items.Count > 0) { LstQuick.SelectedIndex = Math.Max(LstQuick.SelectedIndex - 1, 0); e.Handled = true; }
+        else if (e.Key == Key.Enter) { PickQuick(); e.Handled = true; }
+        else if (e.Key == Key.Escape) { SearchPopup.IsOpen = false; e.Handled = true; }
+    }
+
+    private void Quick_MouseUp(object sender, MouseButtonEventArgs e) => PickQuick();
+
+    private void PickQuick()
+    {
+        if (LstQuick.SelectedItem is not ListBoxItem { Tag: NavItem item }) return;
+        SearchPopup.IsOpen = false;
+        OpenPage(item);
+    }
+
+    // ── toasts ─────────────────────────────────────────────────────
+
+    /// <summary>Toast (design system §8): Surface card, 4 px state strip on the start edge, state icon, up to 3.</summary>
+    public void ShowToast(string message, NotifyKind kind)
+    {
+        var (icon, color) = kind switch
+        {
+            NotifyKind.Error => ("error", "Danger"),
+            NotifyKind.Success => ("success", "Success"),
+            _ => ("info", "Info"),
+        };
+        var strip = new Border { Width = 4, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(2) };
+        strip.SetResourceReference(Border.BackgroundProperty, color);
+        var ic = new Icon { Kind = icon, Size = 20, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+        ic.SetResourceReference(Control.ForegroundProperty, color);
+        var text = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "Text.Primary");
+        var row = new DockPanel { Margin = new Thickness(16, 12, 14, 12) };
+        DockPanel.SetDock(ic, Dock.Left);
+        row.Children.Add(ic);
+        row.Children.Add(text);
+        var toast = new Border
+        {
+            CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(0, 8, 0, 0), Opacity = 0,
+            Child = new Grid { Children = { row, strip } }, Cursor = Cursors.Hand,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 48, ShadowDepth = 16, Direction = 270, Opacity = 0.24 },
+        };
+        toast.SetResourceReference(Border.BackgroundProperty, "Surface");
+        toast.SetResourceReference(Border.BorderBrushProperty, "Border");
+        toast.MouseUp += (_, _) => ToastHost.Children.Remove(toast);
+
+        while (ToastHost.Children.Count >= 3) ToastHost.Children.RemoveAt(0);
+        ToastHost.Children.Add(toast);
+        toast.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(200)));
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(kind == NotifyKind.Error ? 6 : 3) };
+        timer.Tick += (_, _) => { timer.Stop(); ToastHost.Children.Remove(toast); };
+        timer.Start();
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_signingOut && Tabs.Items.OfType<TabItem>().Any(t => t.Content is IDirtyAware { IsDirty: true })
+            && !DialogWindow.Confirm(Lang.Ask_DiscardChanges))
+            e.Cancel = true;
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        SD.User.Changed -= OnSessionChanged;
+        ThemeManager.Changed -= UpdateThemeButton;
+        base.OnClosed(e);
+        if (!_signingOut) Application.Current.Shutdown();
+    }
+}
+
+public sealed class RelayCommand(Action run) : ICommand
+{
+    public event EventHandler? CanExecuteChanged { add { } remove { } }
+    public bool CanExecute(object? parameter) => true;
+    public void Execute(object? parameter) => run();
+}

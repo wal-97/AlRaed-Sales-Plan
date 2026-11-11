@@ -1,0 +1,237 @@
+using System.Collections;
+using System.ComponentModel;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using AlRaedSales.Utils;
+using Domain.Models;
+using Domain.Security;
+using EntityDB.ServicesFolder.MasterFolder;
+using EntityDB.ServicesFolder.Posting;
+using Microsoft.Win32;
+using Utility;
+using Utility.Properties.Langs;
+
+namespace AlRaedSales.UI.Pages.Reports;
+
+public enum ReportKind
+{
+    Sales = 1, Purchases, SaleReturns, PurchaseReturns, Quotations, StockIn, StockOut, Transfers, Damages, Adjustments,
+    Receipts, Payments, Expenses, Profit, LosingSales, Statement, Stock, ItemMovement, TrialBalance, Audit,
+}
+
+/// <summary>All reports on one screen; the group decides which reports are offered first.</summary>
+public partial class PageReports : UserControl
+{
+    private readonly ReportService _svc = SD.Get<ReportService>();
+    private IList? _rows;
+    private bool _initialized;
+
+    private static readonly Dictionary<ReportKind, DocumentType> DocTypes = new()
+    {
+        [ReportKind.Sales] = DocumentType.Sale, [ReportKind.Purchases] = DocumentType.Purchase, [ReportKind.SaleReturns] = DocumentType.SaleReturn,
+        [ReportKind.PurchaseReturns] = DocumentType.PurchaseReturn, [ReportKind.Quotations] = DocumentType.Quotation,
+        [ReportKind.StockIn] = DocumentType.StockIn, [ReportKind.StockOut] = DocumentType.StockOut, [ReportKind.Transfers] = DocumentType.Transfer,
+        [ReportKind.Damages] = DocumentType.Damage, [ReportKind.Adjustments] = DocumentType.StockAdjustment,
+        [ReportKind.Receipts] = DocumentType.Receipt, [ReportKind.Payments] = DocumentType.Payment, [ReportKind.Expenses] = DocumentType.Expense,
+    };
+
+    public PageReports(string group)
+    {
+        InitializeComponent();
+        var kinds = group switch
+        {
+            "lists" => new[] { ReportKind.Sales, ReportKind.Purchases, ReportKind.SaleReturns, ReportKind.PurchaseReturns, ReportKind.Quotations,
+                ReportKind.Receipts, ReportKind.Payments, ReportKind.Expenses },
+            "profit" => [ReportKind.Profit, ReportKind.LosingSales],
+            "stock" => [ReportKind.Stock, ReportKind.ItemMovement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
+            "accounts" => [ReportKind.Statement, ReportKind.TrialBalance],
+            _ => [ReportKind.Audit],
+        };
+        TxtTitle.Text = group switch
+        {
+            "lists" => Lang.Nav_RepLists, "profit" => Lang.Nav_RepProfit, "stock" => Lang.Nav_RepStock, "accounts" => Lang.Nav_RepAccounts,
+            _ => Lang.Nav_Audit,
+        };
+        TxtSubtitle.Text = Lang.Rep_Sub;
+        CmbReport.ItemsSource = kinds.Select(k => new Choice<ReportKind>(k, EnumText.For(k))).ToList();
+        CmbCurrency.ItemsSource = EnumText.Items<Currency>();
+        CmbCurrency.SelectedValue = Currency.IQD;
+        CmbBy.ItemsSource = EnumText.Items<ProfitBy>();
+        CmbBy.SelectedValue = ProfitBy.Invoice;
+        DpFrom.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        DpTo.SelectedDate = DateTime.Today;
+        BtnExport.Visibility = SD.User.Has(Permissions.Export) ? Visibility.Visible : Visibility.Collapsed;
+        BtnPrint.Visibility = SD.User.Has(Permissions.Print) ? Visibility.Visible : Visibility.Collapsed;
+        Loaded += async (_, _) =>
+        {
+            if (_initialized) return;
+            _initialized = true;
+            var accounts = await SD.Get<AccountDataServices>().List();
+            var accItems = new List<Choice<int?>> { new(null, Lang.All) };
+            accItems.AddRange(accounts.Select(a => new Choice<int?>(a.Id, a.Name)));
+            CmbAccount.ItemsSource = accItems;
+            CmbAccount.SelectedIndex = 0;
+            CmbProduct.ItemsSource = await SD.Get<ProductDataServices>().Search(take: 5000);
+            var whs = new List<Choice<int?>> { new(null, Lang.All) };
+            whs.AddRange((await SD.Get<WarehouseDataServices>().List()).Select(w => new Choice<int?>(w.Id, w.Name)));
+            CmbWarehouse.ItemsSource = whs;
+            CmbWarehouse.SelectedIndex = 0;
+            CmbReport.SelectedIndex = 0;
+        };
+    }
+
+    private ReportKind Kind => (ReportKind)(CmbReport.SelectedValue ?? ReportKind.Sales);
+
+    private void Report_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        var k = Kind;
+        var isDocs = DocTypes.ContainsKey(k);
+        FFrom.Visibility = FTo.Visibility = k is ReportKind.Stock or ReportKind.TrialBalance ? Visibility.Collapsed : Visibility.Visible;
+        FAccount.Visibility = isDocs || k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
+        FCurrency.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
+        FProduct.Visibility = k == ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
+        FWarehouse.Visibility = k is ReportKind.Stock or ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
+        FBy.Visibility = k == ReportKind.Profit ? Visibility.Visible : Visibility.Collapsed;
+        FDetailed.Visibility = isDocs ? Visibility.Visible : Visibility.Collapsed;
+        ShowRows(null, Lang.Rep_PressRefresh);
+    }
+
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        var from = DateOnly.FromDateTime(DpFrom.SelectedDate ?? DateTime.Today);
+        var to = DateOnly.FromDateTime(DpTo.SelectedDate ?? DateTime.Today); // "to" includes the whole day: documents are dated by day
+        var account = CmbAccount.SelectedValue as int?;
+        var k = Kind;
+        IList rows = k switch
+        {
+            _ when DocTypes.TryGetValue(k, out var t) => await _svc.Documents(t, from, to, account, ChkDetailed.IsChecked == true),
+            ReportKind.Profit => await _svc.Profit((ProfitBy)(CmbBy.SelectedValue ?? ProfitBy.Invoice), from, to),
+            ReportKind.LosingSales => await _svc.LosingSales(from, to),
+            ReportKind.Statement when account is not null => await _svc.Statement(account.Value, (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), from, to),
+            ReportKind.Stock => await _svc.Stock(CmbWarehouse.SelectedValue as int?),
+            ReportKind.ItemMovement when CmbProduct.SelectedValue is int p => await _svc.ItemMovement(p, from, to, CmbWarehouse.SelectedValue as int?),
+            ReportKind.TrialBalance => await _svc.TrialBalance(),
+            ReportKind.Audit => await _svc.Audit(from, to),
+            _ => new List<object>(),
+        };
+        if (rows.Count == 0 && k is ReportKind.Statement or ReportKind.ItemMovement && (account is null && k == ReportKind.Statement || CmbProduct.SelectedValue is null && k == ReportKind.ItemMovement))
+        {
+            ShowRows(null, Lang.Rep_ChooseFilter);
+            return;
+        }
+        ShowRows(rows, Lang.Rep_NoResults);
+    }
+
+    private void ShowRows(IList? rows, string emptyText)
+    {
+        _rows = rows;
+        ResultGrid.ItemsSource = rows;
+        var empty = rows is null || rows.Count == 0;
+        EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        TxtEmpty.Text = emptyText;
+        TxtTotals.Text = rows is null ? "" : Totals(rows);
+    }
+
+    /// <summary>Totals by currency of the main amount column(s).</summary>
+    private static string Totals(IList rows)
+    {
+        if (rows.Count == 0) return "";
+        var type = rows[0]!.GetType();
+        var amount = new[] { "Net", "Profit", "Value", "Balance", "Difference" }.Select(type.GetProperty).FirstOrDefault(p => p is not null);
+        if (amount is null) return string.Format(Lang.Fmt_Count, rows.Count);
+        var currency = type.GetProperty("Currency");
+        if (amount.Name == "Balance" && type.Name == "StatementRow")
+            return $"{Lang.Rep_ClosingBalance}: {((decimal)amount.GetValue(rows[^1])!).ToString("#,0.##", AppCulture.Culture)}";
+        var groups = rows.Cast<object>().GroupBy(r => currency?.GetValue(r) as Currency? ?? Currency.IQD);
+        return string.Join("    ", groups.Select(g =>
+            $"{EnumText.For(g.Key)}: {g.Sum(r => (decimal?)amount.GetValue(r) ?? 0).ToString("#,0.##", AppCulture.Culture)}"))
+            + "    " + string.Format(Lang.Fmt_Count, rows.Count);
+    }
+
+    /// <summary>Column headers from Lang ("Col_&lt;Property&gt;"), ids hidden, numbers left-to-right, enums and booleans as text.</summary>
+    private void Grid_AutoGeneratingColumn(object? sender, DataGridAutoGeneratingColumnEventArgs e)
+    {
+        var name = e.PropertyName;
+        if (name is "Id" or "DocumentId" or "AccountId" or "ProductId" or "UserId" or "IsReversal" || name.EndsWith("Id"))
+        {
+            e.Cancel = true;
+            return;
+        }
+        e.Column.Header = Lang.ResourceManager.GetString("Col_" + name, Lang.Culture) ?? name;
+        if (e.Column is not DataGridTextColumn col || col.Binding is not Binding b) return;
+        var t = Nullable.GetUnderlyingType(e.PropertyType) ?? e.PropertyType;
+        if (t == typeof(decimal))
+        {
+            b.StringFormat = "#,0.####";
+            col.ElementStyle = (Style)FindResource("Grid.Text.Ltr");
+        }
+        else if (t == typeof(DateOnly) || t == typeof(DateTime))
+        {
+            b.StringFormat = t == typeof(DateTime) ? "yyyy/MM/dd HH:mm" : "yyyy/MM/dd";
+            col.ElementStyle = (Style)FindResource("Grid.Text.Ltr");
+        }
+        else if (t.IsEnum) b.Converter = (IValueConverter)FindResource("EnumText");
+        else if (t == typeof(bool)) b.Converter = (IValueConverter)FindResource("BoolText");
+        if (name is "Note" && b is not null) b.Converter = new NoteText();
+    }
+
+    private sealed class NoteText : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+            (value as string) switch { "opening" => Lang.Rep_Opening, "reversal" => Lang.Doc_StatusReversed, var s => s ?? "" };
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
+    }
+
+    private (List<string> Headers, List<List<string>> Rows) Table()
+    {
+        var cols = ResultGrid.Columns.OfType<DataGridBoundColumn>().ToList();
+        var headers = cols.Select(c => c.Header?.ToString() ?? "").ToList();
+        var rows = new List<List<string>>();
+        foreach (var item in _rows ?? Array.Empty<object>())
+        {
+            var cells = new List<string>();
+            foreach (var c in cols)
+            {
+                var b = (Binding)c.Binding;
+                var v = item!.GetType().GetProperty(b.Path.Path)?.GetValue(item);
+                if (b.Converter is not null) v = b.Converter.Convert(v!, typeof(string), null!, AppCulture.Culture);
+                cells.Add(v switch
+                {
+                    null => "",
+                    decimal d => d.ToString("#,0.####", AppCulture.Culture),
+                    DateOnly d => d.ToString("yyyy/MM/dd"),
+                    DateTime d => d.ToString("yyyy/MM/dd HH:mm"),
+                    _ => v.ToString() ?? "",
+                });
+            }
+            rows.Add(cells);
+        }
+        return (headers, rows);
+    }
+
+    private void Print_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rows is null || _rows.Count == 0) return;
+        var (h, r) = Table();
+        Printing.Open(Printing.TableHtml(EnumText.For(Kind), $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}", h, r));
+    }
+
+    /// <summary>Exports the shown rows as CSV (UTF-8 with BOM so Excel reads Arabic); needs the Export permission.</summary>
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rows is null || _rows.Count == 0 || !SD.User.Has(Permissions.Export)) return;
+        var dlg = new SaveFileDialog { Filter = "CSV|*.csv", FileName = $"{Kind}-{DateTime.Today:yyyyMMdd}.csv" };
+        if (dlg.ShowDialog() != true) return;
+        var (h, r) = Table();
+        static string Q(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join(",", h.Select(Q)));
+        foreach (var row in r) sb.AppendLine(string.Join(",", row.Select(Q)));
+        File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(true));
+        SD.Notify(Lang.Rep_Exported, NotifyKind.Success);
+    }
+}

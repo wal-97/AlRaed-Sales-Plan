@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Non-colour tokens (design system §3.8, §4, §10). Colours live only in ThemeManager. -->
+
+    <FontFamily x:Key="Font.Cairo">pack://application:,,,/AlRaedSales;component/Fonts/#Cairo</FontFamily>
+
+    <sys:Double x:Key="Size.Display">28</sys:Double>
+    <sys:Double x:Key="Size.H1">22</sys:Double>
+    <sys:Double x:Key="Size.H2">17</sys:Double>
+    <sys:Double x:Key="Size.H3">15</sys:Double>
+    <sys:Double x:Key="Size.Body">14</sys:Double>
+    <sys:Double x:Key="Size.Grid">13.5</sys:Double>
+    <sys:Double x:Key="Size.Label">13</sys:Double>
+    <sys:Double x:Key="Size.Caption">12</sys:Double>
+    <sys:Double x:Key="Size.Overline">11.5</sys:Double>
+
+    <sys:Double x:Key="Height.Control">40</sys:Double>
+    <sys:Double x:Key="Height.Compact">32</sys:Double>
+    <sys:Double x:Key="Height.Row">40</sys:Double>
+    <sys:Double x:Key="Height.TopBar">56</sys:Double>
+    <GridLength x:Key="Row.TopBar">56</GridLength>
+    <sys:Double x:Key="Height.TabStrip">40</sys:Double>
+    <sys:Double x:Key="Width.Nav">224</sys:Double>
+    <sys:Double x:Key="Width.NavCollapsed">64</sys:Double>
+    <sys:Double x:Key="Width.Form">420</sys:Double>
+
+    <CornerRadius x:Key="Radius.Small">5</CornerRadius>
+    <CornerRadius x:Key="Radius.Pager">6</CornerRadius>
+    <CornerRadius x:Key="Radius.Control">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Card">10</CornerRadius>
+    <CornerRadius x:Key="Radius.Dialog">14</CornerRadius>
+    <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+
+    <Thickness x:Key="Pad.Workspace">24</Thickness>
+    <Thickness x:Key="Pad.Card">20</Thickness>
+    <Thickness x:Key="Gap.Cards">16,0,0,0</Thickness>
+
+    <Duration x:Key="Motion.Hover">0:0:0.12</Duration>
+    <Duration x:Key="Motion.Nav">0:0:0.16</Duration>
+    <Duration x:Key="Motion.Dialog">0:0:0.14</Duration>
+    <Duration x:Key="Motion.Toast">0:0:0.2</Duration>
+</ResourceDictionary>

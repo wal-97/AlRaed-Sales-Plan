@@ -1,0 +1,1652 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>نظام الرائد للمبيعات</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="AllCompanies" xml:space="preserve">
+    <value>كل الشركات</value>
+  </data>
+  <data name="AllGroups" xml:space="preserve">
+    <value>كل المجموعات</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>(بلا)</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>نعم</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>لا</value>
+  </data>
+  <data name="Ask_Delete" xml:space="preserve">
+    <value>هل تريد حذف هذا السجل نهائياً؟</value>
+  </data>
+  <data name="Ask_DeleteProduct" xml:space="preserve">
+    <value>هل تريد حذف المادة مع تعبئاتها وأسعارها نهائياً؟ إن كان عليها حركات فسيُرفض الحذف، ويمكنك تعطيلها بدلاً منه.</value>
+  </data>
+  <data name="Btn_AddPrice" xml:space="preserve">
+    <value>سعر جديد</value>
+  </data>
+  <data name="Btn_AddUnit" xml:space="preserve">
+    <value>تعبئة جديدة</value>
+  </data>
+  <data name="Btn_Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Btn_CreateAdmin" xml:space="preserve">
+    <value>إنشاء حساب المدير</value>
+  </data>
+  <data name="Btn_Delete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Btn_Exit" xml:space="preserve">
+    <value>خروج</value>
+  </data>
+  <data name="Btn_New" xml:space="preserve">
+    <value>جديد</value>
+  </data>
+  <data name="Btn_RemoveRow" xml:space="preserve">
+    <value>حذف السطر</value>
+  </data>
+  <data name="Btn_Retry" xml:space="preserve">
+    <value>إعادة المحاولة</value>
+  </data>
+  <data name="Btn_Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Btn_SignIn" xml:space="preserve">
+    <value>دخول</value>
+  </data>
+  <data name="Btn_SignOut" xml:space="preserve">
+    <value>تسجيل الخروج</value>
+  </data>
+  <data name="Default_BaseUnit" xml:space="preserve">
+    <value>قطعة</value>
+  </data>
+  <data name="Err_AccountKindRequired" xml:space="preserve">
+    <value>اختر نوع الحساب.</value>
+  </data>
+  <data name="Err_AdminExists" xml:space="preserve">
+    <value>يوجد مستخدم مسبقاً، ولا يمكن إنشاء مدير أول مرة أخرى. سجّل الدخول.</value>
+  </data>
+  <data name="Err_AdminRoleMissing" xml:space="preserve">
+    <value>دور المدير غير موجود في قاعدة البيانات. تأكد من تطبيق الهجرات.</value>
+  </data>
+  <data name="Err_BarcodeDuplicate" xml:space="preserve">
+    <value>الباركود مكرر. لكل باركود فعّال تعبئة واحدة فقط.</value>
+  </data>
+  <data name="Err_BarcodeOwned" xml:space="preserve">
+    <value>الباركود {0} مستعمل في المادة «{1}».</value>
+  </data>
+  <data name="Err_BaseFactorOne" xml:space="preserve">
+    <value>معامل وحدة الأساس يجب أن يساوي 1.</value>
+  </data>
+  <data name="Err_BaseMustBeActive" xml:space="preserve">
+    <value>وحدة الأساس لا تُعطَّل.</value>
+  </data>
+  <data name="Err_CannotDeactivateSelf" xml:space="preserve">
+    <value>لا يمكنك تعطيل حسابك أنت.</value>
+  </data>
+  <data name="Err_ChooseAnotherDefault" xml:space="preserve">
+    <value>لإلغاء المخزن الافتراضي اجعل مخزناً آخر افتراضياً.</value>
+  </data>
+  <data name="Err_DefaultMustBeActiveSellable" xml:space="preserve">
+    <value>المخزن الافتراضي يجب أن يكون فعّالاً وقابلاً للبيع.</value>
+  </data>
+  <data name="Err_FactorPositive" xml:space="preserve">
+    <value>معامل التحويل يجب أن يكون رقماً أكبر من صفر.</value>
+  </data>
+  <data name="Err_InUse" xml:space="preserve">
+    <value>لا يمكن الحذف لأن السجل مستعمل في سجلات أخرى. يمكنك تعطيله بدلاً من ذلك.</value>
+  </data>
+  <data name="Err_LastAdmin" xml:space="preserve">
+    <value>لا يمكن تعطيل آخر مدير فعّال أو تغيير دوره.</value>
+  </data>
+  <data name="Err_LastDamagedWarehouse" xml:space="preserve">
+    <value>يجب أن يبقى مخزن تالف واحد فعّال على الأقل.</value>
+  </data>
+  <data name="Err_LogNameExists" xml:space="preserve">
+    <value>اسم الدخول مستعمل لمستخدم آخر.</value>
+  </data>
+  <data name="Err_LogNameRequired" xml:space="preserve">
+    <value>اسم الدخول مطلوب.</value>
+  </data>
+  <data name="Err_NameExists" xml:space="preserve">
+    <value>الاسم مستعمل مسبقاً.</value>
+  </data>
+  <data name="Err_NameRequired" xml:space="preserve">
+    <value>الاسم مطلوب.</value>
+  </data>
+  <data name="Err_OneBaseUnit" xml:space="preserve">
+    <value>يجب أن يكون للمادة وحدة أساس واحدة بالضبط.</value>
+  </data>
+  <data name="DefaultAdminName" xml:space="preserve">
+    <value>مدير النظام</value>
+  </data>
+  <data name="Err_PasswordTooShort" xml:space="preserve">
+    <value>كلمة المرور مطلوبة.</value>
+  </data>
+  <data name="Err_PermissionDenied" xml:space="preserve">
+    <value>ليست لديك صلاحية لهذه العملية.</value>
+  </data>
+  <data name="Err_PriceInvalid" xml:space="preserve">
+    <value>السعر يجب أن يكون رقماً لا يقل عن صفر.</value>
+  </data>
+  <data name="Err_PriceRepeated" xml:space="preserve">
+    <value>لا يتكرر نوع السعر والعملة في التعبئة نفسها.</value>
+  </data>
+  <data name="Err_RateDateExists" xml:space="preserve">
+    <value>يوجد سعر صرف لهذا اليوم مسبقاً.</value>
+  </data>
+  <data name="Err_RatePositive" xml:space="preserve">
+    <value>أدخل تاريخاً وسعر صرف أكبر من صفر.</value>
+  </data>
+  <data name="Err_RoleRequired" xml:space="preserve">
+    <value>اختر الدور.</value>
+  </data>
+  <data name="Err_SignInFailed" xml:space="preserve">
+    <value>اسم الدخول أو كلمة المرور غير صحيحة، أو الحساب معطّل.</value>
+  </data>
+  <data name="Err_SystemRecord" xml:space="preserve">
+    <value>هذا سجل نظام: لا يُحذف ولا يُعطَّل ولا يتغير نوعه.</value>
+  </data>
+  <data name="Err_TryAgain" xml:space="preserve">
+    <value>تعارضت العملية مع عملية أخرى. أعد المحاولة.</value>
+  </data>
+  <data name="Err_Unexpected" xml:space="preserve">
+    <value>حدث خطأ غير متوقع: {0}</value>
+  </data>
+  <data name="Err_UnitNameRepeated" xml:space="preserve">
+    <value>اسم التعبئة مكرر في المادة نفسها.</value>
+  </data>
+  <data name="Err_UnitNameRequired" xml:space="preserve">
+    <value>اسم التعبئة مطلوب.</value>
+  </data>
+  <data name="Fmt_Count" xml:space="preserve">
+    <value>العدد: {0}</value>
+  </data>
+  <data name="Fmt_PricesOf" xml:space="preserve">
+    <value>أسعار «{0}»</value>
+  </data>
+  <data name="Hint_PasswordKeep" xml:space="preserve">
+    <value>اتركها فارغة للإبقاء على كلمة المرور الحالية.</value>
+  </data>
+  <data name="Hint_ProductSearch" xml:space="preserve">
+    <value>ابحث بالاسم أو الباركود</value>
+  </data>
+  <data name="Hint_Units" xml:space="preserve">
+    <value>وحدة الأساس معاملها 1. التعبئة الأكبر معاملها عدد وحدات الأساس فيها (الكرتونة 12 مثلاً).</value>
+  </data>
+  <data name="Home_Intro" xml:space="preserve">
+    <value>اختر من القائمة الجانبية. الأقسام الظاهرة بحسب صلاحياتك.</value>
+  </data>
+  <data name="Home_Welcome" xml:space="preserve">
+    <value>أهلاً {0}</value>
+  </data>
+  <data name="Lbl_AccountKind" xml:space="preserve">
+    <value>نوع الحساب</value>
+  </data>
+  <data name="Lbl_Active" xml:space="preserve">
+    <value>فعّال</value>
+  </data>
+  <data name="Lbl_Address" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="Lbl_Barcode" xml:space="preserve">
+    <value>الباركود</value>
+  </data>
+  <data name="Lbl_BaseUnit" xml:space="preserve">
+    <value>وحدة الأساس</value>
+  </data>
+  <data name="Lbl_Color" xml:space="preserve">
+    <value>اللون</value>
+  </data>
+  <data name="Lbl_Company" xml:space="preserve">
+    <value>الشركة</value>
+  </data>
+  <data name="Lbl_CostCurrency" xml:space="preserve">
+    <value>عملة الكلفة</value>
+  </data>
+  <data name="Lbl_Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="Lbl_Database" xml:space="preserve">
+    <value>اسم قاعدة البيانات</value>
+  </data>
+  <data name="Lbl_Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Lbl_Default" xml:space="preserve">
+    <value>افتراضي</value>
+  </data>
+  <data name="Lbl_DefaultPriceLevel" xml:space="preserve">
+    <value>نوع السعر الافتراضي</value>
+  </data>
+  <data name="Lbl_Factor" xml:space="preserve">
+    <value>المعامل</value>
+  </data>
+  <data name="Lbl_FullName" xml:space="preserve">
+    <value>الاسم الكامل</value>
+  </data>
+  <data name="Lbl_Group" xml:space="preserve">
+    <value>المجموعة</value>
+  </data>
+  <data name="Lbl_IsBase" xml:space="preserve">
+    <value>أساس</value>
+  </data>
+  <data name="Lbl_LogName" xml:space="preserve">
+    <value>اسم الدخول</value>
+  </data>
+  <data name="Lbl_Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Lbl_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Lbl_Password" xml:space="preserve">
+    <value>كلمة المرور</value>
+  </data>
+  <data name="Lbl_PasswordConfirm" xml:space="preserve">
+    <value>تأكيد كلمة المرور</value>
+  </data>
+  <data name="Lbl_Permissions" xml:space="preserve">
+    <value>الصلاحيات</value>
+  </data>
+  <data name="Lbl_Phone" xml:space="preserve">
+    <value>الهاتف</value>
+  </data>
+  <data name="Lbl_Price" xml:space="preserve">
+    <value>السعر</value>
+  </data>
+  <data name="Lbl_PriceLevel" xml:space="preserve">
+    <value>نوع السعر</value>
+  </data>
+  <data name="Lbl_Prices" xml:space="preserve">
+    <value>الأسعار</value>
+  </data>
+  <data name="Lbl_ProductKind" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Lbl_ProductName" xml:space="preserve">
+    <value>اسم المادة</value>
+  </data>
+  <data name="Lbl_Role" xml:space="preserve">
+    <value>الدور</value>
+  </data>
+  <data name="Lbl_Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Lbl_Server" xml:space="preserve">
+    <value>الخادم</value>
+  </data>
+  <data name="Lbl_ShowInCashier" xml:space="preserve">
+    <value>تظهر في الكاشير</value>
+  </data>
+  <data name="Lbl_ShowInactive" xml:space="preserve">
+    <value>المعطّلة أيضاً</value>
+  </data>
+  <data name="Lbl_SortOrder" xml:space="preserve">
+    <value>ترتيب العرض</value>
+  </data>
+  <data name="Lbl_System" xml:space="preserve">
+    <value>نظام</value>
+  </data>
+  <data name="Lbl_TrackBatches" xml:space="preserve">
+    <value>تتبع الدفعات والصلاحية</value>
+  </data>
+  <data name="Lbl_UnitName" xml:space="preserve">
+    <value>التعبئة</value>
+  </data>
+  <data name="Lbl_Units" xml:space="preserve">
+    <value>التعبئات والباركود</value>
+  </data>
+  <data name="Lbl_UsdToIqd" xml:space="preserve">
+    <value>سعر الدولار بالدينار</value>
+  </data>
+  <data name="Lbl_WarehouseKind" xml:space="preserve">
+    <value>نوع المخزن</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>تسجيل الدخول</value>
+  </data>
+  <data name="Msg_Deleted" xml:space="preserve">
+    <value>تم الحذف.</value>
+  </data>
+  <data name="Msg_PermissionsReloaded" xml:space="preserve">
+    <value>حُدّثت صلاحيات جلستك الحالية.</value>
+  </data>
+  <data name="Msg_Saved" xml:space="preserve">
+    <value>تم الحفظ.</value>
+  </data>
+  <data name="Nav_Accounts" xml:space="preserve">
+    <value>الحسابات</value>
+  </data>
+  <data name="Nav_Companies" xml:space="preserve">
+    <value>الشركات</value>
+  </data>
+  <data name="Nav_ExchangeRates" xml:space="preserve">
+    <value>أسعار الصرف</value>
+  </data>
+  <data name="Nav_Groups" xml:space="preserve">
+    <value>المجموعات</value>
+  </data>
+  <data name="Nav_Home" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="Nav_Products" xml:space="preserve">
+    <value>المواد</value>
+  </data>
+  <data name="Nav_Roles" xml:space="preserve">
+    <value>الأدوار والصلاحيات</value>
+  </data>
+  <data name="Nav_Users" xml:space="preserve">
+    <value>المستخدمون</value>
+  </data>
+  <data name="Nav_Warehouses" xml:space="preserve">
+    <value>المخازن</value>
+  </data>
+  <data name="Note_AdminRole" xml:space="preserve">
+    <value>دور المدير يملك كل الصلاحيات دائماً، ولا تُعدَّل صلاحياته.</value>
+  </data>
+  <data name="Note_SystemAccount" xml:space="preserve">
+    <value>حساب نظام يُستعمل في الترحيل: يمكن تغيير اسمه فقط.</value>
+  </data>
+  <data name="Product_New" xml:space="preserve">
+    <value>مادة جديدة</value>
+  </data>
+  <data name="Role_Accountant" xml:space="preserve">
+    <value>محاسب</value>
+  </data>
+  <data name="Role_Admin" xml:space="preserve">
+    <value>مدير</value>
+  </data>
+  <data name="Role_Cashier" xml:space="preserve">
+    <value>كاشير</value>
+  </data>
+  <data name="Role_Storekeeper" xml:space="preserve">
+    <value>أمين مخزن</value>
+  </data>
+  <data name="Sec_Accounts" xml:space="preserve">
+    <value>الحسابات</value>
+  </data>
+  <data name="Sec_Admin" xml:space="preserve">
+    <value>الإدارة</value>
+  </data>
+  <data name="Sec_Main" xml:space="preserve">
+    <value>عام</value>
+  </data>
+  <data name="Sec_Stock" xml:space="preserve">
+    <value>المخزن</value>
+  </data>
+  <data name="Status_Connecting" xml:space="preserve">
+    <value>جارٍ الاتصال بالخادم...</value>
+  </data>
+  <data name="Status_Failed" xml:space="preserve">
+    <value>تعذّر الإقلاع. صحّح بيانات الخادم ثم أعد المحاولة.</value>
+  </data>
+  <data name="Status_Migrating" xml:space="preserve">
+    <value>جارٍ تجهيز قاعدة البيانات...</value>
+  </data>
+  <data name="SysAcc_CashCustomer" xml:space="preserve">
+    <value>زبون نقدي</value>
+  </data>
+  <data name="SysAcc_CostOfSales" xml:space="preserve">
+    <value>كلفة المبيعات</value>
+  </data>
+  <data name="SysAcc_DamageLoss" xml:space="preserve">
+    <value>خسائر التالف</value>
+  </data>
+  <data name="SysAcc_InstallmentDiscount" xml:space="preserve">
+    <value>خصم الأقساط</value>
+  </data>
+  <data name="SysAcc_Inventory" xml:space="preserve">
+    <value>المخزون</value>
+  </data>
+  <data name="SysAcc_OpeningBalances" xml:space="preserve">
+    <value>الأرصدة الافتتاحية</value>
+  </data>
+  <data name="SysAcc_Sales" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="SysAcc_StockVariance" xml:space="preserve">
+    <value>فروق الجرد</value>
+  </data>
+  <data name="Wh_Damaged" xml:space="preserve">
+    <value>مخزن التالف</value>
+  </data>
+  <data name="Wh_Main" xml:space="preserve">
+    <value>المخزن الرئيسي</value>
+  </data>
+  <data name="Res_Ok" xml:space="preserve">
+    <value>تمت العملية.</value>
+  </data>
+  <data name="Res_NotFound" xml:space="preserve">
+    <value>السجل غير موجود. ربما حُذف من جهاز آخر.</value>
+  </data>
+  <data name="Res_Invalid" xml:space="preserve">
+    <value>البيانات غير صالحة.</value>
+  </data>
+  <data name="Res_Duplicate" xml:space="preserve">
+    <value>القيمة مكررة.</value>
+  </data>
+  <data name="Res_InUse" xml:space="preserve">
+    <value>السجل مستعمل ولا يمكن حذفه.</value>
+  </data>
+  <data name="Res_Rejected" xml:space="preserve">
+    <value>العملية مرفوضة.</value>
+  </data>
+  <data name="Res_Conflict" xml:space="preserve">
+    <value>تعارضت العملية مع عملية أخرى. أعد المحاولة.</value>
+  </data>
+  <data name="Res_Failed" xml:space="preserve">
+    <value>فشلت العملية.</value>
+  </data>
+  <data name="Enum_Currency_IQD" xml:space="preserve">
+    <value>دينار</value>
+  </data>
+  <data name="Enum_Currency_USD" xml:space="preserve">
+    <value>دولار</value>
+  </data>
+  <data name="Enum_PriceLevel_Retail" xml:space="preserve">
+    <value>مفرد</value>
+  </data>
+  <data name="Enum_PriceLevel_Wholesale" xml:space="preserve">
+    <value>جملة</value>
+  </data>
+  <data name="Enum_PriceLevel_Installment" xml:space="preserve">
+    <value>أقساط</value>
+  </data>
+  <data name="Enum_ProductKind_Standard" xml:space="preserve">
+    <value>اعتيادية</value>
+  </data>
+  <data name="Enum_ProductKind_Packaged" xml:space="preserve">
+    <value>معبأة</value>
+  </data>
+  <data name="Enum_ProductKind_Service" xml:space="preserve">
+    <value>خدمية</value>
+  </data>
+  <data name="Enum_WarehouseKind_Sellable" xml:space="preserve">
+    <value>قابل للبيع</value>
+  </data>
+  <data name="Enum_WarehouseKind_Damaged" xml:space="preserve">
+    <value>تالف</value>
+  </data>
+  <data name="Enum_AccountKind_Customer" xml:space="preserve">
+    <value>زبون</value>
+  </data>
+  <data name="Enum_AccountKind_Supplier" xml:space="preserve">
+    <value>مورد</value>
+  </data>
+  <data name="Enum_AccountKind_CashBox" xml:space="preserve">
+    <value>صندوق</value>
+  </data>
+  <data name="Enum_AccountKind_Expense" xml:space="preserve">
+    <value>مصروف</value>
+  </data>
+  <data name="Enum_AccountKind_System" xml:space="preserve">
+    <value>نظام</value>
+  </data>
+  <data name="Perm_Users_Manage" xml:space="preserve">
+    <value>المستخدمون والأدوار</value>
+  </data>
+  <data name="Perm_Settings_Manage" xml:space="preserve">
+    <value>الإعدادات وأسعار الصرف</value>
+  </data>
+  <data name="Perm_Products_Manage" xml:space="preserve">
+    <value>المواد والتعبئات والمجموعات</value>
+  </data>
+  <data name="Perm_Warehouses_Manage" xml:space="preserve">
+    <value>المخازن</value>
+  </data>
+  <data name="Perm_Accounts_Manage" xml:space="preserve">
+    <value>الحسابات (زبائن، موردون، صناديق، مصاريف)</value>
+  </data>
+  <data name="Perm_Sales_Post" xml:space="preserve">
+    <value>البيع والكاشير</value>
+  </data>
+  <data name="Perm_Receipt_Post" xml:space="preserve">
+    <value>القبض في الصندوق</value>
+  </data>
+  <data name="Perm_Stock_Post" xml:space="preserve">
+    <value>الحركات المخزنية والجرد</value>
+  </data>
+  <data name="Perm_Purchases_Post" xml:space="preserve">
+    <value>الشراء</value>
+  </data>
+  <data name="Perm_Vouchers_Post" xml:space="preserve">
+    <value>السندات والتسديد</value>
+  </data>
+  <data name="Perm_Installments_Manage" xml:space="preserve">
+    <value>الأقساط</value>
+  </data>
+  <data name="Perm_Reports_View" xml:space="preserve">
+    <value>التقارير</value>
+  </data>
+  <data name="Perm_Print" xml:space="preserve">
+    <value>الطباعة</value>
+  </data>
+  <data name="Perm_Price_Edit" xml:space="preserve">
+    <value>تعديل السعر في الفاتورة</value>
+  </data>
+  <data name="Perm_Posting_Cancel" xml:space="preserve">
+    <value>إلغاء الاعتماد بسبب مكتوب</value>
+  </data>
+  <data name="Perm_Export" xml:space="preserve">
+    <value>التصدير</value>
+  </data>
+  <data name="Perm_CostProfit_View" xml:space="preserve">
+    <value>رؤية الكلفة والربح</value>
+  </data>
+  <data name="AppTagline" xml:space="preserve">
+    <value>إدارة المبيعات والمخزون والحسابات</value>
+  </data>
+  <data name="Ask_DiscardChanges" xml:space="preserve">
+    <value>في هذه الشاشة تعديلات لم تُحفظ. هل تريد إغلاقها وتجاهل التعديلات؟</value>
+  </data>
+  <data name="Btn_Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Btn_ConfirmDelete" xml:space="preserve">
+    <value>نعم، احذف</value>
+  </data>
+  <data name="Btn_Edit" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="Btn_Export" xml:space="preserve">
+    <value>تصدير</value>
+  </data>
+  <data name="Btn_Ok" xml:space="preserve">
+    <value>حسناً</value>
+  </data>
+  <data name="Btn_Pay" xml:space="preserve">
+    <value>الدفع</value>
+  </data>
+  <data name="Btn_Print" xml:space="preserve">
+    <value>طباعة</value>
+  </data>
+  <data name="Btn_Refresh" xml:space="preserve">
+    <value>تحديث</value>
+  </data>
+  <data name="Dlg_ConfirmTitle" xml:space="preserve">
+    <value>تأكيد</value>
+  </data>
+  <data name="Err_AdminOnly" xml:space="preserve">
+    <value>هذه العملية للمدير فقط.</value>
+  </data>
+  <data name="Err_TooLong" xml:space="preserve">
+    <value>أحد الحقول أطول من المسموح.</value>
+  </data>
+  <data name="Form_New" xml:space="preserve">
+    <value>سجل جديد</value>
+  </data>
+  <data name="Gallery_Buttons" xml:space="preserve">
+    <value>الأزرار</value>
+  </data>
+  <data name="Gallery_Calendar" xml:space="preserve">
+    <value>التقويم</value>
+  </data>
+  <data name="Gallery_Choices" xml:space="preserve">
+    <value>الاختيارات والحالات</value>
+  </data>
+  <data name="Gallery_Credit" xml:space="preserve">
+    <value>آجلة</value>
+  </data>
+  <data name="Gallery_DialogDanger" xml:space="preserve">
+    <value>حوار حذف</value>
+  </data>
+  <data name="Gallery_DialogInfo" xml:space="preserve">
+    <value>حوار معلومة</value>
+  </data>
+  <data name="Gallery_Icons" xml:space="preserve">
+    <value>الأيقونات</value>
+  </data>
+  <data name="Gallery_Inputs" xml:space="preserve">
+    <value>حقول الإدخال</value>
+  </data>
+  <data name="Gallery_Intro" xml:space="preserve">
+    <value>كل عناصر دليل التصميم بحالاتها. تظهر في نسخة التطوير فقط.</value>
+  </data>
+  <data name="Gallery_Menu" xml:space="preserve">
+    <value>قائمة</value>
+  </data>
+  <data name="Gallery_Negative" xml:space="preserve">
+    <value>رصيد سالب</value>
+  </data>
+  <data name="Gallery_Paid" xml:space="preserve">
+    <value>مدفوعة</value>
+  </data>
+  <data name="Gallery_Sample" xml:space="preserve">
+    <value>نص تجريبي للمعاينة</value>
+  </data>
+  <data name="Gallery_Table" xml:space="preserve">
+    <value>الجدول والترقيم</value>
+  </data>
+  <data name="Gallery_ToastError" xml:space="preserve">
+    <value>تنبيه خطأ</value>
+  </data>
+  <data name="Gallery_ToastOk" xml:space="preserve">
+    <value>تنبيه نجاح</value>
+  </data>
+  <data name="Gallery_Type" xml:space="preserve">
+    <value>الخطوط</value>
+  </data>
+  <data name="Help_Shortcuts" xml:space="preserve">
+    <value>Ctrl+K  بحث وانتقال إلى أي شاشة
+F1  سجل جديد
+Ctrl+S  حفظ
+Ctrl+W أو Esc  إغلاق الشاشة الحالية
+Ctrl+Tab  الشاشة التالية
+F9  الدفع في القوائم</value>
+  </data>
+  <data name="Hint_AccountSearch" xml:space="preserve">
+    <value>ابحث بالاسم أو الهاتف</value>
+  </data>
+  <data name="Hint_Rate" xml:space="preserve">
+    <value>يُحفظ سعر الصرف على المستند وقت اعتماده، فتغييره لاحقاً لا يغيّر المستندات السابقة.</value>
+  </data>
+  <data name="Hint_Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Home_Shortcuts" xml:space="preserve">
+    <value>اختصارات</value>
+  </data>
+  <data name="Lbl_PermCount" xml:space="preserve">
+    <value>عدد الصلاحيات</value>
+  </data>
+  <data name="Login_Intro" xml:space="preserve">
+    <value>أدخل اسم الدخول وكلمة المرور.</value>
+  </data>
+  <data name="Nav_Adjustment" xml:space="preserve">
+    <value>تسوية مخزنية</value>
+  </data>
+  <data name="Nav_Audit" xml:space="preserve">
+    <value>سجل التدقيق</value>
+  </data>
+  <data name="Nav_CashBoxes" xml:space="preserve">
+    <value>الصناديق</value>
+  </data>
+  <data name="Nav_Cashier" xml:space="preserve">
+    <value>قائمة كاشير</value>
+  </data>
+  <data name="Nav_Collapse" xml:space="preserve">
+    <value>طي القائمة</value>
+  </data>
+  <data name="Nav_Customers" xml:space="preserve">
+    <value>الزبائن</value>
+  </data>
+  <data name="Nav_Damage" xml:space="preserve">
+    <value>مواد تالفة</value>
+  </data>
+  <data name="Nav_Expand" xml:space="preserve">
+    <value>توسيع القائمة</value>
+  </data>
+  <data name="Nav_Expense" xml:space="preserve">
+    <value>سند صرف</value>
+  </data>
+  <data name="Nav_Expenses" xml:space="preserve">
+    <value>المصاريف</value>
+  </data>
+  <data name="Nav_Gallery" xml:space="preserve">
+    <value>معرض العناصر</value>
+  </data>
+  <data name="Nav_OpeningStock" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Nav_Payment" xml:space="preserve">
+    <value>سند دفع</value>
+  </data>
+  <data name="Nav_PlanDue" xml:space="preserve">
+    <value>الدفعات المستحقة</value>
+  </data>
+  <data name="Nav_PlanNew" xml:space="preserve">
+    <value>إدخال قسط</value>
+  </data>
+  <data name="Nav_PlanPay" xml:space="preserve">
+    <value>تسديد الدفعات</value>
+  </data>
+  <data name="Nav_PlanStatement" xml:space="preserve">
+    <value>كشف الأقساط</value>
+  </data>
+  <data name="Nav_PreviousLists" xml:space="preserve">
+    <value>القوائم السابقة</value>
+  </data>
+  <data name="Nav_Purchase" xml:space="preserve">
+    <value>قائمة شراء</value>
+  </data>
+  <data name="Nav_PurchaseReturn" xml:space="preserve">
+    <value>إرجاع شراء</value>
+  </data>
+  <data name="Nav_Quotation" xml:space="preserve">
+    <value>عرض سعر</value>
+  </data>
+  <data name="Nav_Receipt" xml:space="preserve">
+    <value>سند قبض</value>
+  </data>
+  <data name="Nav_RepAccounts" xml:space="preserve">
+    <value>تقارير الحسابات</value>
+  </data>
+  <data name="Nav_RepInstallments" xml:space="preserve">
+    <value>تقارير الأقساط</value>
+  </data>
+  <data name="Nav_RepLists" xml:space="preserve">
+    <value>تقارير القوائم</value>
+  </data>
+  <data name="Nav_RepProfit" xml:space="preserve">
+    <value>الأرباح</value>
+  </data>
+  <data name="Nav_RepStock" xml:space="preserve">
+    <value>المواد والمخازن</value>
+  </data>
+  <data name="Nav_Sale" xml:space="preserve">
+    <value>قائمة بيع</value>
+  </data>
+  <data name="Nav_SaleReturn" xml:space="preserve">
+    <value>إرجاع بيع</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="Nav_SettlePurchases" xml:space="preserve">
+    <value>تسديد المشتريات</value>
+  </data>
+  <data name="Nav_SettleSales" xml:space="preserve">
+    <value>تسديد المبيعات</value>
+  </data>
+  <data name="Nav_Soon" xml:space="preserve">
+    <value>قريباً</value>
+  </data>
+  <data name="Nav_SoonTip" xml:space="preserve">
+    <value>هذه الشاشة قيد البناء.</value>
+  </data>
+  <data name="Nav_Statement" xml:space="preserve">
+    <value>كشف حساب</value>
+  </data>
+  <data name="Nav_StockIn" xml:space="preserve">
+    <value>إدخال مخزني</value>
+  </data>
+  <data name="Nav_StockLog" xml:space="preserve">
+    <value>سجل الحركات</value>
+  </data>
+  <data name="Nav_StockOut" xml:space="preserve">
+    <value>إخراج مخزني</value>
+  </data>
+  <data name="Nav_Suppliers" xml:space="preserve">
+    <value>الموردون</value>
+  </data>
+  <data name="Nav_SystemAccounts" xml:space="preserve">
+    <value>حسابات النظام</value>
+  </data>
+  <data name="Nav_Transfer" xml:space="preserve">
+    <value>نقل بين المخازن</value>
+  </data>
+  <data name="Nav_VouchersLog" xml:space="preserve">
+    <value>سجل السندات</value>
+  </data>
+  <data name="Note_SystemWarehouse" xml:space="preserve">
+    <value>مخزن نظام: يمكن تغيير اسمه، ولا يتغير نوعه ولا يُحذف.</value>
+  </data>
+  <data name="Pager_First" xml:space="preserve">
+    <value>الأولى</value>
+  </data>
+  <data name="Pager_Last" xml:space="preserve">
+    <value>الأخيرة</value>
+  </data>
+  <data name="Pager_Next" xml:space="preserve">
+    <value>التالية</value>
+  </data>
+  <data name="Pager_Of" xml:space="preserve">
+    <value>من إجمالي {0}</value>
+  </data>
+  <data name="Pager_Prev" xml:space="preserve">
+    <value>السابقة</value>
+  </data>
+  <data name="Pager_Show" xml:space="preserve">
+    <value>عرض</value>
+  </data>
+  <data name="Sec_Installments" xml:space="preserve">
+    <value>الأقساط</value>
+  </data>
+  <data name="Sec_Purchases" xml:space="preserve">
+    <value>الشراء</value>
+  </data>
+  <data name="Sec_Reports" xml:space="preserve">
+    <value>التقارير</value>
+  </data>
+  <data name="Sec_Sales" xml:space="preserve">
+    <value>البيع</value>
+  </data>
+  <data name="Sec_Vouchers" xml:space="preserve">
+    <value>السندات</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Settings_AppearanceHint" xml:space="preserve">
+    <value>تفضيلات هذا الجهاز، وتُطبَّق فوراً.</value>
+  </data>
+  <data name="Settings_AutoNav" xml:space="preserve">
+    <value>طي القائمة تلقائياً</value>
+  </data>
+  <data name="Settings_AutoNavHint" xml:space="preserve">
+    <value>تنطوي القائمة إلى الأيقونات حين تضيق النافذة عن 1280 بكسل.</value>
+  </data>
+  <data name="Settings_Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Settings_Hex" xml:space="preserve">
+    <value>لون مخصص</value>
+  </data>
+  <data name="Settings_HexHint" xml:space="preserve">
+    <value>اكتب اللون بصيغة HEX من ست خانات، مثل #1F5FA8.</value>
+  </data>
+  <data name="Settings_Intro" xml:space="preserve">
+    <value>تفضيلات البرنامج على هذا الجهاز.</value>
+  </data>
+  <data name="Settings_Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Settings_Mode" xml:space="preserve">
+    <value>الوضع</value>
+  </data>
+  <data name="Settings_ModeHint" xml:space="preserve">
+    <value>فاتح أو داكن أو تبعاً لإعداد Windows.</value>
+  </data>
+  <data name="Settings_Primary" xml:space="preserve">
+    <value>اللون الأساسي</value>
+  </data>
+  <data name="Settings_PrimaryHint" xml:space="preserve">
+    <value>يظهر في الأزرار الرئيسية والعنصر النشط وحالات التركيز.</value>
+  </data>
+  <data name="Settings_Reset" xml:space="preserve">
+    <value>استعادة الافتراضي</value>
+  </data>
+  <data name="Settings_System" xml:space="preserve">
+    <value>تبعاً للنظام</value>
+  </data>
+  <data name="Sub_Accounts" xml:space="preserve">
+    <value>دليل الحسابات بحسب النوع، مع البحث بالاسم أو الهاتف.</value>
+  </data>
+  <data name="Sub_Companies" xml:space="preserve">
+    <value>الشركات المصنّعة أو الموردة للمواد.</value>
+  </data>
+  <data name="Sub_Groups" xml:space="preserve">
+    <value>تصنيف المواد ولونها وترتيب عرضها.</value>
+  </data>
+  <data name="Sub_Products" xml:space="preserve">
+    <value>بطاقة المادة وتعبئاتها وباركوداتها وأسعارها.</value>
+  </data>
+  <data name="Sub_Rates" xml:space="preserve">
+    <value>سعر الدولار بالدينار لكل يوم.</value>
+  </data>
+  <data name="Sub_Roles" xml:space="preserve">
+    <value>الأدوار وما تملكه من صلاحيات.</value>
+  </data>
+  <data name="Sub_SystemAccounts" xml:space="preserve">
+    <value>حسابات الترحيل المبذورة. يمكن تغيير أسمائها فقط.</value>
+  </data>
+  <data name="Sub_Users" xml:space="preserve">
+    <value>حسابات الدخول وأدوارها.</value>
+  </data>
+  <data name="Sub_Warehouses" xml:space="preserve">
+    <value>المخازن القابلة للبيع ومخزن التالف.</value>
+  </data>
+  <data name="Top_Help" xml:space="preserve">
+    <value>الاختصارات</value>
+  </data>
+  <data name="Top_Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Top_SearchHint" xml:space="preserve">
+    <value>اكتب اسم الشاشة...</value>
+  </data>
+  <data name="Top_Theme" xml:space="preserve">
+    <value>الوضع الفاتح أو الداكن</value>
+  </data>
+  <data name="User_ChangePassword" xml:space="preserve">
+    <value>تغيير كلمة المرور</value>
+  </data>
+  <data name="SysAcc_CurrencyPosition" xml:space="preserve">
+    <value>مركز العملات</value>
+  </data>
+  <data name="Perm_Installments_Discount" xml:space="preserve">
+    <value>خصم الأقساط</value>
+  </data>
+  <data name="Err_AccountRequired" xml:space="preserve">
+    <value>اختر حساباً فعّالاً مناسباً لنوع المستند.</value>
+  </data>
+  <data name="Err_AllocationTooLarge" xml:space="preserve">
+    <value>التخصيص أكبر من المتبقي على القائمة أو من مبلغ السند.</value>
+  </data>
+  <data name="Err_AlreadyPosted" xml:space="preserve">
+    <value>المستند معتمد مسبقاً.</value>
+  </data>
+  <data name="Err_AmountRequired" xml:space="preserve">
+    <value>أدخل مبلغاً صحيحاً.</value>
+  </data>
+  <data name="Err_BatchRequired" xml:space="preserve">
+    <value>المادة «{0}» تتبع الدفعات: أدخل رقم الدفعة.</value>
+  </data>
+  <data name="Err_CashBoxRequired" xml:space="preserve">
+    <value>اختر صندوقاً فعّالاً.</value>
+  </data>
+  <data name="Err_CashCustomerPaysAll" xml:space="preserve">
+    <value>الزبون النقدي يدفع كامل المبلغ.</value>
+  </data>
+  <data name="Err_CountInvalid" xml:space="preserve">
+    <value>عدد الدفعات غير صالح.</value>
+  </data>
+  <data name="Err_DiscountTooLarge" xml:space="preserve">
+    <value>خصم القائمة أكبر من مجموعها.</value>
+  </data>
+  <data name="Err_FutureDate" xml:space="preserve">
+    <value>لا يُقبل تاريخ في المستقبل.</value>
+  </data>
+  <data name="Err_HasDependants" xml:space="preserve">
+    <value>على هذا المستند مستندات معتمدة تعتمد عليه (مرتجع أو تسديد أو أقساط مسددة). اعكسها أولاً.</value>
+  </data>
+  <data name="Err_InactiveProduct" xml:space="preserve">
+    <value>المادة «{0}» أو تعبئتها معطّلة.</value>
+  </data>
+  <data name="Err_InsufficientBatch" xml:space="preserve">
+    <value>رصيد الدفعة لا يكفي.</value>
+  </data>
+  <data name="Err_InsufficientStock" xml:space="preserve">
+    <value>الرصيد لا يكفي للمادة «{0}».</value>
+  </data>
+  <data name="Err_InvoiceNotOpen" xml:space="preserve">
+    <value>القائمة المخصص عليها غير صالحة لهذا السند.</value>
+  </data>
+  <data name="Err_KeyUsed" xml:space="preserve">
+    <value>طلب الاعتماد هذا استُعمل لمستند آخر.</value>
+  </data>
+  <data name="Err_NegativeAmount" xml:space="preserve">
+    <value>المبالغ والخصومات لا تكون سالبة، والخصم لا يتجاوز السعر.</value>
+  </data>
+  <data name="Err_NoCost" xml:space="preserve">
+    <value>لا توجد كلفة للمادة «{0}». سجّل لها رصيداً افتتاحياً أو شراءً أولاً.</value>
+  </data>
+  <data name="Err_NoLines" xml:space="preserve">
+    <value>أضف مادة واحدة على الأقل.</value>
+  </data>
+  <data name="Err_NoPlan" xml:space="preserve">
+    <value>لا توجد خطة أقساط على هذه القائمة.</value>
+  </data>
+  <data name="Err_NoRate" xml:space="preserve">
+    <value>لا يوجد سعر صرف لتاريخ المستند. أدخله من أسعار الصرف.</value>
+  </data>
+  <data name="Err_NotReversible" xml:space="preserve">
+    <value>لا يمكن عكس هذا المستند.</value>
+  </data>
+  <data name="Err_NothingRemaining" xml:space="preserve">
+    <value>لا يوجد مبلغ متبقٍ على القائمة.</value>
+  </data>
+  <data name="Err_OwnCashBoxOnly" xml:space="preserve">
+    <value>تعمل على صندوقك فقط.</value>
+  </data>
+  <data name="Err_PaidTooLarge" xml:space="preserve">
+    <value>الواصل أكبر من صافي القائمة.</value>
+  </data>
+  <data name="Err_PlanExists" xml:space="preserve">
+    <value>توجد خطة أقساط على هذه القائمة.</value>
+  </data>
+  <data name="Err_PlanHasPayments" xml:space="preserve">
+    <value>على خطة الأقساط دفعات مسددة، فلا يُقبل هذا الإجراء.</value>
+  </data>
+  <data name="Err_PostedReadOnly" xml:space="preserve">
+    <value>المستند المعتمد لا يُعدَّل ولا يُحذف، بل يُعكس.</value>
+  </data>
+  <data name="Err_PriceEditDenied" xml:space="preserve">
+    <value>ليست لديك صلاحية تعديل سعر المادة «{0}».</value>
+  </data>
+  <data name="Err_QuantityPositive" xml:space="preserve">
+    <value>الكمية يجب أن تكون أكبر من صفر.</value>
+  </data>
+  <data name="Err_QuotationNotPosted" xml:space="preserve">
+    <value>اعتمد عرض السعر قبل تحويله.</value>
+  </data>
+  <data name="Err_ReasonRequired" xml:space="preserve">
+    <value>اكتب سبب العكس.</value>
+  </data>
+  <data name="Err_ReturnExceeds" xml:space="preserve">
+    <value>الكمية المرتجعة من «{0}» أكبر من المتبقي في القائمة الأصلية.</value>
+  </data>
+  <data name="Err_SameWarehouse" xml:space="preserve">
+    <value>لا يُنقل إلى المخزن نفسه.</value>
+  </data>
+  <data name="Err_ServiceNoStock" xml:space="preserve">
+    <value>المادة الخدمية «{0}» لا تدخل الحركات المخزنية.</value>
+  </data>
+  <data name="Err_SourceLineRequired" xml:space="preserve">
+    <value>اختر سطراً من القائمة الأصلية.</value>
+  </data>
+  <data name="Err_SourceRequired" xml:space="preserve">
+    <value>اختر القائمة الأصلية المعتمدة لهذا الحساب.</value>
+  </data>
+  <data name="Err_TargetRequired" xml:space="preserve">
+    <value>اختر المخزن الوجهة.</value>
+  </data>
+  <data name="Err_UnitRequired" xml:space="preserve">
+    <value>اختر التعبئة.</value>
+  </data>
+  <data name="Err_WarehouseRequired" xml:space="preserve">
+    <value>اختر مخزناً فعّالاً قابلاً للبيع.</value>
+  </data>
+  <data name="Ask_CancelPlan" xml:space="preserve">
+    <value>إلغاء خطة الأقساط؟ تعود الفاتورة ديناً عادياً على الزبون، ولا تُلغى الخطة إن سُدد منها شيء.</value>
+  </data>
+  <data name="Ask_DeleteDraft" xml:space="preserve">
+    <value>حذف هذه المسودة نهائياً؟</value>
+  </data>
+  <data name="Ask_DiscountAmount" xml:space="preserve">
+    <value>مبلغ الخصم من المتبقي على الأقساط:</value>
+  </data>
+  <data name="Ask_ReverseReason" xml:space="preserve">
+    <value>سبب العكس (يُحفظ في سجل التدقيق):</value>
+  </data>
+  <data name="Doc_BatchNo" xml:space="preserve">
+    <value>رقم الدفعة</value>
+  </data>
+  <data name="Doc_Convert" xml:space="preserve">
+    <value>تحويل إلى فاتورة</value>
+  </data>
+  <data name="Doc_DeleteDraft" xml:space="preserve">
+    <value>حذف المسودة</value>
+  </data>
+  <data name="Doc_Difference" xml:space="preserve">
+    <value>الفرق (+/−)</value>
+  </data>
+  <data name="Doc_DraftLabel" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Doc_DraftSaved" xml:space="preserve">
+    <value>حُفظت المسودة.</value>
+  </data>
+  <data name="Doc_Drafts" xml:space="preserve">
+    <value>المسودات</value>
+  </data>
+  <data name="Doc_HeaderDiscount" xml:space="preserve">
+    <value>خصم الفاتورة</value>
+  </data>
+  <data name="Doc_Installments" xml:space="preserve">
+    <value>تقسيط</value>
+  </data>
+  <data name="Doc_LineTotal" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Doc_Net" xml:space="preserve">
+    <value>الصافي</value>
+  </data>
+  <data name="Doc_Paid" xml:space="preserve">
+    <value>الواصل</value>
+  </data>
+  <data name="Doc_Pay" xml:space="preserve">
+    <value>استلام وطباعة</value>
+  </data>
+  <data name="Doc_Post" xml:space="preserve">
+    <value>اعتماد</value>
+  </data>
+  <data name="Doc_PostedMsg" xml:space="preserve">
+    <value>اعتُمد المستند برقم {0}.</value>
+  </data>
+  <data name="Doc_Previous" xml:space="preserve">
+    <value>المستندات السابقة</value>
+  </data>
+  <data name="Doc_Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Doc_Refund" xml:space="preserve">
+    <value>المردود نقداً</value>
+  </data>
+  <data name="Doc_Remaining" xml:space="preserve">
+    <value>المتبقي</value>
+  </data>
+  <data name="Doc_Reverse" xml:space="preserve">
+    <value>عكس المستند</value>
+  </data>
+  <data name="Doc_ReversedMsg" xml:space="preserve">
+    <value>عُكس المستند بمستند عكسي رقم {0}.</value>
+  </data>
+  <data name="Doc_SaveDraft" xml:space="preserve">
+    <value>حفظ مسودة</value>
+  </data>
+  <data name="Doc_StatusDraft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Doc_StatusNew" xml:space="preserve">
+    <value>جديد</value>
+  </data>
+  <data name="Doc_StatusPosted" xml:space="preserve">
+    <value>معتمد</value>
+  </data>
+  <data name="Doc_StatusReversed" xml:space="preserve">
+    <value>معكوس</value>
+  </data>
+  <data name="Doc_ToDamaged" xml:space="preserve">
+    <value>إلى التالف</value>
+  </data>
+  <data name="Doc_Total" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Doc_UnitDiscount" xml:space="preserve">
+    <value>خصم الوحدة</value>
+  </data>
+  <data name="Err_BarcodeNotFound" xml:space="preserve">
+    <value>لا توجد مادة بهذا الباركود.</value>
+  </data>
+  <data name="Err_LineNumbers" xml:space="preserve">
+    <value>في الأسطر رقم غير صالح. استعمل أرقاماً لاتينية والنقطة فاصلاً عشرياً.</value>
+  </data>
+  <data name="Err_NumberFormat" xml:space="preserve">
+    <value>رقم غير صالح. استعمل أرقاماً لاتينية والنقطة فاصلاً عشرياً.</value>
+  </data>
+  <data name="Hint_Barcode" xml:space="preserve">
+    <value>امسح الباركود أو اكتبه ثم Enter</value>
+  </data>
+  <data name="Hint_DocNumber" xml:space="preserve">
+    <value>رقم المستند</value>
+  </data>
+  <data name="Hint_OwnCashBox" xml:space="preserve">
+    <value>للكاشير: لا يقبض ولا يصرف إلا من هذا الصندوق. اتركه «بلا» لغيره.</value>
+  </data>
+  <data name="Hint_ProductPick" xml:space="preserve">
+    <value>اكتب اسم المادة أو رمزها</value>
+  </data>
+  <data name="Inst_CancelPlan" xml:space="preserve">
+    <value>إلغاء الخطة</value>
+  </data>
+  <data name="Inst_Cancelled" xml:space="preserve">
+    <value>أُلغيت خطة الأقساط.</value>
+  </data>
+  <data name="Inst_Count" xml:space="preserve">
+    <value>عدد الأقساط</value>
+  </data>
+  <data name="Inst_Create" xml:space="preserve">
+    <value>إنشاء الخطة</value>
+  </data>
+  <data name="Inst_Created" xml:space="preserve">
+    <value>أُنشئت خطة الأقساط.</value>
+  </data>
+  <data name="Inst_DaysLate" xml:space="preserve">
+    <value>أيام التأخير</value>
+  </data>
+  <data name="Inst_Discount" xml:space="preserve">
+    <value>خصم على الأقساط</value>
+  </data>
+  <data name="Inst_DiscountDone" xml:space="preserve">
+    <value>سُجل الخصم على الأقساط.</value>
+  </data>
+  <data name="Inst_Discounted" xml:space="preserve">
+    <value>المخصوم</value>
+  </data>
+  <data name="Inst_DueDate" xml:space="preserve">
+    <value>تاريخ الاستحقاق</value>
+  </data>
+  <data name="Inst_DueUntil" xml:space="preserve">
+    <value>المستحق حتى</value>
+  </data>
+  <data name="Inst_FirstDue" xml:space="preserve">
+    <value>تاريخ أول قسط</value>
+  </data>
+  <data name="Inst_Guarantor" xml:space="preserve">
+    <value>الكفيل</value>
+  </data>
+  <data name="Inst_ModePlan" xml:space="preserve">
+    <value>خطة جديدة</value>
+  </data>
+  <data name="Inst_NewPlan" xml:space="preserve">
+    <value>تقسيط فاتورة</value>
+  </data>
+  <data name="Inst_Paid" xml:space="preserve">
+    <value>المسدد</value>
+  </data>
+  <data name="Inst_Pay" xml:space="preserve">
+    <value>تسديد قسط</value>
+  </data>
+  <data name="Inst_PreviewTitle" xml:space="preserve">
+    <value>جدول الأقساط المقترح</value>
+  </data>
+  <data name="Inst_RemainingFmt" xml:space="preserve">
+    <value>المتبقي على الفاتورة: {0}</value>
+  </data>
+  <data name="Inst_RoundingHint" xml:space="preserve">
+    <value>الأقساط بالدينار تُقرَّب إلى 250، والفرق على القسط الأخير.</value>
+  </data>
+  <data name="Inst_Sale" xml:space="preserve">
+    <value>فاتورة البيع</value>
+  </data>
+  <data name="Inst_Schedule" xml:space="preserve">
+    <value>جدول الأقساط</value>
+  </data>
+  <data name="Inst_Settle" xml:space="preserve">
+    <value>تسديد</value>
+  </data>
+  <data name="Inst_SettleHint" xml:space="preserve">
+    <value>التسديد يكون بسند قبض يُخصَّص على الأقساط الأقدم أولاً.</value>
+  </data>
+  <data name="Inst_Sub" xml:space="preserve">
+    <value>خطط التقسيط والأقساط المستحقة والمتأخرة</value>
+  </data>
+  <data name="Inst_SummaryFmt" xml:space="preserve">
+    <value>{0} قسطاً، المتبقي {1}</value>
+  </data>
+  <data name="Lbl_Account" xml:space="preserve">
+    <value>الحساب</value>
+  </data>
+  <data name="Lbl_Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Lbl_CashBox" xml:space="preserve">
+    <value>الصندوق</value>
+  </data>
+  <data name="Lbl_CounterAccount" xml:space="preserve">
+    <value>الحساب المقابل</value>
+  </data>
+  <data name="Lbl_Customer" xml:space="preserve">
+    <value>الزبون</value>
+  </data>
+  <data name="Lbl_FromWarehouse" xml:space="preserve">
+    <value>من المخزن</value>
+  </data>
+  <data name="Lbl_OwnCashBox" xml:space="preserve">
+    <value>صندوق الكاشير</value>
+  </data>
+  <data name="Lbl_SourceDocument" xml:space="preserve">
+    <value>المستند الأصلي</value>
+  </data>
+  <data name="Lbl_Supplier" xml:space="preserve">
+    <value>المورد</value>
+  </data>
+  <data name="Lbl_TargetWarehouse" xml:space="preserve">
+    <value>إلى المخزن</value>
+  </data>
+  <data name="Lbl_Warehouse" xml:space="preserve">
+    <value>المخزن</value>
+  </data>
+  <data name="Nav_AccountOpening" xml:space="preserve">
+    <value>أرصدة الحسابات الافتتاحية</value>
+  </data>
+  <data name="Rep_ChooseFilter" xml:space="preserve">
+    <value>اختر الحساب أو المادة أولاً.</value>
+  </data>
+  <data name="Rep_ClosingBalance" xml:space="preserve">
+    <value>الرصيد الختامي</value>
+  </data>
+  <data name="Rep_Detailed" xml:space="preserve">
+    <value>تفصيلي</value>
+  </data>
+  <data name="Rep_Exported" xml:space="preserve">
+    <value>صُدّر التقرير وفُتح في المتصفح.</value>
+  </data>
+  <data name="Rep_From" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="Rep_GroupBy" xml:space="preserve">
+    <value>حسب</value>
+  </data>
+  <data name="Rep_NoResults" xml:space="preserve">
+    <value>لا نتائج في هذه الفترة.</value>
+  </data>
+  <data name="Rep_Opening" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Rep_PressRefresh" xml:space="preserve">
+    <value>اختر الفترة ثم اضغط «عرض».</value>
+  </data>
+  <data name="Rep_Report" xml:space="preserve">
+    <value>التقرير</value>
+  </data>
+  <data name="Rep_Sub" xml:space="preserve">
+    <value>كل التقارير في شاشة واحدة، حسب الفترة وتاريخ المستند</value>
+  </data>
+  <data name="Rep_To" xml:space="preserve">
+    <value>إلى</value>
+  </data>
+  <data name="Vch_AccountBalance" xml:space="preserve">
+    <value>رصيد الحساب</value>
+  </data>
+  <data name="Vch_Allocate" xml:space="preserve">
+    <value>التخصيص</value>
+  </data>
+  <data name="Vch_AllocatedFmt" xml:space="preserve">
+    <value>المخصص: {0}</value>
+  </data>
+  <data name="Vch_Allocation" xml:space="preserve">
+    <value>تخصيص على الفواتير</value>
+  </data>
+  <data name="Vch_AutoAllocate" xml:space="preserve">
+    <value>تخصيص تلقائي (الأقدم أولاً)</value>
+  </data>
+  <data name="Vch_ExpenseAccount" xml:space="preserve">
+    <value>حساب المصروف</value>
+  </data>
+  <data name="Vch_From" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="Vch_Invoice" xml:space="preserve">
+    <value>الفاتورة</value>
+  </data>
+  <data name="Vch_OpeningAmount" xml:space="preserve">
+    <value>الرصيد (موجب مدين، سالب دائن)</value>
+  </data>
+  <data name="Vch_To" xml:space="preserve">
+    <value>إلى</value>
+  </data>
+  <data name="Enum_DocumentType_OpeningStock" xml:space="preserve">
+    <value>بضاعة أول المدة</value>
+  </data>
+  <data name="Enum_DocumentType_Purchase" xml:space="preserve">
+    <value>فاتورة شراء</value>
+  </data>
+  <data name="Enum_DocumentType_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع شراء</value>
+  </data>
+  <data name="Enum_DocumentType_Sale" xml:space="preserve">
+    <value>فاتورة بيع</value>
+  </data>
+  <data name="Enum_DocumentType_SaleReturn" xml:space="preserve">
+    <value>مرتجع بيع</value>
+  </data>
+  <data name="Enum_DocumentType_Quotation" xml:space="preserve">
+    <value>عرض سعر</value>
+  </data>
+  <data name="Enum_DocumentType_StockIn" xml:space="preserve">
+    <value>إدخال مخزني</value>
+  </data>
+  <data name="Enum_DocumentType_StockOut" xml:space="preserve">
+    <value>إخراج مخزني</value>
+  </data>
+  <data name="Enum_DocumentType_Transfer" xml:space="preserve">
+    <value>مناقلة</value>
+  </data>
+  <data name="Enum_DocumentType_Damage" xml:space="preserve">
+    <value>إتلاف</value>
+  </data>
+  <data name="Enum_DocumentType_StockAdjustment" xml:space="preserve">
+    <value>تسوية جردية</value>
+  </data>
+  <data name="Enum_DocumentType_Receipt" xml:space="preserve">
+    <value>سند قبض</value>
+  </data>
+  <data name="Enum_DocumentType_Payment" xml:space="preserve">
+    <value>سند صرف</value>
+  </data>
+  <data name="Enum_DocumentType_Expense" xml:space="preserve">
+    <value>سند مصروف</value>
+  </data>
+  <data name="Enum_DocumentType_InstallmentPlan" xml:space="preserve">
+    <value>خطة تقسيط</value>
+  </data>
+  <data name="Enum_DocumentType_InstallmentDiscount" xml:space="preserve">
+    <value>خصم أقساط</value>
+  </data>
+  <data name="Enum_DocumentType_AccountOpening" xml:space="preserve">
+    <value>رصيد افتتاحي لحساب</value>
+  </data>
+  <data name="Enum_DocumentStatus_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Enum_DocumentStatus_Posted" xml:space="preserve">
+    <value>معتمد</value>
+  </data>
+  <data name="Enum_DocumentStatus_Reversed" xml:space="preserve">
+    <value>معكوس</value>
+  </data>
+  <data name="Enum_ProfitBy_Invoice" xml:space="preserve">
+    <value>الفاتورة</value>
+  </data>
+  <data name="Enum_ProfitBy_Customer" xml:space="preserve">
+    <value>الزبون</value>
+  </data>
+  <data name="Enum_ProfitBy_Product" xml:space="preserve">
+    <value>المادة</value>
+  </data>
+  <data name="Enum_ProfitBy_Warehouse" xml:space="preserve">
+    <value>المخزن</value>
+  </data>
+  <data name="Enum_ProfitBy_Company" xml:space="preserve">
+    <value>الشركة</value>
+  </data>
+  <data name="Enum_ReportKind_Sales" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="Enum_ReportKind_Purchases" xml:space="preserve">
+    <value>المشتريات</value>
+  </data>
+  <data name="Enum_ReportKind_SaleReturns" xml:space="preserve">
+    <value>مرتجعات البيع</value>
+  </data>
+  <data name="Enum_ReportKind_PurchaseReturns" xml:space="preserve">
+    <value>مرتجعات الشراء</value>
+  </data>
+  <data name="Enum_ReportKind_Quotations" xml:space="preserve">
+    <value>عروض الأسعار</value>
+  </data>
+  <data name="Enum_ReportKind_StockIn" xml:space="preserve">
+    <value>الإدخال المخزني</value>
+  </data>
+  <data name="Enum_ReportKind_StockOut" xml:space="preserve">
+    <value>الإخراج المخزني</value>
+  </data>
+  <data name="Enum_ReportKind_Transfers" xml:space="preserve">
+    <value>المناقلات</value>
+  </data>
+  <data name="Enum_ReportKind_Damages" xml:space="preserve">
+    <value>الإتلاف</value>
+  </data>
+  <data name="Enum_ReportKind_Adjustments" xml:space="preserve">
+    <value>التسويات الجردية</value>
+  </data>
+  <data name="Enum_ReportKind_Receipts" xml:space="preserve">
+    <value>سندات القبض</value>
+  </data>
+  <data name="Enum_ReportKind_Payments" xml:space="preserve">
+    <value>سندات الصرف</value>
+  </data>
+  <data name="Enum_ReportKind_Expenses" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="Enum_ReportKind_Profit" xml:space="preserve">
+    <value>الأرباح</value>
+  </data>
+  <data name="Enum_ReportKind_LosingSales" xml:space="preserve">
+    <value>مبيعات بخسارة</value>
+  </data>
+  <data name="Enum_ReportKind_Statement" xml:space="preserve">
+    <value>كشف حساب</value>
+  </data>
+  <data name="Enum_ReportKind_Stock" xml:space="preserve">
+    <value>الأرصدة المخزنية</value>
+  </data>
+  <data name="Enum_ReportKind_ItemMovement" xml:space="preserve">
+    <value>حركة مادة</value>
+  </data>
+  <data name="Enum_ReportKind_TrialBalance" xml:space="preserve">
+    <value>ميزان المراجعة</value>
+  </data>
+  <data name="Enum_ReportKind_Audit" xml:space="preserve">
+    <value>سجل التدقيق</value>
+  </data>
+  <data name="Col_Account" xml:space="preserve">
+    <value>الحساب</value>
+  </data>
+  <data name="Col_Kind" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Col_Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="Col_Debit" xml:space="preserve">
+    <value>مدين</value>
+  </data>
+  <data name="Col_Credit" xml:space="preserve">
+    <value>دائن</value>
+  </data>
+  <data name="Col_Balance" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
+  <data name="Col_Type" xml:space="preserve">
+    <value>المستند</value>
+  </data>
+  <data name="Col_Number" xml:space="preserve">
+    <value>الرقم</value>
+  </data>
+  <data name="Col_Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Col_Gross" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Col_Discount" xml:space="preserve">
+    <value>الخصم</value>
+  </data>
+  <data name="Col_Net" xml:space="preserve">
+    <value>الصافي</value>
+  </data>
+  <data name="Col_Paid" xml:space="preserve">
+    <value>الواصل</value>
+  </data>
+  <data name="Col_IsReversal" xml:space="preserve">
+    <value>عكس</value>
+  </data>
+  <data name="Col_Product" xml:space="preserve">
+    <value>المادة</value>
+  </data>
+  <data name="Col_Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Col_Price" xml:space="preserve">
+    <value>السعر</value>
+  </data>
+  <data name="Col_Key" xml:space="preserve">
+    <value>البند</value>
+  </data>
+  <data name="Col_Sales" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="Col_Returns" xml:space="preserve">
+    <value>المرتجعات</value>
+  </data>
+  <data name="Col_NetSales" xml:space="preserve">
+    <value>صافي المبيعات</value>
+  </data>
+  <data name="Col_Cost" xml:space="preserve">
+    <value>الكلفة</value>
+  </data>
+  <data name="Col_Profit" xml:space="preserve">
+    <value>الربح</value>
+  </data>
+  <data name="Col_MarginPercent" xml:space="preserve">
+    <value>نسبة الربح %</value>
+  </data>
+  <data name="Col_Note" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Col_Warehouse" xml:space="preserve">
+    <value>المخزن</value>
+  </data>
+  <data name="Col_AverageCost" xml:space="preserve">
+    <value>متوسط الكلفة</value>
+  </data>
+  <data name="Col_Value" xml:space="preserve">
+    <value>القيمة</value>
+  </data>
+  <data name="Col_In" xml:space="preserve">
+    <value>وارد</value>
+  </data>
+  <data name="Col_Out" xml:space="preserve">
+    <value>صادر</value>
+  </data>
+  <data name="Col_UnitCost" xml:space="preserve">
+    <value>كلفة الوحدة</value>
+  </data>
+  <data name="Col_SalePrice" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
+  <data name="Col_Difference" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="Col_At" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
+  <data name="Col_Action" xml:space="preserve">
+    <value>الإجراء</value>
+  </data>
+  <data name="Col_Reason" xml:space="preserve">
+    <value>السبب</value>
+  </data>
+  <data name="Col_Before" xml:space="preserve">
+    <value>قبل</value>
+  </data>
+  <data name="Col_After" xml:space="preserve">
+    <value>بعد</value>
+  </data>
+  <data name="Settings_Backup" xml:space="preserve">
+    <value>النسخ الاحتياطي</value>
+  </data>
+  <data name="Settings_BackupHint" xml:space="preserve">
+    <value>نسخة كاملة من قاعدة البيانات تُحفظ في مجلد النسخ على جهاز الخادم. الاستعادة تستبدل كل البيانات الحالية.</value>
+  </data>
+  <data name="Btn_Backup" xml:space="preserve">
+    <value>أخذ نسخة الآن</value>
+  </data>
+  <data name="Btn_Restore" xml:space="preserve">
+    <value>استعادة نسخة</value>
+  </data>
+  <data name="Msg_BackupDone" xml:space="preserve">
+    <value>أُخذت النسخة وتحقق منها الخادم:
+{0}</value>
+  </data>
+  <data name="Ask_RestoreFile" xml:space="preserve">
+    <value>مسار ملف النسخة (bak) على جهاز الخادم:</value>
+  </data>
+  <data name="Ask_Restore" xml:space="preserve">
+    <value>الاستعادة تستبدل كل البيانات الحالية بما في النسخة، وتقطع اتصال الأجهزة الأخرى، فأغلق البرنامج عليها أولاً. تُؤخذ نسخة أمان من البيانات الحالية قبل الاستعادة. هل تريد المتابعة؟</value>
+  </data>
+  <data name="Msg_RestoreDone" xml:space="preserve">
+    <value>اكتملت الاستعادة. البيانات التي استُبدلت محفوظة في نسخة أمان:
+{0}
+سيُعاد تشغيل البرنامج الآن.</value>
+  </data>
+  <data name="Err_BackupFolder" xml:space="preserve">
+    <value>لم يُعرف مجلد النسخ على الخادم.</value>
+  </data>
+  <data name="Err_BackupFailed" xml:space="preserve">
+    <value>تعذر أخذ النسخة. تأكد أن خدمة الخادم تملك صلاحية الكتابة في المجلد.
+سبب الخادم: {0}</value>
+  </data>
+  <data name="Err_BackupFile" xml:space="preserve">
+    <value>اكتب مسار ملف النسخة.</value>
+  </data>
+  <data name="Err_BackupOtherDatabase" xml:space="preserve">
+    <value>هذه النسخة ليست من قاعدة البيانات الحالية، فلا تُستعاد عليها.</value>
+  </data>
+  <data name="Err_RestoreFailed" xml:space="preserve">
+    <value>تعذرت الاستعادة. راجع حالة القاعدة قبل متابعة العمل، فنسخة الأمان محفوظة بجانب الملف.
+سبب الخادم: {0}</value>
+  </data>
+  <data name="Lbl_InactiveTag" xml:space="preserve">
+    <value>غير فعّال</value>
+  </data>
+  <data name="Err_PlanAlreadyCancelled" xml:space="preserve">
+    <value>هذه الخطة ملغاة مسبقاً. حدّث الشاشة لترى الخطة الفعّالة.</value>
+  </data>
+  <data name="Err_SafetyBackupFailed" xml:space="preserve">
+    <value>لم تُستعد النسخة: تعذر أخذ نسخة أمان من البيانات الحالية قبلها، والبيانات لم تتغير.
+سبب الخادم: {0}</value>
+  </data>
+</root>

@@ -1,0 +1,78 @@
+﻿<c:AppWindow x:Class="AlRaedSales.MainWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+             Title="{x:Static l:Lang.AppTitle}" CaptionHeight="56" Width="1440" Height="900" MinWidth="1100" MinHeight="680"
+             WindowStartupLocation="CenterScreen" WindowState="Maximized">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Main menu on the right (RTL first column) -->
+        <c:NavMenu x:Name="Nav" WindowChrome.IsHitTestVisibleInChrome="True" />
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="{StaticResource Row.TopBar}" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top bar (design system §1.6): screen title and path on the right; search, help, theme and user on the left.
+                 The left 150 px are left free for the window's caption buttons. -->
+            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+                <DockPanel Margin="24,0,150,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnSearch" Style="{StaticResource Btn.Compact}" c:Ui.Icon="search" c:Ui.Hint="Ctrl+K"
+                                Content="{x:Static l:Lang.Top_Search}" Click="Search_Click" WindowChrome.IsHitTestVisibleInChrome="True" />
+                        <Button Style="{StaticResource Btn.Icon}" c:Ui.Icon="keyboard" ToolTip="{x:Static l:Lang.Top_Help}"
+                                Click="Help_Click" WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,4,0" />
+                        <Button x:Name="BtnTheme" Style="{StaticResource Btn.Icon}" c:Ui.Icon="moon" ToolTip="{x:Static l:Lang.Top_Theme}"
+                                Click="Theme_Click" WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,8,0" />
+                        <Button x:Name="BtnUser" Style="{StaticResource Btn.Ghost}" Height="40" Padding="0,0" Click="User_Click"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Primary.Subtle}">
+                                    <TextBlock x:Name="TxtInitial" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               FontWeight="Bold" Foreground="{DynamicResource Primary}" />
+                                </Border>
+                                <StackPanel Margin="8,0,4,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtUser" FontWeight="SemiBold" FontSize="{StaticResource Size.Label}" Foreground="{DynamicResource Text.Primary}" />
+                                    <TextBlock x:Name="TxtRole" Style="{StaticResource Text.Caption}" />
+                                </StackPanel>
+                                <c:Icon Kind="chevron-down" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtScreen" Style="{StaticResource Text.H2}" />
+                        <TextBlock x:Name="TxtPath" Style="{StaticResource Text.Caption}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <TabControl x:Name="Tabs" Grid.Row="1" SelectionChanged="Tabs_SelectionChanged" />
+
+            <!-- Toasts: bottom-left of the workspace (the list side), away from form buttons. -->
+            <StackPanel x:Name="ToastHost" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="24" Width="360" />
+
+            <!-- Quick search (Ctrl+K): jump to any permitted, built screen by name. -->
+            <Popup x:Name="SearchPopup" Grid.Row="1" Placement="Top" PlacementTarget="{Binding ElementName=Tabs}" VerticalOffset="72"
+                   HorizontalOffset="0" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" FlowDirection="RightToLeft">
+                <Border Width="520" Margin="8,0,8,16" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                        CornerRadius="{StaticResource Radius.Dialog}" Padding="12">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="48" ShadowDepth="16" Direction="270" Opacity="0.24" />
+                    </Border.Effect>
+                    <StackPanel>
+                        <TextBox x:Name="TxtQuick" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Top_SearchHint}"
+                                 TextChanged="Quick_TextChanged" PreviewKeyDown="Quick_PreviewKeyDown" />
+                        <ListBox x:Name="LstQuick" MaxHeight="320" Margin="0,8,0,0" MouseUp="Quick_MouseUp" />
+                    </StackPanel>
+                </Border>
+            </Popup>
+        </Grid>
+    </Grid>
+</c:AppWindow>

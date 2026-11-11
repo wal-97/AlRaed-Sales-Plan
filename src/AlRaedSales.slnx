@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="AlRaedSales.Tests/AlRaedSales.Tests.csproj" />
+  <Project Path="AlRaedSales.UiSmoke/AlRaedSales.UiSmoke.csproj" />
+  <Project Path="AlRaedSales/AlRaedSales.csproj" />
+  <Project Path="Domain/Domain.csproj" />
+  <Project Path="EntityDB/EntityDB.csproj" />
+  <Project Path="Utility/Utility.csproj" />
+</Solution>

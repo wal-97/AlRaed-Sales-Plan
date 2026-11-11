@@ -1,0 +1,14 @@
+namespace AlRaedSales.Utils;
+
+/// <summary>
+/// The screen smoke check's switch (src/AlRaedSales.UiSmoke). Null in the program, so nothing changes there.
+/// When set: dialogs are reported instead of shown, error toasts and error-log writes are reported, and the
+/// user's preferences and error log are never written.
+/// </summary>
+internal static class Headless
+{
+    /// <summary>(kind, message): kind is "dialog", "toast" or "errorlog".</summary>
+    internal static Action<string, string>? Report;
+
+    internal static bool Active => Report is not null;
+}

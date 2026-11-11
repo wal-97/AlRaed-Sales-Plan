@@ -1,0 +1,40 @@
+<UserControl x:Class="AlRaedSales.UI.Pages.Stock.PageCompanies"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+    <c:DefinitionLayout x:Name="Layout" Title="{x:Static l:Lang.Nav_Companies}" Subtitle="{x:Static l:Lang.Sub_Companies}">
+        <c:DefinitionLayout.Form>
+            <StackPanel>
+                <TextBlock Text="{x:Static l:Lang.Lbl_Name}" Style="{StaticResource Text.Label}" />
+                <TextBox x:Name="TxtName" MaxLength="150" />
+                <CheckBox x:Name="ChkActive" Content="{x:Static l:Lang.Lbl_Active}" Margin="0,16,0,0" />
+            </StackPanel>
+        </c:DefinitionLayout.Form>
+        <c:DefinitionLayout.FormActions>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static l:Lang.Btn_Delete}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash"
+                        Margin="0" Click="Delete_Click" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{x:Static l:Lang.Btn_Save}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
+                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
+                </StackPanel>
+            </DockPanel>
+        </c:DefinitionLayout.FormActions>
+        <c:DefinitionLayout.Toolbar>
+            <TextBox x:Name="TxtSearch" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Hint_Search}"
+                     TextChanged="Search_Changed" />
+        </c:DefinitionLayout.Toolbar>
+        <c:DefinitionLayout.List>
+            <DataGrid x:Name="ListGrid" SelectionChanged="List_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Name}" Binding="{Binding Name}" Width="*" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Active}" Binding="{Binding IsActive, Converter={StaticResource BoolText}}" Width="80" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </c:DefinitionLayout.List>
+        <c:DefinitionLayout.Footer>
+            <TextBlock x:Name="TxtCount" Style="{StaticResource Text.Caption}" />
+        </c:DefinitionLayout.Footer>
+    </c:DefinitionLayout>
+</UserControl>

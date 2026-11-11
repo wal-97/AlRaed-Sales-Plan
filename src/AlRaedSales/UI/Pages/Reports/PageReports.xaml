@@ -1,0 +1,80 @@
+<UserControl x:Class="AlRaedSales.UI.Pages.Reports.PageReports"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+    <!-- Pattern C, reports (design system §3.4, analysis p.9 and p.11): filters, then refresh, results and totals;
+         a clear state before refreshing and when nothing is found. -->
+    <Grid Margin="{StaticResource Pad.Workspace}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock x:Name="TxtTitle" Style="{StaticResource Text.H1}" />
+            <TextBlock x:Name="TxtSubtitle" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Margin="0,0,0,12">
+            <WrapPanel>
+                <StackPanel Width="230" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Rep_Report}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbReport" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Report_Changed" />
+                </StackPanel>
+                <StackPanel x:Name="FFrom" Width="150" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Rep_From}" Style="{StaticResource Text.Label}" />
+                    <DatePicker x:Name="DpFrom" />
+                </StackPanel>
+                <StackPanel x:Name="FTo" Width="150" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Rep_To}" Style="{StaticResource Text.Label}" />
+                    <DatePicker x:Name="DpTo" />
+                </StackPanel>
+                <StackPanel x:Name="FAccount" Width="220" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbAccount" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
+                <StackPanel x:Name="FCurrency" Width="110" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbCurrency" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
+                <StackPanel x:Name="FProduct" Width="220" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbProduct" DisplayMemberPath="Name" SelectedValuePath="Id" />
+                </StackPanel>
+                <StackPanel x:Name="FWarehouse" Width="170" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Warehouse}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbWarehouse" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
+                <StackPanel x:Name="FBy" Width="150" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Rep_GroupBy}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbBy" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
+                <StackPanel x:Name="FDetailed" VerticalAlignment="Bottom" Margin="0,0,12,8">
+                    <CheckBox x:Name="ChkDetailed" Style="{StaticResource Toggle}" Content="{x:Static l:Lang.Rep_Detailed}" />
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <DataGrid x:Name="ResultGrid" AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn" />
+            <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <c:Icon Kind="inbox" Size="40" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Center" />
+                <TextBlock x:Name="TxtEmpty" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Text.Muted}" Margin="0,10,0,0"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button x:Name="BtnRefresh" Content="{x:Static l:Lang.Btn_Refresh}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="refresh" Click="Refresh_Click" />
+                    <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" c:Ui.Icon="printer" Click="Print_Click" />
+                    <Button x:Name="BtnExport" Content="{x:Static l:Lang.Btn_Export}" c:Ui.Icon="download" Click="Export_Click" Margin="0" />
+                </StackPanel>
+                <TextBlock x:Name="TxtTotals" Style="{StaticResource Text.Body}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

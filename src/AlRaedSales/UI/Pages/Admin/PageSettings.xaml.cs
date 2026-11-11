@@ -1,0 +1,126 @@
+﻿using System.Windows;
+using System.Windows.Controls;
+using AlRaedSales.Controls;
+using AlRaedSales.Themes;
+using AlRaedSales.Utils;
+using Domain.Security;
+using EntityDB.ServicesFolder;
+using Utility;
+using Utility.Properties.Langs;
+using ThemeMode = Utility.ThemeMode;
+
+namespace AlRaedSales.UI.Pages.Admin;
+
+/// <summary>
+/// Appearance preferences of this machine (design system §5.7): eight presets, a HEX field applied once it
+/// holds six valid digits, light / dark / system mode, automatic menu collapse, and reset. Changes apply at
+/// once and are saved; they are personal, so the page needs no permission.
+/// </summary>
+public partial class PageSettings : UserControl
+{
+    private bool _loading;
+
+    public PageSettings()
+    {
+        InitializeComponent();
+        foreach (var hex in PrimaryShades.Presets)
+        {
+            var swatch = new RadioButton { GroupName = "primary", Tag = hex, Background = ThemeManager.SwatchBrush(hex), ToolTip = hex };
+            swatch.SetResourceReference(StyleProperty, "Swatch");
+            swatch.Checked += (_, _) => { if (!_loading) Apply((string)swatch.Tag); };
+            Swatches.Children.Add(swatch);
+        }
+        Loaded += (_, _) =>
+        {
+            Show();
+            BackupCard.Visibility = SD.User.Has(Permissions.SettingsManage) ? Visibility.Visible : Visibility.Collapsed;
+        };
+    }
+
+    private string? _lastBackup;
+
+    private async void Backup_Click(object sender, RoutedEventArgs e)
+    {
+        BtnBackup.IsEnabled = BtnRestore.IsEnabled = false;
+        try
+        {
+            var r = await SD.Get<BackupService>().Backup();
+            if (!SD.Report(r)) return;
+            _lastBackup = r.Value;
+            TxtLastBackup.Text = r.Value;
+            DialogWindow.Alert(string.Format(Lang.Msg_BackupDone, r.Value), DialogKind.Success);
+        }
+        finally { BtnBackup.IsEnabled = BtnRestore.IsEnabled = true; }
+    }
+
+    private async void Restore_Click(object sender, RoutedEventArgs e)
+    {
+        var svc = SD.Get<BackupService>();
+        var suggestion = _lastBackup ?? await svc.DefaultFolder();
+        var file = DialogWindow.Prompt(Lang.Btn_Restore, Lang.Ask_RestoreFile, suggestion, ltr: true);
+        if (file is null || !DialogWindow.ConfirmDanger(Lang.Ask_Restore)) return;
+        BtnBackup.IsEnabled = BtnRestore.IsEnabled = false;
+        try
+        {
+            var r = await svc.Restore(file);
+            if (!SD.Report(r)) return;
+            // The restored database may be older: restart so migrations run and everyone signs in again.
+            DialogWindow.Alert(string.Format(Lang.Msg_RestoreDone, r.Value), DialogKind.Success);
+            if (Environment.ProcessPath is { } exe) System.Diagnostics.Process.Start(exe);
+            Application.Current.Shutdown();
+        }
+        finally { BtnBackup.IsEnabled = BtnRestore.IsEnabled = true; }
+    }
+
+    private void Show()
+    {
+        _loading = true;
+        var p = SD.Prefs;
+        foreach (RadioButton s in Swatches.Children) s.IsChecked = string.Equals((string)s.Tag, p.PrimaryColor, StringComparison.OrdinalIgnoreCase);
+        TxtHex.Text = p.PrimaryColor;
+        HexPreview.Background = ThemeManager.SwatchBrush(p.PrimaryColor);
+        (p.ThemeMode switch { ThemeMode.Dark => ModeDark, ThemeMode.System => ModeSystem, _ => ModeLight }).IsChecked = true;
+        ChkAutoNav.IsChecked = p.NavCollapsed is null;
+        _loading = false;
+    }
+
+    private void Apply(string hex)
+    {
+        if (!Rgb.TryParse(hex, out var rgb)) return;
+        SD.Prefs.PrimaryColor = rgb.Hex;
+        ThemeManager.ApplySaved(SD.Prefs);
+        SD.SavePrefs();
+        Show();
+    }
+
+    private void Hex_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loading) return;
+        var digits = TxtHex.Text.Trim().TrimStart('#');
+        if (digits.Length == 6 && Rgb.TryParse(digits, out _)) Apply(digits);
+    }
+
+    private void Mode_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SD.Prefs.ThemeMode = sender == ModeDark ? ThemeMode.Dark : sender == ModeSystem ? ThemeMode.System : ThemeMode.Light;
+        ThemeManager.ApplySaved(SD.Prefs);
+        SD.SavePrefs();
+    }
+
+    private void AutoNav_Click(object sender, RoutedEventArgs e)
+    {
+        SD.Prefs.NavCollapsed = ChkAutoNav.IsChecked == true ? null : false;
+        SD.SavePrefs();
+    }
+
+    private void Reset_Click(object sender, RoutedEventArgs e)
+    {
+        SD.Prefs.PrimaryColor = PrimaryShades.DefaultHex;
+        SD.Prefs.ThemeMode = ThemeMode.Light;
+        SD.Prefs.NavCollapsed = null;
+        ThemeManager.ApplySaved(SD.Prefs);
+        SD.SavePrefs();
+        Show();
+    }
+}

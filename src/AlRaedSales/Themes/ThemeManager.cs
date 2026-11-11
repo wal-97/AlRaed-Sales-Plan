@@ -1,0 +1,113 @@
+﻿using System.Windows;
+using System.Windows.Media;
+using Microsoft.Win32;
+using Utility;
+using ThemeMode = Utility.ThemeMode;
+
+namespace AlRaedSales.Themes;
+
+/// <summary>
+/// The only place colours are defined (design system §5). It writes one brush per token into the
+/// application resources; every view references tokens with DynamicResource, so applying a new
+/// primary colour or mode repaints the whole UI immediately.
+/// </summary>
+public static class ThemeManager
+{
+    public static event Action? Changed;
+
+    public static Rgb CurrentPrimary { get; private set; }
+    public static ThemeMode CurrentMode { get; private set; } = ThemeMode.Light;
+    public static bool IsDark { get; private set; }
+
+    private sealed record Neutrals(string AppBg, string Surface, string SurfaceAlt, string SurfaceHover, string Border,
+        string BorderStrong, string Text, string TextSecondary, string TextMuted, string TextDisabled,
+        string SuccessSubtle, string WarningSubtle, string DangerSubtle, string InfoSubtle, string Shadow, byte OverlayAlpha);
+
+    private static readonly Neutrals Light = new("#F3F5F8", "#FFFFFF", "#F7F9FB", "#EEF2F6", "#DDE3EA", "#C3CCD7",
+        "#18202B", "#4F5B6A", "#7A8696", "#A9B2BD", "#E7F6EE", "#FDF4E1", "#FCEBEB", "#E8F1FC", "#0F1A2A", 0x73);
+
+    private static readonly Neutrals Dark = new("#0E1319", "#161C24", "#1B232D", "#222C38", "#2A3542", "#3A4757",
+        "#E7ECF2", "#AEB8C5", "#7F8B9A", "#566273", "#13301F", "#33280C", "#3A1A1A", "#162A42", "#000000", 0x99);
+
+    // Fixed hues: state colours and section identity colours (analysis p.2) do not follow the primary.
+    private static readonly (string Key, string Hex)[] Fixed =
+    [
+        ("Success", "#1E9E5A"), ("Warning", "#C98A04"), ("Danger", "#D03B3B"), ("Info", "#2B7BD6"),
+        ("Section.Stock", "#E67E22"), ("Section.Sales", "#27AE60"), ("Section.Purchases", "#2E86DE"),
+        ("Section.Accounts", "#3F51B5"), ("Section.Reports", "#C0392B"), ("Section.Admin", "#607D8B"),
+        ("Doc.In", "#27AE60"), ("Doc.Out", "#D03B3B"), ("Doc.Transfer", "#1A8F8A"), ("Doc.Return", "#C9A227"),
+    ];
+
+    public static void Apply(string? primaryHex, ThemeMode mode)
+    {
+        if (!Rgb.TryParse(primaryHex, out var primary)) Rgb.TryParse(PrimaryShades.DefaultHex, out primary);
+        var dark = mode == ThemeMode.Dark || (mode == ThemeMode.System && SystemPrefersDark());
+        var n = dark ? Dark : Light;
+        var p = PrimaryShades.Derive(primary, dark);
+        var res = Application.Current.Resources;
+
+        void Set(string key, Rgb c, byte alpha = 0xFF)
+        {
+            var color = Color.FromArgb(alpha, c.R, c.G, c.B);
+            res[key + ".Color"] = color;
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            res[key] = brush;
+        }
+        void SetHex(string key, string hex, byte alpha = 0xFF) { Rgb.TryParse(hex, out var c); Set(key, c, alpha); }
+
+        Set("Primary", p.Primary);
+        Set("Primary.Hover", p.Hover);
+        Set("Primary.Pressed", p.Pressed);
+        Set("Primary.Subtle", p.Subtle);
+        Set("Primary.Border", p.Border);
+        Set("Primary.On", p.On);
+        Set("Focus.Ring", p.Focus, p.FocusAlpha);
+
+        SetHex("Bg.App", n.AppBg);
+        SetHex("Surface", n.Surface);
+        SetHex("Surface.Alt", n.SurfaceAlt);
+        SetHex("Surface.Hover", n.SurfaceHover);
+        SetHex("Border", n.Border);
+        SetHex("Border.Strong", n.BorderStrong);
+        SetHex("Text.Primary", n.Text);
+        SetHex("Text.Secondary", n.TextSecondary);
+        SetHex("Text.Muted", n.TextMuted);
+        SetHex("Text.Disabled", n.TextDisabled);
+        SetHex("Success.Subtle", n.SuccessSubtle);
+        SetHex("Warning.Subtle", n.WarningSubtle);
+        SetHex("Danger.Subtle", n.DangerSubtle);
+        SetHex("Info.Subtle", n.InfoSubtle);
+        SetHex("Overlay", "#000000", n.OverlayAlpha);
+        SetHex("Shadow", n.Shadow);
+        SetHex("White", "#FFFFFF");
+        foreach (var (key, hex) in Fixed) SetHex(key, hex);
+
+        CurrentPrimary = primary;
+        CurrentMode = mode;
+        IsDark = dark;
+        Changed?.Invoke();
+    }
+
+    public static void ApplySaved(UiPreferences p) => Apply(p.PrimaryColor, p.ThemeMode);
+
+    /// <summary>A brush showing a candidate colour (settings swatches); the only other place a colour is built.</summary>
+    public static Brush SwatchBrush(string hex)
+    {
+        Rgb.TryParse(hex, out var c);
+        var b = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
+        b.Freeze();
+        return b;
+    }
+
+    private static bool SystemPrefersDark()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is int v && v == 0;
+        }
+        // Any failure to read the preference means "light"; it must never stop the application from starting.
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { return false; }
+    }
+}
