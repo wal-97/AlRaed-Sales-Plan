@@ -88,7 +88,7 @@ public partial class MainWindow : AppWindow
     /// <summary>Opens a screen in a tab, or focuses its tab if already open.</summary>
     public void OpenPage(NavItem item)
     {
-        if (item.Create is null) return;
+        if (item.Create is null || item.Permission is not null && !SD.User.Has(item.Permission)) return;
         foreach (TabItem t in Tabs.Items)
             if (t.Tag is NavItem n && n.Key == item.Key) { Tabs.SelectedItem = t; return; }
 
@@ -104,6 +104,24 @@ public partial class MainWindow : AppWindow
     /// <summary>The page in the selected tab.</summary>
     public UserControl? CurrentPage => (Tabs.SelectedItem as TabItem)?.Content as UserControl;
 
+    public void SetTabTitle(UserControl page, string title)
+    {
+        var tab = Tabs.Items.OfType<TabItem>().FirstOrDefault(t => ReferenceEquals(t.Content, page));
+        if (tab is null) return;
+        tab.Header = title;
+        if (Tabs.SelectedItem == tab)
+        {
+            TxtScreen.Text = title;
+            if (tab.Tag is NavItem item)
+            {
+                var section = SM.Sections().FirstOrDefault(s => s.Key == item.SectionKey);
+                TxtPath.Text = section is null || section.IsLeaf
+                    ? Lang.Nav_Home
+                    : $"{Lang.Nav_Home}  /  {section.Title}  /  {title}";
+            }
+        }
+    }
+
     /// <summary>Opens the document's screen and loads the document into it.</summary>
     public async Task OpenDocument(Utility.DocumentType type, int id)
     {
@@ -117,13 +135,15 @@ public partial class MainWindow : AppWindow
         }
     }
 
-    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (e.OriginalSource != Tabs || Tabs.SelectedItem is not TabItem { Tag: NavItem item }) return;
         var section = SM.Sections().FirstOrDefault(s => s.Key == item.SectionKey);
-        TxtScreen.Text = item.Title;
-        TxtPath.Text = section is null || section.IsLeaf ? Lang.Nav_Home : $"{Lang.Nav_Home}  /  {section.Title}  /  {item.Title}";
+        var title = (Tabs.SelectedItem as TabItem)?.Header?.ToString() ?? item.Title;
+        TxtScreen.Text = title;
+        TxtPath.Text = section is null || section.IsLeaf ? Lang.Nav_Home : $"{Lang.Nav_Home}  /  {section.Title}  /  {title}";
         Nav.SetActive(item.Key);
+        if (Tabs.SelectedItem is TabItem { Content: PageHome home }) await home.Refresh();
     }
 
     /// <summary>Closes a tab; a screen with unsaved edits asks first (all close paths come here).</summary>

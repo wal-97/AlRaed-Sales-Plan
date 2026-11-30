@@ -17,7 +17,7 @@ namespace EntityDB.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -514,12 +514,28 @@ namespace EntityDB.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("DownPayment")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("DownPaymentVoucherId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly>("FirstDueDate")
                         .HasColumnType("date");
 
-                    b.Property<string>("Guarantor")
+                    b.Property<string>("GuarantorAddress")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("GuarantorName")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Guarantor");
+
+                    b.Property<string>("GuarantorPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("IsCancelled")
                         .HasColumnType("bit");
@@ -534,6 +550,8 @@ namespace EntityDB.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
+
+                    b.HasIndex("DownPaymentVoucherId");
 
                     b.HasIndex("SaleDocumentId")
                         .IsUnique()
@@ -741,6 +759,54 @@ namespace EntityDB.Migrations
                         {
                             t.HasCheckConstraint("CK_ProductUnits_Factor", "[Factor] > 0");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Models.QuickAccessItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CategoryKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ColorHex")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("char(7)");
+
+                    b.Property<string>("FormKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IconKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PermissionKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FormKey")
+                        .IsUnique();
+
+                    b.ToTable("QuickAccessItems");
                 });
 
             modelBuilder.Entity("Domain.Models.Role", b =>
@@ -964,6 +1030,26 @@ namespace EntityDB.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Domain.Models.UserQuickAccess", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "ItemId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("UserId", "SortOrder");
+
+                    b.ToTable("UserQuickAccess");
+                });
+
             modelBuilder.Entity("Domain.Models.Warehouse", b =>
                 {
                     b.Property<int>("Id")
@@ -1182,6 +1268,11 @@ namespace EntityDB.Migrations
 
                     b.HasOne("Domain.Models.Document", null)
                         .WithMany()
+                        .HasForeignKey("DownPaymentVoucherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Models.Document", null)
+                        .WithMany()
                         .HasForeignKey("SaleDocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1316,6 +1407,21 @@ namespace EntityDB.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Domain.Models.UserQuickAccess", b =>
+                {
+                    b.HasOne("Domain.Models.QuickAccessItem", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Models.Document", b =>

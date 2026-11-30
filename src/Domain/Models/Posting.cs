@@ -161,7 +161,11 @@ public class Plan
     public int Id { get; set; }
     public int SaleDocumentId { get; set; }
     public int AccountId { get; set; }
-    public string? Guarantor { get; set; }
+    public string? GuarantorName { get; set; }
+    public string? GuarantorPhone { get; set; }
+    public string? GuarantorAddress { get; set; }
+    public decimal DownPayment { get; set; }
+    public int? DownPaymentVoucherId { get; set; }
     public decimal Total { get; set; }
     public int Count { get; set; }
     public DateOnly FirstDueDate { get; set; }

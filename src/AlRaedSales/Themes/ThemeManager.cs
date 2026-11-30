@@ -33,8 +33,12 @@ public static class ThemeManager
     private static readonly (string Key, string Hex)[] Fixed =
     [
         ("Success", "#1E9E5A"), ("Warning", "#C98A04"), ("Danger", "#D03B3B"), ("Info", "#2B7BD6"),
-        ("Section.Stock", "#E67E22"), ("Section.Sales", "#27AE60"), ("Section.Purchases", "#2E86DE"),
-        ("Section.Accounts", "#3F51B5"), ("Section.Reports", "#C0392B"), ("Section.Admin", "#607D8B"),
+        ("Section.Stock", "#FFA800"), ("Section.Sales", "#12A06C"), ("Section.Purchases", "#3B46F2"),
+        ("Section.Accounts", "#12A8A0"), ("Section.Vouchers", "#27245F"), ("Section.Installments", "#12A8A0"),
+        ("Section.Reports", "#F2455A"), ("Section.Admin", "#2D2D3A"),
+        ("QuickAccess.Navy", "#27245F"), ("QuickAccess.Gold", "#F5C02B"), ("QuickAccess.White", "#FFFFFF"),
+        ("QuickAccess.Gray", "#DCDCDC"), ("QuickAccess.Danger", "#F44D5E"), ("QuickAccess.Green", "#12A06C"),
+        ("QuickAccess.Purple", "#6B67C9"),
         ("Doc.In", "#27AE60"), ("Doc.Out", "#D03B3B"), ("Doc.Transfer", "#1A8F8A"), ("Doc.Return", "#C9A227"),
     ];
 

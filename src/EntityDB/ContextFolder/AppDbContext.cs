@@ -30,6 +30,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<PlanDue> PlanDues => Set<PlanDue>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+    public DbSet<QuickAccessItem> QuickAccessItems => Set<QuickAccessItem>();
+    public DbSet<UserQuickAccess> UserQuickAccess => Set<UserQuickAccess>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -240,11 +242,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         m.Entity<Plan>(e =>
         {
-            e.Property(x => x.Guarantor).HasMaxLength(200);
+            e.Property(x => x.GuarantorName).HasColumnName("Guarantor").HasMaxLength(200);
+            e.Property(x => x.GuarantorPhone).HasMaxLength(50);
+            e.Property(x => x.GuarantorAddress).HasMaxLength(400);
             e.Property(x => x.FirstDueDate).HasColumnType("date");
             e.HasIndex(x => x.SaleDocumentId).IsUnique().HasFilter("[IsCancelled] = 0");
             e.HasOne<Document>().WithMany().HasForeignKey(x => x.SaleDocumentId);
             e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId);
+            e.HasOne<Document>().WithMany().HasForeignKey(x => x.DownPaymentVoucherId);
             e.HasMany(x => x.Dues).WithOne().HasForeignKey(x => x.PlanId);
         });
 
@@ -264,6 +269,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.After).HasMaxLength(4000);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
             e.HasOne<Document>().WithMany().HasForeignKey(x => x.DocumentId);
+        });
+
+        m.Entity<QuickAccessItem>(e =>
+        {
+            e.Property(x => x.CategoryKey).HasMaxLength(50).IsRequired();
+            e.Property(x => x.NameKey).HasMaxLength(100).IsRequired();
+            e.Property(x => x.IconKey).HasMaxLength(50).IsRequired();
+            e.Property(x => x.ColorHex).HasColumnType("char(7)").HasMaxLength(7).IsRequired();
+            e.Property(x => x.FormKey).HasMaxLength(100).IsRequired();
+            e.Property(x => x.PermissionKey).HasMaxLength(60);
+            e.HasIndex(x => x.FormKey).IsUnique();
+        });
+
+        m.Entity<UserQuickAccess>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.ItemId });
+            e.HasIndex(x => new { x.UserId, x.SortOrder });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+            e.HasOne<QuickAccessItem>().WithMany().HasForeignKey(x => x.ItemId);
         });
 
         // ProductUnits.ProductId: a plain index for the FK (the filtered one serves the one-base rule only).

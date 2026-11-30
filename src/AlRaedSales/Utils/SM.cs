@@ -28,6 +28,7 @@ public sealed record NavSection(string Key, string Title, string Icon, string Ac
 public static class SM
 {
     public static readonly NavItem Home = new("home", Lang.Nav_Home, null, () => new PageHome(), "home");
+    public static readonly NavItem QuickAccess = new("quick-access", Lang.QuickAccess_Title, null, () => new PageQuickAccess(), "home");
 
     private static Func<UserControl> Doc(DocumentType t, bool cashier = false) => () => new PageDocument(t, cashier);
     private static Func<UserControl> Voucher(DocumentType t) => () => new PageVoucher(t);
@@ -63,13 +64,13 @@ public static class SM
             new("purchase-return", Lang.Nav_PurchaseReturn, Permissions.PurchasesPost, Doc(DocumentType.PurchaseReturn)),
             new("purchases-log", Lang.Nav_PreviousLists, Permissions.ReportsView, () => new PageReports("lists")),
         ]),
-        Section("installments", Lang.Sec_Installments, "calendar", "Section.Accounts",
+        Section("installments", Lang.Sec_Installments, "calendar", "Section.Installments",
         [
             new("plan", Lang.Nav_PlanNew, Permissions.InstallmentsManage, () => new PageInstallments()),
             new("plan-pay", Lang.Nav_PlanPay, Permissions.ReceiptPost, Voucher(DocumentType.Receipt)),
             new("plan-due", Lang.Nav_PlanDue, Permissions.InstallmentsManage, () => new PageInstallments()),
         ]),
-        Section("vouchers", Lang.Sec_Vouchers, "receipt", "Section.Accounts",
+        Section("vouchers", Lang.Sec_Vouchers, "receipt", "Section.Vouchers",
         [
             new("receipt", Lang.Nav_Receipt, Permissions.ReceiptPost, Voucher(DocumentType.Receipt)),
             new("payment", Lang.Nav_Payment, Permissions.VouchersPost, Voucher(DocumentType.Payment)),

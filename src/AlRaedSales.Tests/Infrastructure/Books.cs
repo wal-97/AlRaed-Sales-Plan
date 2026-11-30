@@ -24,7 +24,7 @@ public abstract class BooksTest : DbTest
         CashCustomer = await db.Accounts.Where(a => a.SystemCode == SystemAccounts.CashCustomer).Select(a => a.Id).SingleAsync();
         var acc = Svc<AccountDataServices>();
         CashBox = (await acc.Save(new Account { Name = "Main cash", Kind = AccountKind.CashBox })).Value;
-        Customer = (await acc.Save(new Account { Name = "Customer A", Kind = AccountKind.Customer })).Value;
+        Customer = (await acc.Save(new Account { Name = "Customer A", Kind = AccountKind.Customer, Phone = "07700000000" })).Value;
         Supplier = (await acc.Save(new Account { Name = "Supplier S", Kind = AccountKind.Supplier })).Value;
         ExpenseAcc = (await acc.Save(new Account { Name = "Rent", Kind = AccountKind.Expense })).Value;
     }

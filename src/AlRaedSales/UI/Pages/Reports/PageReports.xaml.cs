@@ -23,12 +23,15 @@ public enum ReportKind
     Receipts, Payments, Expenses, Profit, LosingSales, Statement, Stock, ItemMovement, TrialBalance, Audit,
 }
 
+public sealed record StatementSummaryRow(string Type, int Count, decimal Iqd, decimal Usd);
+
 /// <summary>All reports on one screen; the group decides which reports are offered first.</summary>
 public partial class PageReports : UserControl
 {
     private readonly ReportService _svc = SD.Get<ReportService>();
     private IList? _rows;
     private bool _initialized;
+    private bool _allStatementMovements;
 
     private static readonly Dictionary<ReportKind, DocumentType> DocTypes = new()
     {
@@ -58,8 +61,6 @@ public partial class PageReports : UserControl
         };
         TxtSubtitle.Text = Lang.Rep_Sub;
         CmbReport.ItemsSource = kinds.Select(k => new Choice<ReportKind>(k, EnumText.For(k))).ToList();
-        CmbCurrency.ItemsSource = EnumText.Items<Currency>();
-        CmbCurrency.SelectedValue = Currency.IQD;
         CmbBy.ItemsSource = EnumText.Items<ProfitBy>();
         CmbBy.SelectedValue = ProfitBy.Invoice;
         DpFrom.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -89,29 +90,56 @@ public partial class PageReports : UserControl
     private void Report_Changed(object sender, SelectionChangedEventArgs e)
     {
         var k = Kind;
+        _allStatementMovements = false;
         var isDocs = DocTypes.ContainsKey(k);
         FFrom.Visibility = FTo.Visibility = k is ReportKind.Stock or ReportKind.TrialBalance ? Visibility.Collapsed : Visibility.Visible;
         FAccount.Visibility = isDocs || k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
-        FCurrency.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
+        FStatementNote.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
+        FCurrency.Visibility = Visibility.Collapsed;
         FProduct.Visibility = k == ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
         FWarehouse.Visibility = k is ReportKind.Stock or ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
         FBy.Visibility = k == ReportKind.Profit ? Visibility.Visible : Visibility.Collapsed;
         FDetailed.Visibility = isDocs ? Visibility.Visible : Visibility.Collapsed;
+        BtnRefresh.Visibility = k == ReportKind.Statement ? Visibility.Collapsed : Visibility.Visible;
+        BtnStatementAll.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
+        BtnStatementPeriod.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
         ShowRows(null, Lang.Rep_PressRefresh);
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
+        await RefreshReports(false);
+    }
+
+    private async void StatementAll_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshReports(true);
+    }
+
+    private async void StatementPeriod_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshReports(false);
+    }
+
+    private async Task RefreshReports(bool allStatementMovements)
+    {
+        _allStatementMovements = allStatementMovements && Kind == ReportKind.Statement;
         var from = DateOnly.FromDateTime(DpFrom.SelectedDate ?? DateTime.Today);
         var to = DateOnly.FromDateTime(DpTo.SelectedDate ?? DateTime.Today); // "to" includes the whole day: documents are dated by day
         var account = CmbAccount.SelectedValue as int?;
         var k = Kind;
+        if (k == ReportKind.Statement && !allStatementMovements && from > to)
+        {
+            SD.Notify(Lang.Rep_InvalidPeriod, NotifyKind.Error);
+            return;
+        }
         IList rows = k switch
         {
             _ when DocTypes.TryGetValue(k, out var t) => await _svc.Documents(t, from, to, account, ChkDetailed.IsChecked == true),
             ReportKind.Profit => await _svc.Profit((ProfitBy)(CmbBy.SelectedValue ?? ProfitBy.Invoice), from, to),
             ReportKind.LosingSales => await _svc.LosingSales(from, to),
-            ReportKind.Statement when account is not null => await _svc.Statement(account.Value, (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), from, to),
+            ReportKind.Statement when account is not null => await _svc.StatementBothCurrencies(account.Value,
+                allStatementMovements ? null : from, allStatementMovements ? null : to),
             ReportKind.Stock => await _svc.Stock(CmbWarehouse.SelectedValue as int?),
             ReportKind.ItemMovement when CmbProduct.SelectedValue is int p => await _svc.ItemMovement(p, from, to, CmbWarehouse.SelectedValue as int?),
             ReportKind.TrialBalance => await _svc.TrialBalance(),
@@ -133,7 +161,36 @@ public partial class PageReports : UserControl
         var empty = rows is null || rows.Count == 0;
         EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         TxtEmpty.Text = emptyText;
-        TxtTotals.Text = rows is null ? "" : Totals(rows);
+        var statementRows = rows?.Cast<object>().OfType<StatementReportRow>().ToList();
+        if (statementRows is { Count: > 0 })
+        {
+            StatementSummary.Visibility = Visibility.Visible;
+            StatementSummaryGrid.ItemsSource = statementRows.Where(r => r.Type is not null)
+                .GroupBy(r => r.Type!.Value)
+                .OrderBy(g => EnumText.For(g.Key))
+                .Select(g => new StatementSummaryRow(EnumText.For(g.Key), g.Count(),
+                    g.Sum(r => r.DebitIqd + r.CreditIqd), g.Sum(r => r.DebitUsd + r.CreditUsd)))
+                .ToList();
+            var opening = statementRows[0];
+            var closing = statementRows[^1];
+            SetStatementBalance(TxtOpeningIqd, TxtOpeningIqdStatus, opening.BalanceIqd, Currency.IQD);
+            SetStatementBalance(TxtOpeningUsd, TxtOpeningUsdStatus, opening.BalanceUsd, Currency.USD);
+            SetStatementBalance(TxtClosingIqd, TxtClosingIqdStatus, closing.BalanceIqd, Currency.IQD);
+            SetStatementBalance(TxtClosingUsd, TxtClosingUsdStatus, closing.BalanceUsd, Currency.USD);
+            TxtTotals.Text = "";
+        }
+        else
+        {
+            StatementSummary.Visibility = Visibility.Collapsed;
+            StatementSummaryGrid.ItemsSource = null;
+            TxtTotals.Text = rows is null ? "" : Totals(rows);
+        }
+    }
+
+    private static void SetStatementBalance(TextBlock value, TextBlock status, decimal balance, Currency currency)
+    {
+        value.Text = AppCulture.FormatMoney(Math.Abs(balance), currency);
+        status.Text = balance >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance;
     }
 
     /// <summary>Totals by currency of the main amount column(s).</summary>
@@ -141,6 +198,12 @@ public partial class PageReports : UserControl
     {
         if (rows.Count == 0) return "";
         var type = rows[0]!.GetType();
+        if (type == typeof(StatementReportRow))
+        {
+            var closing = (StatementReportRow)rows[^1]!;
+            return $"{EnumText.For(Currency.IQD)}: {AppCulture.FormatMoney(closing.BalanceIqd, Currency.IQD)}    "
+                   + $"{EnumText.For(Currency.USD)}: {AppCulture.FormatMoney(closing.BalanceUsd, Currency.USD)}";
+        }
         var amount = new[] { "Net", "Profit", "Value", "Balance", "Difference" }.Select(type.GetProperty).FirstOrDefault(p => p is not null);
         if (amount is null) return string.Format(Lang.Fmt_Count, rows.Count);
         var currency = type.GetProperty("Currency");
@@ -166,7 +229,7 @@ public partial class PageReports : UserControl
         var t = Nullable.GetUnderlyingType(e.PropertyType) ?? e.PropertyType;
         if (t == typeof(decimal))
         {
-            b.StringFormat = "#,0.####";
+            b.StringFormat = "{0:#,0.####}";
             col.ElementStyle = (Style)FindResource("Grid.Text.Ltr");
         }
         else if (t == typeof(DateOnly) || t == typeof(DateTime))
@@ -186,7 +249,7 @@ public partial class PageReports : UserControl
         public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
     }
 
-    private (List<string> Headers, List<List<string>> Rows) Table()
+    private (List<string> Headers, List<List<string>> Rows) Table(bool appendStatementBalances = false)
     {
         var cols = ResultGrid.Columns.OfType<DataGridBoundColumn>().ToList();
         var headers = cols.Select(c => c.Header?.ToString() ?? "").ToList();
@@ -210,6 +273,21 @@ public partial class PageReports : UserControl
             }
             rows.Add(cells);
         }
+        if (appendStatementBalances && _rows is List<StatementReportRow> statementRows && statementRows.Count > 0)
+        {
+            var opening = statementRows[0];
+            var closing = statementRows[^1];
+            var period = _allStatementMovements ? Lang.Rep_AllMovements
+                : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}";
+            rows.Add([]);
+            rows.Add([Lang.Lbl_Account, CmbAccount.Text]);
+            rows.Add([Lang.Rep_Period, period]);
+            rows.Add([Lang.Rep_Note, TxtStatementNote.Text]);
+            rows.Add([Lang.Rep_OpeningIqd, AppCulture.FormatMoney(Math.Abs(opening.BalanceIqd), Currency.IQD), opening.BalanceIqd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
+            rows.Add([Lang.Rep_OpeningUsd, AppCulture.FormatMoney(Math.Abs(opening.BalanceUsd), Currency.USD), opening.BalanceUsd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
+            rows.Add([Lang.Rep_ClosingIqd, AppCulture.FormatMoney(Math.Abs(closing.BalanceIqd), Currency.IQD), closing.BalanceIqd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
+            rows.Add([Lang.Rep_ClosingUsd, AppCulture.FormatMoney(Math.Abs(closing.BalanceUsd), Currency.USD), closing.BalanceUsd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
+        }
         return (headers, rows);
     }
 
@@ -217,7 +295,28 @@ public partial class PageReports : UserControl
     {
         if (_rows is null || _rows.Count == 0) return;
         var (h, r) = Table();
-        Printing.Open(Printing.TableHtml(EnumText.For(Kind), $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}", h, r));
+        var period = Kind == ReportKind.Statement
+            ? _allStatementMovements ? Lang.Rep_AllMovements : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}"
+            : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}";
+        var details = Kind == ReportKind.Statement
+            ? $"{Lang.Lbl_Account}: {CmbAccount.Text} — {period} — {Lang.Rep_Note}: {TxtStatementNote.Text}"
+            : period;
+        IEnumerable<(string Label, string Value)>? balances = null;
+        if (Kind == ReportKind.Statement && _rows is List<StatementReportRow> statementRows && statementRows.Count > 0)
+        {
+            var opening = statementRows[0];
+            var closing = statementRows[^1];
+            static string Balance(decimal value, Currency currency) => $"{AppCulture.FormatMoney(Math.Abs(value), currency)} — "
+                + (value >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance);
+            balances =
+            [
+                (Lang.Rep_OpeningIqd, Balance(opening.BalanceIqd, Currency.IQD)),
+                (Lang.Rep_OpeningUsd, Balance(opening.BalanceUsd, Currency.USD)),
+                (Lang.Rep_ClosingIqd, Balance(closing.BalanceIqd, Currency.IQD)),
+                (Lang.Rep_ClosingUsd, Balance(closing.BalanceUsd, Currency.USD)),
+            ];
+        }
+        Printing.Open(Printing.TableHtml(EnumText.For(Kind), details, h, r, balances));
     }
 
     /// <summary>Exports the shown rows as CSV (UTF-8 with BOM so Excel reads Arabic); needs the Export permission.</summary>
@@ -226,7 +325,7 @@ public partial class PageReports : UserControl
         if (_rows is null || _rows.Count == 0 || !SD.User.Has(Permissions.Export)) return;
         var dlg = new SaveFileDialog { Filter = "CSV|*.csv", FileName = $"{Kind}-{DateTime.Today:yyyyMMdd}.csv" };
         if (dlg.ShowDialog() != true) return;
-        var (h, r) = Table();
+        var (h, r) = Table(appendStatementBalances: true);
         static string Q(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(",", h.Select(Q)));

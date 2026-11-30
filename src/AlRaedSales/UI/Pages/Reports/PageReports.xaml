@@ -11,6 +11,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,14">
             <TextBlock x:Name="TxtTitle" Style="{StaticResource Text.H1}" />
@@ -33,7 +34,12 @@
                 </StackPanel>
                 <StackPanel x:Name="FAccount" Width="220" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
-                    <ComboBox x:Name="CmbAccount" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                    <ComboBox x:Name="CmbAccount" DisplayMemberPath="Text" SelectedValuePath="Value"
+                              IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" />
+                </StackPanel>
+                <StackPanel x:Name="FStatementNote" Width="300" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Rep_Note}" Style="{StaticResource Text.Label}" />
+                    <TextBox x:Name="TxtStatementNote" />
                 </StackPanel>
                 <StackPanel x:Name="FCurrency" Width="110" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
@@ -66,10 +72,61 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
+        <Border x:Name="StatementSummary" Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="10"
+                Visibility="Collapsed">
+            <DockPanel>
+                <DataGrid x:Name="StatementSummaryGrid" DockPanel.Dock="Right" Width="430" MaxHeight="142"
+                          AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{x:Static l:Lang.Col_Type}" Binding="{Binding Type}" Width="2*" />
+                        <DataGridTextColumn Header="{x:Static l:Lang.Col_Count}" Binding="{Binding Count}" Width="70" />
+                        <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalIqd}" Binding="{Binding Iqd, StringFormat={}{0:#,0.####}}" Width="*" />
+                        <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalUsd}" Binding="{Binding Usd, StringFormat={}{0:#,0.####}}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <UniformGrid Columns="4" FlowDirection="RightToLeft" Margin="0,0,10,0">
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_OpeningIqd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtOpeningIqd" Style="{StaticResource Text.H3}" />
+                            <TextBlock x:Name="TxtOpeningIqdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_OpeningUsd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtOpeningUsd" Style="{StaticResource Text.H3}" />
+                            <TextBlock x:Name="TxtOpeningUsdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_ClosingIqd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtClosingIqd" Style="{StaticResource Text.H3}" />
+                            <TextBlock x:Name="TxtClosingIqdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_ClosingUsd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtClosingUsd" Style="{StaticResource Text.H3}" />
+                            <TextBlock x:Name="TxtClosingUsdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <Button x:Name="BtnRefresh" Content="{x:Static l:Lang.Btn_Refresh}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="refresh" Click="Refresh_Click" />
+                    <Button x:Name="BtnStatementAll" Content="{x:Static l:Lang.Rep_AllMovements}" Style="{StaticResource Btn.Primary}"
+                            Background="{DynamicResource QuickAccess.Green}" Foreground="{DynamicResource QuickAccess.White}"
+                            Click="StatementAll_Click" Visibility="Collapsed" />
+                    <Button x:Name="BtnStatementPeriod" Content="{x:Static l:Lang.Rep_PeriodMovements}" Style="{StaticResource Btn.Primary}"
+                            Background="{DynamicResource QuickAccess.Danger}" Foreground="{DynamicResource QuickAccess.White}"
+                            Click="StatementPeriod_Click" Visibility="Collapsed" />
                     <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" c:Ui.Icon="printer" Click="Print_Click" />
                     <Button x:Name="BtnExport" Content="{x:Static l:Lang.Btn_Export}" c:Ui.Icon="download" Click="Export_Click" Margin="0" />
                 </StackPanel>

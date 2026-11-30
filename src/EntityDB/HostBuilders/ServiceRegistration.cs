@@ -15,6 +15,7 @@ public static class ServiceRegistration
         s.AddSingleton<AppDbContextFactory>();
         s.AddSingleton<UserContext>();
         s.AddSingleton<UserDataServices>();
+        s.AddSingleton<QuickAccessDataServices>();
         s.AddSingleton<RoleDataServices>();
         s.AddSingleton<GroupDataServices>();
         s.AddSingleton<CompanyDataServices>();

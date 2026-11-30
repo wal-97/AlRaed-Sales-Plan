@@ -6,7 +6,7 @@
     <Style x:Key="Nav.Main" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Height" Value="44" />
+        <Setter Property="Height" Value="52" />
         <Setter Property="Margin" Value="8,1" />
         <Setter Property="FontSize" Value="{StaticResource Size.Body}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -117,6 +117,44 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Foreground" Value="{DynamicResource Text.Disabled}" />
                             <Setter TargetName="dot" Property="Fill" Value="{DynamicResource Text.Disabled}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Nav.SectionItem" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Margin" Value="4,2" />
+        <Setter Property="FontSize" Value="{StaticResource Size.H3}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource QuickAccess.White}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bg" Background="{TemplateBinding c:Ui.Accent}" />
+                        <Border x:Name="hover" Background="{DynamicResource QuickAccess.White}" Opacity="0" />
+                        <DockPanel Margin="14,0">
+                            <c:Icon DockPanel.Dock="Left" Kind="{TemplateBinding c:Ui.Icon}" Size="18"
+                                    Foreground="{DynamicResource QuickAccess.White}" Margin="0,0,10,0" />
+                            <ContentPresenter VerticalAlignment="Center"
+                                              TextElement.Foreground="{DynamicResource QuickAccess.White}" />
+                        </DockPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="hover" Property="Opacity" Value="0.12" />
+                        </Trigger>
+                        <Trigger Property="c:Ui.IsActive" Value="True">
+                            <Setter TargetName="bg" Property="Opacity" Value="0.82" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

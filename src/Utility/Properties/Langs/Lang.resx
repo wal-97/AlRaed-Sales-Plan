@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppTitle" xml:space="preserve">
-    <value>نظام الرائد للمبيعات</value>
+    <value>نظام المبيعات</value>
   </data>
   <data name="All" xml:space="preserve">
     <value>الكل</value>
@@ -60,6 +60,9 @@
   <data name="Btn_New" xml:space="preserve">
     <value>جديد</value>
   </data>
+  <data name="Btn_AddCustomer" xml:space="preserve">
+    <value>زبون جديد</value>
+  </data>
   <data name="Btn_RemoveRow" xml:space="preserve">
     <value>حذف السطر</value>
   </data>
@@ -68,6 +71,9 @@
   </data>
   <data name="Btn_Save" xml:space="preserve">
     <value>حفظ</value>
+  </data>
+  <data name="Btn_SaveCustomerData" xml:space="preserve">
+    <value>حفظ بيانات الزبون</value>
   </data>
   <data name="Btn_SignIn" xml:space="preserve">
     <value>دخول</value>
@@ -131,6 +137,9 @@
   </data>
   <data name="Err_NameRequired" xml:space="preserve">
     <value>الاسم مطلوب.</value>
+  </data>
+  <data name="Err_CustomerDetailsUnsaved" xml:space="preserve">
+    <value>احفظ بيانات الزبون أو تجاهل التعديلات قبل اعتماد الفاتورة.</value>
   </data>
   <data name="Err_OneBaseUnit" xml:space="preserve">
     <value>يجب أن يكون للمادة وحدة أساس واحدة بالضبط.</value>
@@ -293,6 +302,9 @@
   </data>
   <data name="Lbl_Server" xml:space="preserve">
     <value>الخادم</value>
+  </data>
+  <data name="Hint_NetworkServer" xml:space="preserve">
+    <value>للاتصال بقاعدة مشتركة، أدخل اسم حاسوب الخادم ونسخة SQL مثل SERVER\SQLEXPRESS، أو اسم الخادم والمنفذ الثابت مثل SERVER,1433. يلزم تفعيل TCP/IP ومنح حساب Windows صلاحية على القاعدة.</value>
   </data>
   <data name="Lbl_ShowInCashier" xml:space="preserve">
     <value>تظهر في الكاشير</value>
@@ -558,6 +570,9 @@
   <data name="Ask_DiscardChanges" xml:space="preserve">
     <value>في هذه الشاشة تعديلات لم تُحفظ. هل تريد إغلاقها وتجاهل التعديلات؟</value>
   </data>
+  <data name="Ask_DiscardCustomerDetails" xml:space="preserve">
+    <value>تعديلات بيانات الزبون لم تُحفظ. هل تريد تجاهلها؟</value>
+  </data>
   <data name="Btn_Cancel" xml:space="preserve">
     <value>إلغاء</value>
   </data>
@@ -584,6 +599,9 @@
   </data>
   <data name="Dlg_ConfirmTitle" xml:space="preserve">
     <value>تأكيد</value>
+  </data>
+  <data name="Dlg_NewCustomer" xml:space="preserve">
+    <value>إضافة زبون جديد</value>
   </data>
   <data name="Err_AdminOnly" xml:space="preserve">
     <value>هذه العملية للمدير فقط.</value>
@@ -950,6 +968,12 @@ F9  الدفع في القوائم</value>
   <data name="Err_CountInvalid" xml:space="preserve">
     <value>عدد الدفعات غير صالح.</value>
   </data>
+  <data name="Err_DownPaymentDraftCleanupFailed" xml:space="preserve">
+    <value>تعذر اعتماد سند الدفعة المقدمة، كما تعذر حذف مسودته رقم {0}. راجع السند قبل المتابعة.</value>
+  </data>
+  <data name="Err_DownPaymentPostedPlanFailed" xml:space="preserve">
+    <value>تم تسجيل الدفعة المقدمة كسند قبض رقم {0}، لكن تعذر إنشاء خطة التقسيط. راجع الفاتورة قبل إعادة المحاولة.</value>
+  </data>
   <data name="Err_DiscountTooLarge" xml:space="preserve">
     <value>خصم القائمة أكبر من مجموعها.</value>
   </data>
@@ -994,6 +1018,12 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Err_NothingRemaining" xml:space="preserve">
     <value>لا يوجد مبلغ متبقٍ على القائمة.</value>
+  </data>
+  <data name="Err_InstallmentCustomerRequired" xml:space="preserve">
+    <value>يتطلب التقسيط اختيار زبون مسجل باسمه ورقم هاتفه، ولا يمكن استخدام الزبون النقدي.</value>
+  </data>
+  <data name="Err_InstallmentDownPaymentInvalid" xml:space="preserve">
+    <value>يجب أن تكون الدفعة المقدمة أقل من المبلغ المتبقي على الفاتورة.</value>
   </data>
   <data name="Err_OwnCashBoxOnly" xml:space="preserve">
     <value>تعمل على صندوقك فقط.</value>
@@ -1079,6 +1109,15 @@ F9  الدفع في القوائم</value>
   <data name="Doc_Drafts" xml:space="preserve">
     <value>المسودات</value>
   </data>
+  <data name="Doc_DiscountAmount" xml:space="preserve">
+    <value>مقطوعة</value>
+  </data>
+  <data name="Doc_DiscountType" xml:space="preserve">
+    <value>نوع الخصم</value>
+  </data>
+  <data name="Doc_DiscountPercent" xml:space="preserve">
+    <value>نسبة %</value>
+  </data>
   <data name="Doc_HeaderDiscount" xml:space="preserve">
     <value>خصم الفاتورة</value>
   </data>
@@ -1093,6 +1132,9 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Doc_Paid" xml:space="preserve">
     <value>الواصل</value>
+  </data>
+  <data name="Doc_PriceBeforeDiscount" xml:space="preserve">
+    <value>السعر قبل الخصم</value>
   </data>
   <data name="Doc_Pay" xml:space="preserve">
     <value>استلام وطباعة</value>
@@ -1124,6 +1166,9 @@ F9  الدفع في القوائم</value>
   <data name="Doc_SaveDraft" xml:space="preserve">
     <value>حفظ مسودة</value>
   </data>
+  <data name="Doc_SalePrice" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
   <data name="Doc_StatusDraft" xml:space="preserve">
     <value>مسودة</value>
   </data>
@@ -1147,6 +1192,9 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Err_BarcodeNotFound" xml:space="preserve">
     <value>لا توجد مادة بهذا الباركود.</value>
+  </data>
+  <data name="Err_DiscountExceedsPrice" xml:space="preserve">
+    <value>الخصم لا يمكن أن يتجاوز سعر المادة.</value>
   </data>
   <data name="Err_LineNumbers" xml:space="preserve">
     <value>في الأسطر رقم غير صالح. استعمل أرقاماً لاتينية والنقطة فاصلاً عشرياً.</value>
@@ -1175,17 +1223,26 @@ F9  الدفع في القوائم</value>
   <data name="Inst_Count" xml:space="preserve">
     <value>عدد الأقساط</value>
   </data>
+  <data name="Inst_ConfirmDownPaymentFmt" xml:space="preserve">
+    <value>سيُسجل مبلغ {0} {2} كسند قبض على الفاتورة رقم #{1} ويُخصم من الرصيد قبل توزيع الأقساط. هل تريد المتابعة؟</value>
+  </data>
   <data name="Inst_Create" xml:space="preserve">
     <value>إنشاء الخطة</value>
   </data>
   <data name="Inst_Created" xml:space="preserve">
     <value>أُنشئت خطة الأقساط.</value>
   </data>
+  <data name="Inst_CreatedWithDownPayment" xml:space="preserve">
+    <value>أُنشئت خطة الأقساط وسُجلت الدفعة المقدمة كسند قبض.</value>
+  </data>
   <data name="Inst_DaysLate" xml:space="preserve">
     <value>أيام التأخير</value>
   </data>
   <data name="Inst_Discount" xml:space="preserve">
     <value>خصم على الأقساط</value>
+  </data>
+  <data name="Inst_DownPayment" xml:space="preserve">
+    <value>الدفعة المقدمة</value>
   </data>
   <data name="Inst_DiscountDone" xml:space="preserve">
     <value>سُجل الخصم على الأقساط.</value>
@@ -1202,8 +1259,17 @@ F9  الدفع في القوائم</value>
   <data name="Inst_FirstDue" xml:space="preserve">
     <value>تاريخ أول قسط</value>
   </data>
-  <data name="Inst_Guarantor" xml:space="preserve">
-    <value>الكفيل</value>
+  <data name="Inst_FinancedFmt" xml:space="preserve">
+    <value>المتبقي للأقساط بعد المقدمة: {0} {1}</value>
+  </data>
+  <data name="Inst_GuarantorAddress" xml:space="preserve">
+    <value>عنوان الكفيل</value>
+  </data>
+  <data name="Inst_GuarantorName" xml:space="preserve">
+    <value>اسم الكفيل</value>
+  </data>
+  <data name="Inst_GuarantorPhone" xml:space="preserve">
+    <value>هاتف الكفيل</value>
   </data>
   <data name="Inst_ModePlan" xml:space="preserve">
     <value>خطة جديدة</value>
@@ -1213,6 +1279,9 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Inst_Paid" xml:space="preserve">
     <value>المسدد</value>
+  </data>
+  <data name="Inst_PlanDetailsFmt" xml:space="preserve">
+    <value>الكفيل: {0} · الهاتف: {1} · العنوان: {2} · الدفعة المقدمة: {3} {4}</value>
   </data>
   <data name="Inst_Pay" xml:space="preserve">
     <value>تسديد قسط</value>
@@ -1228,6 +1297,9 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Inst_Sale" xml:space="preserve">
     <value>فاتورة البيع</value>
+  </data>
+  <data name="Inst_SaleInfoFmt" xml:space="preserve">
+    <value>رقم الفاتورة: #{0} · المتبقي الحالي: {1} {2}</value>
   </data>
   <data name="Inst_Schedule" xml:space="preserve">
     <value>جدول الأقساط</value>
@@ -1315,6 +1387,39 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Rep_To" xml:space="preserve">
     <value>إلى</value>
+  </data>
+  <data name="Rep_Note" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Rep_Period" xml:space="preserve">
+    <value>الفترة</value>
+  </data>
+  <data name="Rep_AllMovements" xml:space="preserve">
+    <value>كشف كل الحركات</value>
+  </data>
+  <data name="Rep_PeriodMovements" xml:space="preserve">
+    <value>كشف خلال فترة</value>
+  </data>
+  <data name="Rep_InvalidPeriod" xml:space="preserve">
+    <value>تاريخ البداية يجب ألا يتجاوز تاريخ النهاية.</value>
+  </data>
+  <data name="Rep_OpeningIqd" xml:space="preserve">
+    <value>الرصيد السابق — دينار</value>
+  </data>
+  <data name="Rep_OpeningUsd" xml:space="preserve">
+    <value>الرصيد السابق — دولار</value>
+  </data>
+  <data name="Rep_ClosingIqd" xml:space="preserve">
+    <value>الرصيد — دينار</value>
+  </data>
+  <data name="Rep_ClosingUsd" xml:space="preserve">
+    <value>الرصيد — دولار</value>
+  </data>
+  <data name="Rep_DebitBalance" xml:space="preserve">
+    <value>مدين / لنا</value>
+  </data>
+  <data name="Rep_CreditBalance" xml:space="preserve">
+    <value>دائن / علينا</value>
   </data>
   <data name="Vch_AccountBalance" xml:space="preserve">
     <value>رصيد الحساب</value>
@@ -1502,6 +1607,18 @@ F9  الدفع في القوائم</value>
   <data name="Col_Type" xml:space="preserve">
     <value>المستند</value>
   </data>
+  <data name="Col_Count" xml:space="preserve">
+    <value>العدد</value>
+  </data>
+  <data name="Col_TotalIqd" xml:space="preserve">
+    <value>المجموع دينار</value>
+  </data>
+  <data name="Col_TotalUsd" xml:space="preserve">
+    <value>المجموع دولار</value>
+  </data>
+  <data name="Col_Description" xml:space="preserve">
+    <value>البيان</value>
+  </data>
   <data name="Col_Number" xml:space="preserve">
     <value>الرقم</value>
   </data>
@@ -1648,5 +1765,77 @@ F9  الدفع في القوائم</value>
   <data name="Err_SafetyBackupFailed" xml:space="preserve">
     <value>لم تُستعد النسخة: تعذر أخذ نسخة أمان من البيانات الحالية قبلها، والبيانات لم تتغير.
 سبب الخادم: {0}</value>
+  </data>
+  <data name="Home_QuickAccess" xml:space="preserve">
+    <value>الوصول السريع</value>
+  </data>
+  <data name="Col_DebitIqd" xml:space="preserve">
+    <value>مدين دينار</value>
+  </data>
+  <data name="Col_CreditIqd" xml:space="preserve">
+    <value>دائن دينار</value>
+  </data>
+  <data name="Col_BalanceIqd" xml:space="preserve">
+    <value>الرصيد دينار</value>
+  </data>
+  <data name="Col_DebitUsd" xml:space="preserve">
+    <value>مدين دولار</value>
+  </data>
+  <data name="Col_CreditUsd" xml:space="preserve">
+    <value>دائن دولار</value>
+  </data>
+  <data name="Col_BalanceUsd" xml:space="preserve">
+    <value>الرصيد دولار</value>
+  </data>
+  <data name="Home_GoodMorning" xml:space="preserve">
+    <value>صباح الخير</value>
+  </data>
+  <data name="Home_GoodEvening" xml:space="preserve">
+    <value>مساء الخير</value>
+  </data>
+  <data name="Home_Version" xml:space="preserve">
+    <value>الإصدار {0}</value>
+  </data>
+  <data name="Home_User" xml:space="preserve">
+    <value>مرحبا، {0}</value>
+  </data>
+  <data name="QuickAccess_Title" xml:space="preserve">
+    <value>إعدادات الوصول السريع</value>
+  </data>
+  <data name="QuickAccess_ListView" xml:space="preserve">
+    <value>عرض القائمة</value>
+  </data>
+  <data name="QuickAccess_GridView" xml:space="preserve">
+    <value>عرض البطاقات</value>
+  </data>
+  <data name="QuickAccess_Search" xml:space="preserve">
+    <value>البحث</value>
+  </data>
+  <data name="QuickAccess_SelectAll" xml:space="preserve">
+    <value>تأشير الكل</value>
+  </data>
+  <data name="QuickAccess_ClearAll" xml:space="preserve">
+    <value>إلغاء تأشير الكل</value>
+  </data>
+  <data name="QuickAccess_Category" xml:space="preserve">
+    <value>التصنيف</value>
+  </data>
+  <data name="QuickAccess_Name" xml:space="preserve">
+    <value>اسم الشاشة</value>
+  </data>
+  <data name="QuickAccess_Icon" xml:space="preserve">
+    <value>الأيقونة</value>
+  </data>
+  <data name="QuickAccess_Add" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="QuickAccess_Empty" xml:space="preserve">
+    <value>لم تُحدد أي شاشات للوصول السريع.</value>
+  </data>
+  <data name="Err_QuickAccessScreen" xml:space="preserve">
+    <value>الشاشة المحددة غير موجودة في كتالوج الوصول السريع.</value>
+  </data>
+  <data name="Err_QuickAccessPermission" xml:space="preserve">
+    <value>لا تملك صلاحية تعديل الوصول السريع لهذه الشاشة.</value>
   </data>
 </root>

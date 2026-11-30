@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using AlRaedSales.Themes;
+using AlRaedSales.UI.Pages.Documents;
 using AlRaedSales.UI.Pages.General;
 using AlRaedSales.Utils;
 using EntityDB.ContextFolder;
@@ -94,6 +95,11 @@ internal sealed class Child(string desktop, string connection, string outDir, in
         {
             ThemeManager.Apply(hex, mode); // never saved
             await Settle(400);
+            await Screen($"{theme}/admin-quick-access", () =>
+            {
+                SD.Main!.OpenPage(SM.QuickAccess);
+                return Task.CompletedTask;
+            });
             foreach (var item in SM.Visible(SD.User.Has).SelectMany(s => s.Items).Where(i => i.IsReady).DistinctBy(i => i.Key))
                 await Screen($"{theme}/admin-{item.Key}", () => { SD.Main!.OpenPage(item); return Task.CompletedTask; });
             await Screen($"{theme}/admin-doc-sale", () => SD.Main!.OpenDocument(DocumentType.Sale, data.PostedSale));
@@ -136,6 +142,12 @@ internal sealed class Child(string desktop, string connection, string outDir, in
         var opened = true;
         try { await open(); }
         catch (Exception ex) { opened = false; Fail("exception", ex.ToString()); }
+        if (opened && SD.Main!.CurrentPage is PageDocument document
+            && !await Until(() => document.IsReady, 15_000))
+        {
+            opened = false;
+            Fail("timeout", "document screen did not finish loading");
+        }
         await Settle(1_000);
         if (opened) Shot(SD.Main!, name);
         if (SD.Main!.Tabs.SelectedItem is TabItem { Tag: NavItem n } tab && n.Key != SM.Home.Key) SD.Main.Tabs.Items.Remove(tab);

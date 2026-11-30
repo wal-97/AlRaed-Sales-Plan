@@ -124,6 +124,40 @@ public class Page14ExampleTests : BooksTest
     }
 }
 
+public class StatementReportTests : BooksTest
+{
+    [Fact]
+    public async Task Statement_keeps_iqd_and_usd_balances_independent()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        Assert.True((await Svc<ExchangeRateDataServices>().Save(new ExchangeRate { Date = today, UsdToIqd = 1_300 })).IsOk);
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 1_200 });
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox,
+            Amount = 25, Currency = Currency.USD });
+
+        var rows = await Svc<ReportService>().StatementBothCurrencies(Customer, today, today);
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(await Balance(Customer, Currency.IQD), rows[^1].BalanceIqd);
+        Assert.Equal(await Balance(Customer, Currency.USD), rows[^1].BalanceUsd);
+        Assert.All(rows.Skip(1), row =>
+        {
+            var hasIqd = row.DebitIqd != 0 || row.CreditIqd != 0;
+            var hasUsd = row.DebitUsd != 0 || row.CreditUsd != 0;
+            Assert.NotEqual(hasIqd, hasUsd);
+        });
+
+        var all = await Svc<ReportService>().StatementBothCurrencies(Customer, null, null);
+        Assert.Equal(3, all.Count);
+        Assert.Equal(rows[^1].BalanceIqd, all[^1].BalanceIqd);
+        Assert.Equal(rows[^1].BalanceUsd, all[^1].BalanceUsd);
+
+        var openingOnly = await Svc<ReportService>().StatementBothCurrencies(Customer, today.AddDays(1), today.AddDays(1));
+        Assert.Single(openingOnly);
+        Assert.Equal(rows[^1].BalanceIqd, openingOnly[0].BalanceIqd);
+        Assert.Equal(rows[^1].BalanceUsd, openingOnly[0].BalanceUsd);
+    }
+}
+
 /// <summary>Analysis p.7: sale 100,000, 10,000 paid, 4 dues of 22,500, then 30,000 received.</summary>
 public class Page7ExampleTests : BooksTest
 {
@@ -156,6 +190,52 @@ public class Page7ExampleTests : BooksTest
         var ret = await Docs.SaveDraft(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
             Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, SourceLineId = src.Lines[0].Id }] });
         Assert.Equal("Err_PlanHasPayments", (await Docs.Post(ret.Value)).Detail);
+    }
+
+    [Fact]
+    public async Task Installment_plan_posts_down_payment_and_keeps_guarantor_details()
+    {
+        var (item, unit, _) = await Product("Installment down payment item");
+        await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(item, unit, 2, 5_000)] });
+        var sale = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh,
+            Lines = [Line(item, unit, 1, 100_000)] });
+        var firstDue = DateOnly.FromDateTime(DateTime.Today).AddMonths(1);
+        var plans = Svc<InstallmentService>();
+
+        var preview = await plans.Preview(sale, 4, firstDue, 20_000);
+        Assert.True(preview.IsOk);
+        Assert.Equal(80_000m, preview.Value!.Sum(x => x.Amount));
+
+        var created = await plans.CreatePlan(sale, 4, firstDue, "Guarantor G", "07712345678", "Main Street", 20_000, CashBox);
+        Assert.True(created.IsOk, created.ToString());
+        var dues = await plans.Dues(saleId: sale);
+        Assert.Equal(4, dues.Count);
+        Assert.All(dues, d => Assert.Equal(20_000m, d.Amount));
+        Assert.Equal("Guarantor G", dues[0].GuarantorName);
+        Assert.Equal("07712345678", dues[0].GuarantorPhone);
+        Assert.Equal("Main Street", dues[0].GuarantorAddress);
+        Assert.Equal(20_000m, dues[0].DownPayment);
+        Assert.Equal(80_000m, (await Docs.List(DocumentType.Sale, accountId: Customer)).Single(r => r.Id == sale).Remaining);
+        Assert.Equal(20_000m, (await Docs.List(DocumentType.Receipt, accountId: Customer, includeDrafts: false)).Single().Total);
+        await AssertBooks();
+    }
+
+    [Fact]
+    public async Task Installment_plan_requires_a_named_phone_customer_and_rejects_cash_customer()
+    {
+        var (item, unit, _) = await Product("Installment item");
+        await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(item, unit, 2, 5_000)] });
+
+        var noPhoneCustomer = (await Svc<AccountDataServices>().Save(new Account { Name = "No phone", Kind = AccountKind.Customer })).Value;
+        var creditSale = await Posted(new Document { Type = DocumentType.Sale, AccountId = noPhoneCustomer, WarehouseId = MainWh,
+            Lines = [Line(item, unit, 1, 10_000)] });
+        var plans = Svc<InstallmentService>();
+        var firstDue = DateOnly.FromDateTime(DateTime.Today).AddMonths(1);
+        Assert.Equal("Err_InstallmentCustomerRequired", (await plans.CreatePlan(creditSale, 2, firstDue, null)).Detail);
+
+        var cashSale = await Posted(new Document { Type = DocumentType.Sale, AccountId = CashCustomer, WarehouseId = MainWh, CashBoxId = CashBox,
+            Paid = 10_000, Lines = [Line(item, unit, 1, 10_000)] });
+        Assert.Equal("Err_InstallmentCustomerRequired", (await plans.CreatePlan(cashSale, 2, firstDue, null)).Detail);
     }
 
     [Fact]

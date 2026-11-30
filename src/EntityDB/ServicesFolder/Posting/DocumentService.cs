@@ -839,8 +839,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         if (remaining <= 0) return;
         var rebuilt = new Plan
         {
-            SaleDocumentId = saleId, AccountId = plan.AccountId, Guarantor = plan.Guarantor, Total = remaining, Count = plan.Count,
-            FirstDueDate = plan.FirstDueDate,
+            SaleDocumentId = saleId, AccountId = plan.AccountId, GuarantorName = plan.GuarantorName, GuarantorPhone = plan.GuarantorPhone,
+            GuarantorAddress = plan.GuarantorAddress, DownPayment = plan.DownPayment, DownPaymentVoucherId = plan.DownPaymentVoucherId,
+            Total = remaining, Count = plan.Count, FirstDueDate = plan.FirstDueDate,
         };
         var currency = await db.Documents.Where(x => x.Id == saleId).Select(x => x.Currency).SingleAsync();
         foreach (var (seq, due, amount) in Calc.Schedule(remaining, plan.Count, plan.FirstDueDate, Calc.InstallmentStep(currency)))

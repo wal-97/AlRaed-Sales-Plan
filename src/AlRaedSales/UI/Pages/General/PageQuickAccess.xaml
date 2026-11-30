@@ -1,0 +1,58 @@
+<UserControl x:Class="AlRaedSales.UI.Pages.General.PageQuickAccess"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+    <Grid Margin="{StaticResource Pad.Workspace}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,16">
+            <TextBlock Text="{x:Static l:Lang.QuickAccess_Title}" Style="{StaticResource Text.H1}" />
+            <Border Height="3" Background="{DynamicResource QuickAccess.Navy}" Margin="0,10,0,0" />
+        </StackPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" FlowDirection="RightToLeft">
+                <Button x:Name="BtnSelectAll" Content="{x:Static l:Lang.QuickAccess_SelectAll}"
+                        Background="{DynamicResource QuickAccess.Navy}" Foreground="{DynamicResource QuickAccess.White}"
+                        BorderThickness="0" Height="38" Click="SelectAll_Click" />
+                <Button x:Name="BtnClearAll" Content="{x:Static l:Lang.QuickAccess_ClearAll}"
+                        Background="{DynamicResource QuickAccess.Danger}" Foreground="{DynamicResource QuickAccess.White}"
+                        BorderThickness="0" Height="38" Click="ClearAll_Click" Margin="0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{x:Static l:Lang.QuickAccess_Search}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox x:Name="TxtSearch" Width="290" Style="{StaticResource Input.Search}"
+                         TextChanged="Search_Changed" />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid x:Name="GridChoices" Grid.Row="2" AlternationCount="2" RowHeight="30" IsReadOnly="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static l:Lang.QuickAccess_Category}" Binding="{Binding Category}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="{x:Static l:Lang.QuickAccess_Name}" Binding="{Binding ScreenName}" Width="330" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="{x:Static l:Lang.QuickAccess_Icon}" Width="65" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding AccentBrush}" Margin="-12,0" MinHeight="30">
+                                <c:Icon Kind="{Binding IconKey}" Size="18" Foreground="{DynamicResource QuickAccess.White}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{x:Static l:Lang.QuickAccess_Add}" Width="100">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox Style="{StaticResource Grid.CheckBox}" IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      Click="Selection_Click" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

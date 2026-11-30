@@ -3,9 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:AlRaedSales.Controls"
              xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
-    <!-- Pattern B, document screens (design system §3.3, analysis p.5 and p.11): coloured header strip by document type,
-         header fields right to left (account and warehouse first), barcode / search bar, lines grid, helper panel on the
-         left, amounts bar fixed at the bottom with the main action (F9) first. -->
+    <!-- Document sections: type-colored header, right-to-left fields, entry strip, lines grid and fixed amounts/actions.
+         Sales uses the full grid width by default; its history panel remains available from the header button. -->
     <Grid Margin="{StaticResource Pad.Workspace}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -15,7 +14,7 @@
         </Grid.RowDefinitions>
 
         <!-- Page header -->
-        <DockPanel Margin="0,0,0,14">
+        <DockPanel x:Name="PageHeader" Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Border x:Name="StatusPill" Style="{StaticResource Pill}" Background="{DynamicResource Surface.Hover}" Margin="0,0,8,0">
                     <TextBlock x:Name="TxtStatus" FontSize="{StaticResource Size.Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -23,23 +22,53 @@
                 <TextBlock x:Name="TxtNumber" Style="{StaticResource Text.H2}" VerticalAlignment="Center" FlowDirection="LeftToRight" />
             </StackPanel>
             <StackPanel>
-                <TextBlock x:Name="TxtTitle" Style="{StaticResource Text.H1}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="TxtTitle" Style="{StaticResource Text.H1}" />
+                    <TextBlock x:Name="TxtDirtyMark" Text="*" Foreground="{DynamicResource Danger}" FontSize="24"
+                               FontWeight="Bold" Visibility="Collapsed" />
+                </StackPanel>
                 <TextBlock x:Name="TxtSubtitle" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
             </StackPanel>
         </DockPanel>
 
         <!-- Document header: tinted panel with the document-type strip -->
-        <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Padding="0" Margin="0,0,0,12">
+        <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Padding="0" Margin="0,0,0,8">
             <StackPanel>
                 <Border x:Name="Strip" Height="4" CornerRadius="10,10,0,0" />
-                <WrapPanel x:Name="HeaderFields" Margin="16,2,16,14">
-                    <StackPanel x:Name="FAccount" Width="240" Margin="0,0,12,0">
+                <Grid x:Name="HeaderFields">
+                    <WrapPanel x:Name="GenericHeaderFields" Margin="12,0,12,6">
+                    <StackPanel x:Name="FAccount" Width="310" Margin="0,0,12,0">
                         <TextBlock x:Name="LblAccount" Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
-                        <ComboBox x:Name="CmbAccount" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
+                        <DockPanel>
+                            <Button x:Name="BtnAddCustomer" DockPanel.Dock="Right" Style="{StaticResource Btn.Compact}"
+                                    Content="{x:Static l:Lang.Btn_AddCustomer}" c:Ui.Icon="plus" Click="AddCustomer_Click" Visibility="Collapsed" />
+                            <ComboBox x:Name="CmbAccount" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="CustomerDetails" Width="440" Margin="0,0,12,0" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock Text="{x:Static l:Lang.Lbl_Phone}" Style="{StaticResource Text.Label}" />
+                                <TextBox x:Name="TxtCustomerPhone" Style="{StaticResource Input.Ltr}" MaxLength="40"
+                                         TextChanged="CustomerDetails_Changed" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{x:Static l:Lang.Lbl_Address}" Style="{StaticResource Text.Label}" />
+                                <TextBox x:Name="TxtCustomerAddress" MaxLength="400" TextChanged="CustomerDetails_Changed" />
+                            </StackPanel>
+                            <Button x:Name="BtnSaveCustomerDetails" Grid.Column="2" Content="{x:Static l:Lang.Btn_SaveCustomerData}"
+                                    Style="{StaticResource Btn.Compact}" c:Ui.Icon="save" Click="SaveCustomerDetails_Click"
+                                    VerticalAlignment="Bottom" IsEnabled="False" />
+                        </Grid>
                     </StackPanel>
                     <StackPanel x:Name="FWarehouse" Width="180" Margin="0,0,12,0">
                         <TextBlock x:Name="LblWarehouse" Text="{x:Static l:Lang.Lbl_Warehouse}" Style="{StaticResource Text.Label}" />
-                        <ComboBox x:Name="CmbWarehouse" DisplayMemberPath="Name" SelectedValuePath="Id" />
+                        <ComboBox x:Name="CmbWarehouse" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Warehouse_Changed" />
                     </StackPanel>
                     <StackPanel x:Name="FTarget" Width="180" Margin="0,0,12,0">
                         <TextBlock Text="{x:Static l:Lang.Lbl_TargetWarehouse}" Style="{StaticResource Text.Label}" />
@@ -57,15 +86,33 @@
                         <TextBlock Text="{x:Static l:Lang.Lbl_PriceLevel}" Style="{StaticResource Text.Label}" />
                         <ComboBox x:Name="CmbLevel" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Pricing_Changed" />
                     </StackPanel>
-                    <StackPanel Width="150" Margin="0,0,12,0">
+                    <StackPanel x:Name="FDate" Width="150" Margin="0,0,12,0">
                         <TextBlock Text="{x:Static l:Lang.Lbl_Date}" Style="{StaticResource Text.Label}" />
                         <DatePicker x:Name="DpDate" />
+                    </StackPanel>
+                    <StackPanel x:Name="FNumber" Width="130" Margin="0,0,12,0" Visibility="Collapsed">
+                        <TextBlock Text="{x:Static l:Lang.Col_Number}" Style="{StaticResource Text.Label}" />
+                        <DockPanel>
+                            <TextBlock x:Name="TxtSaleDirtyMark" DockPanel.Dock="Right" Text="*" Foreground="{DynamicResource Danger}"
+                                       FontSize="20" FontWeight="Bold" Visibility="Collapsed" />
+                            <TextBox x:Name="TxtNumberValue" Style="{StaticResource Input.Ltr}" IsReadOnly="True" />
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="FSaleBarcode" Width="200" Margin="0,0,12,0" Visibility="Collapsed">
+                        <TextBlock Text="{x:Static l:Lang.Lbl_Barcode}" Style="{StaticResource Text.Label}" />
+                        <TextBox x:Name="TxtSaleBarcode" Style="{StaticResource Input.Ltr}" Height="32" MaxLength="64"
+                                 KeyDown="Barcode_KeyDown" />
                     </StackPanel>
                     <StackPanel x:Name="FNotes" Width="240">
                         <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
                         <TextBox x:Name="TxtNotes" MaxLength="1000" />
                     </StackPanel>
-                </WrapPanel>
+                    </WrapPanel>
+                    <StackPanel x:Name="SaleHeaderFields" Margin="12,0,12,6" Visibility="Collapsed">
+                        <WrapPanel x:Name="SaleHeaderTop" />
+                        <WrapPanel x:Name="SaleHeaderBottom" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -73,35 +120,70 @@
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
+                <ColumnDefinition x:Name="HelperGap" Width="16" />
                 <ColumnDefinition x:Name="HelperColumn" Width="280" />
             </Grid.ColumnDefinitions>
             <DockPanel>
-                <Grid x:Name="EntryBar" DockPanel.Dock="Top" Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="TxtBarcode" Style="{StaticResource Input.Ltr}" c:Ui.Placeholder="{x:Static l:Lang.Hint_Barcode}" MaxLength="64"
-                             KeyDown="Barcode_KeyDown" />
-                    <Grid Grid.Column="1" Margin="10,0,0,0">
-                        <TextBox x:Name="TxtProduct" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Hint_ProductPick}"
-                                 KeyDown="Product_KeyDown" TextChanged="Product_TextChanged" />
-                        <Popup x:Name="ProductPopup" PlacementTarget="{Binding ElementName=TxtProduct}" Placement="Bottom" StaysOpen="False"
-                               AllowsTransparency="True" Width="{Binding ActualWidth, ElementName=TxtProduct}" FlowDirection="RightToLeft">
-                            <Border Margin="0,4,0,16" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                                    CornerRadius="{StaticResource Radius.Control}" Padding="4">
-                                <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Opacity="0.16" /></Border.Effect>
-                                <ListBox x:Name="LstProducts" MaxHeight="280" DisplayMemberPath="Name" MouseUp="Products_MouseUp" KeyDown="Products_KeyDown" />
-                            </Border>
-                        </Popup>
+                <Border x:Name="EntryPanel" DockPanel.Dock="Top" Style="{StaticResource Panel.Tint}" Padding="10" Margin="0,0,0,10">
+                    <Grid x:Name="EntryBar">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="EntryBarcodeColumn" Width="220" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtBarcode" Style="{StaticResource Input.Ltr}" c:Ui.Placeholder="{x:Static l:Lang.Hint_Barcode}" MaxLength="64"
+                                 KeyDown="Barcode_KeyDown" />
+                        <Grid Grid.Column="1" Margin="10,0,0,0">
+                            <TextBox x:Name="TxtProduct" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Hint_ProductPick}"
+                                     KeyDown="Product_KeyDown" TextChanged="Product_TextChanged" />
+                            <Popup x:Name="ProductPopup" PlacementTarget="{Binding ElementName=TxtProduct}" Placement="Bottom" StaysOpen="False"
+                                   AllowsTransparency="True" Width="{Binding ActualWidth, ElementName=TxtProduct}" FlowDirection="RightToLeft">
+                                <Border Margin="0,4,0,16" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                                        CornerRadius="{StaticResource Radius.Control}" Padding="4">
+                                    <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Opacity="0.16" /></Border.Effect>
+                                    <ListBox x:Name="LstProducts" MaxHeight="280" DisplayMemberPath="Name" MouseUp="Products_MouseUp" KeyDown="Products_KeyDown" />
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <StackPanel x:Name="FEntryQuantity" Grid.Column="2" Width="82" Margin="8,0,0,0" Visibility="Collapsed">
+                            <TextBlock Text="{x:Static l:Lang.Doc_Quantity}" Style="{StaticResource Text.Label}" />
+                            <TextBox x:Name="TxtEntryQuantity" Style="{StaticResource Input.Ltr}" TextChanged="SaleEntry_Changed"
+                                      KeyDown="SaleEntry_KeyDown" />
+                        </StackPanel>
+                        <StackPanel x:Name="FEntryPrice" Grid.Column="3" Width="100" Margin="8,0,0,0" Visibility="Collapsed">
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Price}" Style="{StaticResource Text.Label}" />
+                            <TextBox x:Name="TxtEntryPrice" Style="{StaticResource Input.Ltr}" TextChanged="SaleEntry_Changed"
+                                      KeyDown="SaleEntry_KeyDown" />
+                        </StackPanel>
+                        <StackPanel x:Name="FEntryDiscount" Grid.Column="4" Width="190" Margin="8,0,0,0" Visibility="Collapsed">
+                            <TextBlock Text="{x:Static l:Lang.Doc_UnitDiscount}" Style="{StaticResource Text.Label}" />
+                            <DockPanel>
+                                <ComboBox x:Name="CmbEntryDiscountKind" DockPanel.Dock="Right" Width="82"
+                                           DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="SaleEntry_Changed" />
+                                <TextBox x:Name="TxtEntryDiscount" Style="{StaticResource Input.Ltr}" Text="0"
+                                          TextChanged="SaleEntry_Changed" KeyDown="SaleEntry_KeyDown" />
+                            </DockPanel>
+                        </StackPanel>
+                        <StackPanel x:Name="FEntryTotal" Grid.Column="5" Width="105" Margin="8,0,0,0" Visibility="Collapsed">
+                            <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Label}" />
+                            <TextBlock x:Name="TxtEntryTotal" Style="{StaticResource Text.Body}" FontWeight="Bold"
+                                        FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="BtnToggleHelper" Grid.Column="6" Style="{StaticResource Btn.Icon}" c:Ui.Icon="chevrons-left"
+                                ToolTip="{x:Static l:Lang.Doc_Previous}" Click="ToggleHelper_Click" Visibility="Collapsed" />
                     </Grid>
-                </Grid>
-                <DataGrid x:Name="LinesGrid" IsReadOnly="False" CanUserSortColumns="False" />
+                </Border>
+                <Border x:Name="LinesPanel" Style="{StaticResource Card}" Padding="8">
+                    <DataGrid x:Name="LinesGrid" IsReadOnly="False" CanUserSortColumns="False" />
+                </Border>
             </DockPanel>
 
             <!-- Helper panel: previous documents and drafts (waiting lists) -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+            <Border x:Name="HelperPanel" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Background="{DynamicResource Surface.Hover}" CornerRadius="{StaticResource Radius.Control}" Padding="2"
                             Margin="0,0,0,10">
@@ -132,30 +214,21 @@
         </Grid>
 
         <!-- Amounts bar fixed at the bottom -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
-            <DockPanel>
-                <Button x:Name="BtnPost" DockPanel.Dock="Left" Style="{StaticResource Btn.Large}" c:Ui.Icon="check" c:Ui.Hint="F9" Click="Post_Click" Margin="0,0,20,0" />
-                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <Button x:Name="BtnSave" Content="{x:Static l:Lang.Doc_SaveDraft}" c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
-                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
-                    <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="printer" Click="Print_Click" />
-                    <Button x:Name="BtnConvert" Content="{x:Static l:Lang.Doc_Convert}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="refresh" Click="Convert_Click" />
-                    <Button x:Name="BtnPlan" Content="{x:Static l:Lang.Doc_Installments}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="calendar" Click="Plan_Click" />
-                    <Button x:Name="BtnReverse" Content="{x:Static l:Lang.Doc_Reverse}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="refresh" Click="Reverse_Click" />
-                    <Button x:Name="BtnDelete" Content="{x:Static l:Lang.Doc_DeleteDraft}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash" Click="Delete_Click" Margin="0" />
-                </WrapPanel>
-                <WrapPanel VerticalAlignment="Center">
-                    <StackPanel Margin="0,0,24,0">
-                        <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Caption}" />
-                        <TextBlock x:Name="TxtTotal" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                    </StackPanel>
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,6,0,0" Padding="8,6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <WrapPanel Grid.Row="0" FlowDirection="RightToLeft" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <StackPanel x:Name="FDiscount" Margin="0,0,16,0" Width="110">
-                        <TextBlock Text="{x:Static l:Lang.Doc_HeaderDiscount}" Style="{StaticResource Text.Caption}" />
-                        <TextBox x:Name="TxtDiscount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amounts_Changed" />
-                    </StackPanel>
-                    <StackPanel Margin="0,0,24,0">
-                        <TextBlock Text="{x:Static l:Lang.Doc_Net}" Style="{StaticResource Text.Caption}" />
-                        <TextBlock x:Name="TxtNet" Style="{StaticResource Text.H2}" Foreground="{DynamicResource Primary}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="LblHeaderDiscount" Text="{x:Static l:Lang.Doc_HeaderDiscount}" Style="{StaticResource Text.Caption}" />
+                        <DockPanel>
+                            <ComboBox x:Name="CmbHeaderDiscountKind" DockPanel.Dock="Right" Width="92"
+                                      DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="HeaderDiscountKind_Changed"
+                                      Visibility="Collapsed" />
+                            <TextBox x:Name="TxtDiscount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amounts_Changed" />
+                        </DockPanel>
                     </StackPanel>
                     <StackPanel x:Name="FPaid" Orientation="Horizontal" Margin="0,0,16,0">
                         <StackPanel Width="110" Margin="0,0,8,0">
@@ -167,12 +240,44 @@
                             <ComboBox x:Name="CmbCashBox" DisplayMemberPath="Name" SelectedValuePath="Id" />
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel x:Name="FRemaining">
+                    <StackPanel x:Name="FRemaining" Margin="0,0,16,0">
                         <TextBlock Text="{x:Static l:Lang.Doc_Remaining}" Style="{StaticResource Text.Caption}" />
                         <TextBlock x:Name="TxtRemaining" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                     </StackPanel>
                 </WrapPanel>
-            </DockPanel>
+                <Grid Grid.Row="1" Margin="0,6,0,0" FlowDirection="LeftToRight">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="AmountsSummaryPanel" Grid.Column="0" Padding="8,4" CornerRadius="{StaticResource Radius.Control}"
+                            FlowDirection="RightToLeft">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,24,0">
+                                <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Caption}" />
+                                <TextBlock x:Name="TxtTotal" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static l:Lang.Doc_Net}" Style="{StaticResource Text.Caption}" />
+                                <TextBlock x:Name="TxtNet" Style="{StaticResource Text.H2}" Foreground="{DynamicResource Primary}"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="BtnPost" Grid.Column="1" Style="{StaticResource Btn.Large}" c:Ui.Icon="check" c:Ui.Hint="F9"
+                            Click="Post_Click" HorizontalAlignment="Center" FlowDirection="RightToLeft" />
+                    <WrapPanel Grid.Column="2" FlowDirection="RightToLeft" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button x:Name="BtnSave" Content="{x:Static l:Lang.Doc_SaveDraft}" c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
+                        <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
+                        <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="printer" Click="Print_Click" />
+                        <Button x:Name="BtnConvert" Content="{x:Static l:Lang.Doc_Convert}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="refresh" Click="Convert_Click" />
+                        <Button x:Name="BtnPlan" Content="{x:Static l:Lang.Doc_Installments}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="calendar" Click="Plan_Click" />
+                        <Button x:Name="BtnReverse" Content="{x:Static l:Lang.Doc_Reverse}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="refresh" Click="Reverse_Click" />
+                        <Button x:Name="BtnDelete" Content="{x:Static l:Lang.Doc_DeleteDraft}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash" Click="Delete_Click" Margin="0" />
+                    </WrapPanel>
+                </Grid>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

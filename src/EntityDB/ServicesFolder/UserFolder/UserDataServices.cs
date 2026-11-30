@@ -52,11 +52,14 @@ public sealed class UserDataServices(AppDbContextFactory factory, UserContext ct
             var adminRole = await db.Roles.SingleOrDefaultAsync(r => r.SystemCode == RoleCodes.Admin);
             if (adminRole is null) return Result.Fail(ResultCode.Failed, "Err_AdminRoleMissing");
 
-            db.Users.Add(new User
+            var user = new User
             {
                 Name = name.Trim(), LogName = logName.Trim(), RoleId = adminRole.Id, IsActive = true,
                 PasswordHash = hash, PasswordSalt = salt, PasswordIterations = iterations,
-            });
+            };
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+            await AddDefaultQuickAccess(db, user.Id);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
             return Result.Ok();
@@ -198,6 +201,11 @@ public sealed class UserDataServices(AppDbContextFactory factory, UserContext ct
             }
 
             await db.SaveChangesAsync();
+            if (edit.Id == 0)
+            {
+                await AddDefaultQuickAccess(db, user.Id);
+                await db.SaveChangesAsync();
+            }
             await tx.CommitAsync();
             if (user.Id == ctx.UserId) await RefreshCurrent();
             return Result<int>.Ok(user.Id);
@@ -218,6 +226,20 @@ public sealed class UserDataServices(AppDbContextFactory factory, UserContext ct
 
     private static Task<bool> OtherActiveAdminExists(AppDbContext db, int exceptUserId) =>
         db.Users.AnyAsync(u => u.Id != exceptUserId && u.IsActive && u.Role!.SystemCode == RoleCodes.Admin);
+
+    private static async Task AddDefaultQuickAccess(AppDbContext db, int userId)
+    {
+        var items = await db.QuickAccessItems.Where(x => QuickAccessDefaults.FormKeys.Contains(x.FormKey))
+            .OrderBy(x => x.SortOrder).ToListAsync();
+        if (items.Count != QuickAccessDefaults.FormKeys.Length)
+            throw new InvalidOperationException("The quick-access defaults are missing from the catalog.");
+        db.UserQuickAccess.AddRange(items.Select((x, i) => new UserQuickAccess
+        {
+            UserId = userId,
+            ItemId = x.Id,
+            SortOrder = i,
+        }));
+    }
 
     private static Result? ValidateIdentity(string? name, string? logName)
     {

@@ -13,6 +13,8 @@ public sealed record DocReportRow(int DocumentId, DocumentType Type, long? Numbe
     decimal Gross, decimal Discount, decimal Net, decimal Paid, bool IsReversal, string? Product = null, decimal Quantity = 0, decimal Price = 0);
 public sealed record ProfitRow(string Key, decimal Sales, decimal Returns, decimal NetSales, decimal Cost, decimal Profit, decimal? MarginPercent);
 public sealed record StatementRow(DateOnly Date, int DocumentId, DocumentType? Type, long? Number, string? Note, decimal Debit, decimal Credit, decimal Balance);
+public sealed record StatementReportRow(DateOnly Date, int DocumentId, DocumentType? Type, long? Number, string? Note, string? Description,
+    decimal DebitIqd, decimal CreditIqd, decimal BalanceIqd, decimal DebitUsd, decimal CreditUsd, decimal BalanceUsd);
 public sealed record StockRow(int ProductId, string Product, string Warehouse, decimal Quantity, decimal? AverageCost, decimal? Value);
 public sealed record MovementRow(DateOnly Date, int DocumentId, DocumentType Type, long? Number, string Warehouse, decimal In, decimal Out, decimal Balance, decimal? UnitCost);
 public sealed record LosingRow(int DocumentId, long? Number, DateOnly Date, string? Account, string Product, decimal Quantity, decimal SalePrice, decimal UnitCost, decimal Difference);
@@ -170,6 +172,51 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
         {
             running += r.Debit - r.Credit;
             result.Add(new StatementRow(r.Date, r.Id, r.Type, r.Number, r.ReversalOfId is null ? null : "reversal", r.Debit, r.Credit, running));
+        }
+        return result;
+    }
+
+    /// <summary>Account statement with independent IQD and USD opening and running balances.</summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<List<StatementReportRow>> StatementBothCurrencies(int accountId, DateOnly? from, DateOnly? to)
+    {
+        ctx.Require(Permissions.ReportsView);
+        if (from is not null && to is not null && from > to)
+            throw new ArgumentOutOfRangeException(nameof(to), "The statement end date must not precede its start date.");
+        using var db = factory.Create();
+        var lines = from l in db.JournalLines
+                    join e in db.JournalEntries on l.EntryId equals e.Id
+                    join d in db.Documents on e.DocumentId equals d.Id
+                    where l.AccountId == accountId
+                    select new { e.Date, l.Currency, l.Debit, l.Credit, d.Id, d.Type, d.Number, d.ReversalOfId, d.Notes, LineId = l.Id };
+
+        var openingIqd = from is null ? 0 : await lines.Where(x => x.Date < from.Value && x.Currency == Currency.IQD)
+            .SumAsync(x => (decimal?)(x.Debit - x.Credit)) ?? 0;
+        var openingUsd = from is null ? 0 : await lines.Where(x => x.Date < from.Value && x.Currency == Currency.USD)
+            .SumAsync(x => (decimal?)(x.Debit - x.Credit)) ?? 0;
+        var movementQuery = lines;
+        if (from is not null) movementQuery = movementQuery.Where(x => x.Date >= from.Value);
+        if (to is not null) movementQuery = movementQuery.Where(x => x.Date <= to.Value);
+        var movements = await movementQuery.OrderBy(x => x.Date).ThenBy(x => x.LineId).ToListAsync();
+
+        var balanceIqd = openingIqd;
+        var balanceUsd = openingUsd;
+        var result = new List<StatementReportRow>
+        {
+            new(from ?? movements.FirstOrDefault()?.Date ?? DateOnly.FromDateTime(DateTime.Today), 0, null, null, "opening", null,
+                0, 0, openingIqd, 0, 0, openingUsd),
+        };
+        foreach (var movement in movements)
+        {
+            var debitIqd = movement.Currency == Currency.IQD ? movement.Debit : 0;
+            var creditIqd = movement.Currency == Currency.IQD ? movement.Credit : 0;
+            var debitUsd = movement.Currency == Currency.USD ? movement.Debit : 0;
+            var creditUsd = movement.Currency == Currency.USD ? movement.Credit : 0;
+            balanceIqd += debitIqd - creditIqd;
+            balanceUsd += debitUsd - creditUsd;
+            result.Add(new StatementReportRow(movement.Date, movement.Id, movement.Type, movement.Number,
+                movement.ReversalOfId is null ? null : "reversal", movement.Notes,
+                debitIqd, creditIqd, balanceIqd, debitUsd, creditUsd, balanceUsd));
         }
         return result;
     }

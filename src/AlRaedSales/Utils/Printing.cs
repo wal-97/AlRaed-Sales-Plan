@@ -62,7 +62,8 @@ public static class Printing
     }
 
     /// <summary>A report table as printable HTML (headers and rows already formatted).</summary>
-    public static string TableHtml(string title, string subtitle, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows)
+    public static string TableHtml(string title, string subtitle, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows,
+        IEnumerable<(string Label, string Value)>? summary = null)
     {
         var sb = new StringBuilder();
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(title)}</title><style>{Css}</style></head>");
@@ -75,7 +76,15 @@ public static class Printing
             foreach (var cell in r) sb.Append($"<td>{E(cell)}</td>");
             sb.Append("</tr>");
         }
-        sb.Append("</table></body></html>");
+        sb.Append("</table>");
+        if (summary is not null)
+        {
+            sb.Append("<table class=\"totals\">");
+            foreach (var (label, value) in summary)
+                sb.Append($"<tr><td>{E(label)}</td><td class=\"num\">{E(value)}</td></tr>");
+            sb.Append("</table>");
+        }
+        sb.Append("</body></html>");
         return sb.ToString();
     }
 

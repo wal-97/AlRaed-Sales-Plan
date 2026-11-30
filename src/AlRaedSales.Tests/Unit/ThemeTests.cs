@@ -1,4 +1,5 @@
 using Domain.Security;
+using Microsoft.Data.SqlClient;
 using Utility;
 
 namespace AlRaedSales.Tests.Unit;
@@ -93,6 +94,21 @@ public class UiPreferencesTests : IDisposable
         Assert.Equal(ThemeMode.System, back.ThemeMode);
         Assert.True(back.NavCollapsed);
         Assert.Equal(before, File.ReadAllText(settings));
+    }
+}
+
+public class LocalSettingsTests
+{
+    [Fact]
+    public void Remote_server_uses_windows_authentication_and_the_selected_database()
+    {
+        var settings = new SqlConnectionStringBuilder(LocalSettings.Build(@"SALES-SERVER\SQLEXPRESS", "AlRaedSales"));
+
+        Assert.Equal(@"SALES-SERVER\SQLEXPRESS", settings.DataSource);
+        Assert.Equal("AlRaedSales", settings.InitialCatalog);
+        Assert.True(settings.IntegratedSecurity);
+        Assert.Empty(settings.UserID);
+        Assert.Empty(settings.Password);
     }
 }
 
