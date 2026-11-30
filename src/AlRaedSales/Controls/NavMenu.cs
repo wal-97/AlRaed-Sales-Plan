@@ -9,17 +9,19 @@ using Utility.Properties.Langs;
 namespace AlRaedSales.Controls;
 
 /// <summary>
-/// Vertical main menu on the right: selecting a category replaces the category list with its screens.
-/// Collapsed, category screens are shown in a flyout.
+/// Vertical main menu on the right (design system §1): main buttons expand their sub-buttons underneath
+/// (accordion), the main button owning the active screen stays open and highlighted. Collapsed it is
+/// 64 px of icons and a main button opens its sub-buttons in a flyout.
 /// </summary>
 public sealed class NavMenu : Border
 {
     private readonly StackPanel _items = new();
     private readonly Button _toggle;
     private readonly TextBlock _title;
-    private readonly Dictionary<string, Button> _sections = [];
+    private readonly Dictionary<string, (Button Main, StackPanel Subs)> _sections = [];
     private readonly Dictionary<string, Button> _subButtons = [];
     private IReadOnlyList<NavSection> _visible = [];
+    private string? _expanded;
     private string? _activeItem;
     private Popup? _flyout;
 
@@ -74,56 +76,32 @@ public sealed class NavMenu : Border
     public void Build(IReadOnlyList<NavSection> sections)
     {
         _visible = sections;
-        RenderMain();
-        if (_activeItem is not null) SetActive(_activeItem);
-    }
-
-    private void RenderMain()
-    {
         _items.Children.Clear();
         _sections.Clear();
         _subButtons.Clear();
-        foreach (var section in _visible)
+        foreach (var s in sections)
         {
-            var main = new Button { Content = section.Title, ToolTip = section.Title };
+            var main = new Button { Content = s.Title, ToolTip = s.Title };
             main.SetResourceReference(StyleProperty, "Nav.Main");
-            main.SetResourceReference(Ui.AccentProperty, section.AccentKey);
-            Ui.SetIcon(main, section.Icon);
-            Ui.SetHint(main, "leaf");
-            main.Click += (_, _) => OnMain(section, main);
+            main.SetResourceReference(Ui.AccentProperty, s.AccentKey);
+            Ui.SetIcon(main, s.Icon);
+            if (s.IsLeaf) Ui.SetHint(main, "leaf");
+            var subs = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 6) };
+            if (!s.IsLeaf)
+                foreach (var item in s.Items) subs.Children.Add(SubButton(item, s));
+            main.Click += (_, _) => OnMain(s, main);
             _items.Children.Add(main);
-            _sections[section.Key] = main;
-            Ui.SetIsActive(main, section.Items.Any(i => i.Key == _activeItem));
+            _items.Children.Add(subs);
+            _sections[s.Key] = (main, subs);
         }
-    }
-
-    private void RenderSection(NavSection section)
-    {
-        _items.Children.Clear();
-        _subButtons.Clear();
-
-        var header = new Button { Content = section.Title, ToolTip = section.Title };
-        header.SetResourceReference(StyleProperty, "Nav.Main");
-        header.SetResourceReference(Ui.AccentProperty, section.AccentKey);
-        Ui.SetIcon(header, section.Icon);
-        Ui.SetHint(header, "leaf");
-        header.Click += (_, _) => RenderMain();
-        _items.Children.Add(header);
-
-        foreach (var item in section.Items)
-        {
-            var button = SubButton(item, section);
-            Ui.SetIsActive(button, item.Key == _activeItem);
-            _items.Children.Add(button);
-        }
+        if (_activeItem is not null) SetActive(_activeItem);
     }
 
     private Button SubButton(NavItem item, NavSection s, bool register = true)
     {
         var b = new Button { Content = item.Title, IsEnabled = item.IsReady };
-        b.SetResourceReference(StyleProperty, "Nav.SectionItem");
+        b.SetResourceReference(StyleProperty, "Nav.Sub");
         b.SetResourceReference(Ui.AccentProperty, s.AccentKey);
-        Ui.SetIcon(b, s.Icon);
         if (!item.IsReady) { Ui.SetHint(b, Lang.Nav_Soon); ToolTipService.SetShowOnDisabled(b, true); b.ToolTip = Lang.Nav_SoonTip; }
         b.Click += (_, _) => { CloseFlyout(); ItemInvoked?.Invoke(item); };
         if (register) _subButtons[item.Key] = b;
@@ -134,7 +112,18 @@ public sealed class NavMenu : Border
     {
         if (s.IsLeaf) { ItemInvoked?.Invoke(s.Items[0]); return; }
         if (IsCompact) { OpenFlyout(s, main); return; }
-        RenderSection(s);
+        Expand(_expanded == s.Key ? null : s.Key);
+    }
+
+    private void Expand(string? key)
+    {
+        _expanded = key;
+        foreach (var (k, (main, subs)) in _sections)
+        {
+            var open = k == key && !IsCompact;
+            subs.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            Ui.SetIsExpanded(main, open);
+        }
     }
 
     /// <summary>Highlights the screen of the active tab and keeps its section open.</summary>
@@ -142,10 +131,9 @@ public sealed class NavMenu : Border
     {
         _activeItem = itemKey;
         var owner = _visible.FirstOrDefault(s => s.Items.Any(i => i.Key == itemKey));
-        foreach (var (k, main) in _sections) Ui.SetIsActive(main, owner?.Key == k);
+        foreach (var (k, (main, _)) in _sections) Ui.SetIsActive(main, owner?.Key == k);
         foreach (var (k, b) in _subButtons) Ui.SetIsActive(b, k == itemKey);
-        if (owner is { IsLeaf: false } && !IsCompact) RenderSection(owner);
-        else if (!IsCompact) RenderMain();
+        if (owner is { IsLeaf: false } && !IsCompact) Expand(owner.Key);
     }
 
     public void SetCompact(bool compact)
@@ -155,9 +143,7 @@ public sealed class NavMenu : Border
         _title.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         _toggle.Content = compact ? Lang.Nav_Expand : Lang.Nav_Collapse;
         SetResourceReference(WidthProperty, compact ? "Width.NavCollapsed" : "Width.Nav");
-        var owner = _visible.FirstOrDefault(s => s.Items.Any(i => i.Key == _activeItem));
-        if (!compact && owner is { IsLeaf: false }) RenderSection(owner);
-        else RenderMain();
+        Expand(compact ? null : _visible.FirstOrDefault(s => s.Items.Any(i => i.Key == _activeItem))?.Key);
     }
 
     private void OpenFlyout(NavSection s, Button anchor)
