@@ -1787,12 +1787,6 @@ F9  الدفع في القوائم</value>
   <data name="Col_BalanceUsd" xml:space="preserve">
     <value>الرصيد دولار</value>
   </data>
-  <data name="Home_GoodMorning" xml:space="preserve">
-    <value>صباح الخير</value>
-  </data>
-  <data name="Home_GoodEvening" xml:space="preserve">
-    <value>مساء الخير</value>
-  </data>
   <data name="Home_Version" xml:space="preserve">
     <value>الإصدار {0}</value>
   </data>

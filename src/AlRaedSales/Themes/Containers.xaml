@@ -20,22 +20,29 @@
         </Setter>
     </Style>
 
+    <!-- Home quick-access tile: white card with a light border; hover lifts it and tints the border. -->
     <Style x:Key="Btn.QuickAccess" TargetType="Button" BasedOn="{StaticResource Btn.Base}">
-        <Setter Property="Background" Value="{DynamicResource QuickAccess.White}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="card" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="card" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16" Padding="{TemplateBinding Padding}">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource Primary.Border}" />
+                            <Setter TargetName="card" Property="RenderTransform">
+                                <Setter.Value><TranslateTransform Y="-2" /></Setter.Value>
+                            </Setter>
                             <Setter TargetName="card" Property="Effect">
                                 <Setter.Value>
-                                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.2" />
+                                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.12" />
                                 </Setter.Value>
                             </Setter>
                         </Trigger>

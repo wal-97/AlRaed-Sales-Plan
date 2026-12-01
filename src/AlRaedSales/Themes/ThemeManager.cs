@@ -23,8 +23,8 @@ public static class ThemeManager
         string BorderStrong, string Text, string TextSecondary, string TextMuted, string TextDisabled,
         string SuccessSubtle, string WarningSubtle, string DangerSubtle, string InfoSubtle, string Shadow, byte OverlayAlpha);
 
-    private static readonly Neutrals Light = new("#F3F5F8", "#FFFFFF", "#F7F9FB", "#EEF2F6", "#DDE3EA", "#C3CCD7",
-        "#18202B", "#4F5B6A", "#7A8696", "#A9B2BD", "#E7F6EE", "#FDF4E1", "#FCEBEB", "#E8F1FC", "#0F1A2A", 0x73);
+    private static readonly Neutrals Light = new("#F3F4F7", "#FFFFFF", "#F8F9FB", "#EEF0F3", "#E3E6EB", "#C8CDD5",
+        "#1E2330", "#596072", "#8A909D", "#B2B7C1", "#E6F5EE", "#FDF3DC", "#FCEBEB", "#E8F1FC", "#101828", 0x73);
 
     private static readonly Neutrals Dark = new("#0E1319", "#161C24", "#1B232D", "#222C38", "#2A3542", "#3A4757",
         "#E7ECF2", "#AEB8C5", "#7F8B9A", "#566273", "#13301F", "#33280C", "#3A1A1A", "#162A42", "#000000", 0x99);
@@ -32,7 +32,7 @@ public static class ThemeManager
     // Fixed hues: state colours and section identity colours (analysis p.2) do not follow the primary.
     private static readonly (string Key, string Hex)[] Fixed =
     [
-        ("Success", "#1E9E5A"), ("Warning", "#C98A04"), ("Danger", "#D03B3B"), ("Info", "#2B7BD6"),
+        ("Success", "#1E8E5A"), ("Warning", "#C98A12"), ("Danger", "#D63B3B"), ("Info", "#2B7BD6"),
         ("Section.Stock", "#FFA800"), ("Section.Sales", "#12A06C"), ("Section.Purchases", "#3B46F2"),
         ("Section.Accounts", "#12A8A0"), ("Section.Vouchers", "#27245F"), ("Section.Installments", "#12A8A0"),
         ("Section.Reports", "#F2455A"), ("Section.Admin", "#2D2D3A"),
@@ -86,6 +86,36 @@ public static class ThemeManager
         SetHex("Shadow", n.Shadow);
         SetHex("White", "#FFFFFF");
         foreach (var (key, hex) in Fixed) SetHex(key, hex);
+
+        // Side menu: coloured with the primary in light mode (translucent overlays work with any primary);
+        // a dark surface in dark mode, where the primary is light and its text may turn black.
+        if (!dark)
+        {
+            Set("Nav.Bg", p.Primary);
+            Set("Nav.Fg", p.On);
+            SetHex("Nav.FgMuted", "#FFFFFF", 0x99);
+            SetHex("Nav.Hover", "#FFFFFF", 0x1A);
+            SetHex("Nav.Open", "#FFFFFF", 0x29);
+            SetHex("Nav.Tray", "#000000", 0x26);
+            SetHex("Nav.Divider", "#FFFFFF", 0x2E);
+            SetHex("Nav.Edge", n.AppBg);
+            SetHex("Nav.ActiveBg", n.Surface);
+            Set("Nav.ActiveFg", p.Primary);
+        }
+        else
+        {
+            SetHex("Nav.Bg", n.Surface);
+            SetHex("Nav.Fg", n.Text);
+            SetHex("Nav.FgMuted", n.TextMuted);
+            // Translucent like the light mode: the hover layer lies above the open/active background and must not hide it.
+            SetHex("Nav.Hover", "#FFFFFF", 0x0F);
+            SetHex("Nav.Open", "#FFFFFF", 0x17);
+            SetHex("Nav.Tray", "#000000", 0x33);
+            SetHex("Nav.Divider", n.Border);
+            SetHex("Nav.Edge", n.Border);
+            Set("Nav.ActiveBg", p.Subtle);
+            Set("Nav.ActiveFg", p.Primary);
+        }
 
         CurrentPrimary = primary;
         CurrentMode = mode;

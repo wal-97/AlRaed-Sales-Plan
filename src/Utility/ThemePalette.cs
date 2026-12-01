@@ -80,7 +80,7 @@ public readonly record struct Hsl(double H, double S, double L)
 /// </summary>
 public sealed record PrimaryShades(Rgb Primary, Rgb Hover, Rgb Pressed, Rgb Subtle, Rgb Border, Rgb On, Rgb Focus, byte FocusAlpha)
 {
-    public const string DefaultHex = "#1F5FA8";
+    public const string DefaultHex = "#2F5BD3";
     public const double MinContrast = 4.5;
 
     public static PrimaryShades Derive(Rgb chosen, bool dark)
@@ -120,5 +120,5 @@ public sealed record PrimaryShades(Rgb Primary, Rgb Hover, Rgb Pressed, Rgb Subt
 
     /// <summary>Preset choices offered in settings.</summary>
     public static readonly IReadOnlyList<string> Presets =
-        ["#1F5FA8", "#0F766E", "#15803D", "#7C3AED", "#BE185D", "#C2410C", "#B45309", "#334155"];
+        ["#2F5BD3", "#1F5FA8", "#0F766E", "#15803D", "#7C3AED", "#BE185D", "#C2410C", "#B45309", "#334155"];
 }

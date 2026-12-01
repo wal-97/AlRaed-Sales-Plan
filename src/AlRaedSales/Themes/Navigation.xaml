@@ -2,31 +2,31 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:AlRaedSales.Controls">
 
-    <!-- Main menu entries (design system §1.3–1.4) -->
+    <!-- Main menu entries (design system §1.3–1.4): the bar is coloured (Nav.* tokens set by ThemeManager per mode);
+         open section = translucent block joined to its tray, active section = the same block. -->
     <Style x:Key="Nav.Main" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Height" Value="44" />
+        <Setter Property="Height" Value="42" />
         <Setter Property="Margin" Value="8,1" />
         <Setter Property="FontSize" Value="{StaticResource Size.Body}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Nav.Fg}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="ring" CornerRadius="{StaticResource Radius.Control}" BorderThickness="2" BorderBrush="{DynamicResource Focus.Ring}" Visibility="Collapsed" />
-                        <Border x:Name="bg" CornerRadius="{StaticResource Radius.Control}" Background="Transparent" />
-                        <Border x:Name="hover" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource Surface.Hover}" Opacity="0" />
-                        <Border x:Name="strip" Width="3" Margin="0,10" HorizontalAlignment="Left" CornerRadius="2" Background="{TemplateBinding c:Ui.Accent}" />
+                        <Border x:Name="bg" CornerRadius="14" Background="Transparent" />
+                        <Border x:Name="hover" CornerRadius="14" Background="{DynamicResource Nav.Hover}" Opacity="0" />
+                        <Border x:Name="ring" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource Nav.Fg}" Visibility="Collapsed" />
                         <DockPanel Margin="12,0">
-                            <c:Icon x:Name="icon" DockPanel.Dock="Left" Kind="{TemplateBinding c:Ui.Icon}" Size="20" Foreground="{TemplateBinding c:Ui.Accent}" />
-                            <c:Icon x:Name="chev" DockPanel.Dock="Right" Kind="chevron-down" Size="14" Foreground="{DynamicResource Text.Muted}"
+                            <c:Icon x:Name="icon" DockPanel.Dock="Left" Kind="{TemplateBinding c:Ui.Icon}" Size="18" Foreground="{TemplateBinding Foreground}" />
+                            <c:Icon x:Name="chev" DockPanel.Dock="Right" Kind="chevron-down" Size="12" Foreground="{DynamicResource Nav.FgMuted}"
                                     RenderTransformOrigin="0.5,0.5">
                                 <c:Icon.RenderTransform><RotateTransform x:Name="rot" /></c:Icon.RenderTransform>
                             </c:Icon>
-                            <ContentPresenter x:Name="label" Margin="12,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                            <ContentPresenter x:Name="label" Margin="10,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </DockPanel>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -38,8 +38,14 @@
                                 <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" /></Storyboard></BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
+                        <Trigger Property="c:Ui.IsActive" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Nav.Open}" />
+                        </Trigger>
                         <Trigger Property="c:Ui.IsExpanded" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Nav.Open}" />
+                            <Setter TargetName="bg" Property="CornerRadius" Value="14,14,0,0" />
+                            <Setter TargetName="hover" Property="CornerRadius" Value="14,14,0,0" />
+                            <Setter TargetName="ring" Property="CornerRadius" Value="14,14,0,0" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="rot" Storyboard.TargetProperty="Angle" To="180" Duration="0:0:0.15" /></Storyboard></BeginStoryboard>
                             </Trigger.EnterActions>
@@ -47,24 +53,19 @@
                                 <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="rot" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.15" /></Storyboard></BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
-                        <Trigger Property="c:Ui.IsActive" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Primary.Subtle}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
-                            <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource Primary}" />
-                        </Trigger>
                         <Trigger Property="c:Ui.Hint" Value="leaf">
                             <Setter TargetName="chev" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="c:Ui.Compact" Value="True">
                             <Setter TargetName="label" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="chev" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="icon" Property="Size" Value="20" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="{DynamicResource Text.Disabled}" />
-                            <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource Text.Disabled}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Nav.FgMuted}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -72,27 +73,26 @@
         </Setter>
     </Style>
 
+    <!-- Screen inside a section tray (and in the collapsed flyout): active = light card with primary text. -->
     <Style x:Key="Nav.Sub" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Height" Value="36" />
-        <Setter Property="Margin" Value="8,0" />
-        <Setter Property="FontSize" Value="{StaticResource Size.Grid}" />
-        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Margin" Value="6,1" />
+        <Setter Property="FontSize" Value="{StaticResource Size.Label}" />
+        <Setter Property="Foreground" Value="{DynamicResource Nav.Fg}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="ring" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource Focus.Ring}" Visibility="Collapsed" />
-                        <Border x:Name="bg" CornerRadius="6" Background="Transparent" />
-                        <Border x:Name="hover" CornerRadius="6" Background="{DynamicResource Surface.Hover}" Opacity="0" />
-                        <Border x:Name="strip" Width="3" Margin="0,8" HorizontalAlignment="Left" CornerRadius="2"
-                                Background="{DynamicResource Primary}" Visibility="Collapsed" />
-                        <DockPanel Margin="20,0,12,0">
-                            <Ellipse x:Name="dot" DockPanel.Dock="Left" Width="6" Height="6" Fill="{TemplateBinding c:Ui.Accent}" Margin="0,0,14,0" />
+                        <Border x:Name="bg" CornerRadius="{StaticResource Radius.Control}" Background="Transparent" />
+                        <Border x:Name="hover" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource Nav.Hover}" Opacity="0" />
+                        <Border x:Name="ring" CornerRadius="{StaticResource Radius.Control}" BorderThickness="2" BorderBrush="{DynamicResource Nav.Fg}" Visibility="Collapsed" />
+                        <DockPanel Margin="12,0,8,0">
+                            <Ellipse x:Name="dot" DockPanel.Dock="Left" Width="5" Height="5" Fill="{TemplateBinding Foreground}" Opacity="0.7" Margin="0,0,10,0" />
                             <TextBlock x:Name="soon" DockPanel.Dock="Right" Text="{TemplateBinding c:Ui.Hint}" FontSize="{StaticResource Size.Overline}"
-                                       Foreground="{DynamicResource Text.Disabled}" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource Nav.FgMuted}" VerticalAlignment="Center" />
                             <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </DockPanel>
                     </Grid>
@@ -106,17 +106,17 @@
                             </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="c:Ui.IsActive" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Primary.Subtle}" />
-                            <Setter TargetName="strip" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Nav.ActiveBg}" />
+                            <Setter TargetName="ring" Property="BorderBrush" Value="{DynamicResource Nav.ActiveFg}" />
+                            <Setter TargetName="dot" Property="Opacity" Value="1" />
+                            <Setter Property="Foreground" Value="{DynamicResource Nav.ActiveFg}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="{DynamicResource Text.Disabled}" />
-                            <Setter TargetName="dot" Property="Fill" Value="{DynamicResource Text.Disabled}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Nav.FgMuted}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
