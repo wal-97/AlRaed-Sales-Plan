@@ -96,9 +96,7 @@ public partial class MainWindow : AppWindow
         foreach (TabItem t in Tabs.Items)
             if (t.Tag is NavItem n && n.Key == item.Key) { Tabs.SelectedItem = t; return; }
 
-        var section = SM.Sections().FirstOrDefault(s => s.Key == item.SectionKey);
         var tab = new TabItem { Tag = item, Header = item.Title, Content = item.Create() };
-        tab.SetResourceReference(Ui.AccentProperty, section?.AccentKey ?? "Primary");
         Ui.SetClosable(tab, item.Key != SM.Home.Key);
         tab.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) TryClose(tab); };
         Tabs.Items.Add(tab);

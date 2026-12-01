@@ -5,7 +5,8 @@
              xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
     <!-- Quick-access title at the start with its view tools at the end and a primary line under it; tiles flow
          from the start; welcome at the bottom start, version at the bottom end. -->
-    <Grid Background="{DynamicResource Surface}">
+    <!-- No background of its own: the workspace panel behind it is Surface with rounded corners a fill would cover. -->
+    <Grid>
         <Grid Margin="28,24,28,14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />

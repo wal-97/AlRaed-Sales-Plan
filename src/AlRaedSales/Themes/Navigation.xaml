@@ -124,7 +124,9 @@
         </Setter>
     </Style>
 
-    <!-- Tab strip of open screens (design system §1.7) -->
+    <!-- Tab strip of open screens (design system §1.7, AlraedNext style): the tabs sit on the app background above a
+         bordered panel with rounded corners (square under the first tab). The strip overlaps the panel by 1 px so the
+         selected tab, filled with the panel colour, covers the panel's top edge under it and reads as one piece. -->
     <Style TargetType="TabControl">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -132,24 +134,28 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
-                    <DockPanel>
-                        <Border DockPanel.Dock="Top" Height="{StaticResource Height.TabStrip}" Background="{DynamicResource Bg.App}"
-                                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-                            <DockPanel>
-                                <!-- Scroll arrows only when the open tabs overflow the strip -->
-                                <RepeatButton DockPanel.Dock="Left" Style="{DynamicResource Tab.Scroll}" Command="ScrollBar.LineLeftCommand"
-                                              CommandTarget="{Binding ElementName=strip}" c:Ui.Icon="chevron-right"
-                                              Visibility="{Binding ComputedHorizontalScrollBarVisibility, ElementName=strip}" />
-                                <RepeatButton DockPanel.Dock="Right" Style="{DynamicResource Tab.Scroll}" Command="ScrollBar.LineRightCommand"
-                                              CommandTarget="{Binding ElementName=strip}" c:Ui.Icon="chevron-left"
-                                              Visibility="{Binding ComputedHorizontalScrollBarVisibility, ElementName=strip}" />
-                                <ScrollViewer x:Name="strip" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="8,0,8,0">
-                                    <TabPanel IsItemsHost="True" />
-                                </ScrollViewer>
-                            </DockPanel>
+                    <Grid Margin="12,10,12,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,0,-1" Panel.ZIndex="1">
+                            <!-- Scroll arrows only when the open tabs overflow; both at the end so the first tab stays on the corner. -->
+                            <RepeatButton DockPanel.Dock="Right" Style="{DynamicResource Tab.Scroll}" Command="ScrollBar.LineLeftCommand"
+                                          CommandTarget="{Binding ElementName=strip}" c:Ui.Icon="chevron-right"
+                                          Visibility="{Binding ComputedHorizontalScrollBarVisibility, ElementName=strip}" />
+                            <RepeatButton DockPanel.Dock="Right" Style="{DynamicResource Tab.Scroll}" Command="ScrollBar.LineRightCommand"
+                                          CommandTarget="{Binding ElementName=strip}" c:Ui.Icon="chevron-left"
+                                          Visibility="{Binding ComputedHorizontalScrollBarVisibility, ElementName=strip}" />
+                            <ScrollViewer x:Name="strip" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0">
+                                <TabPanel IsItemsHost="True" />
+                            </ScrollViewer>
+                        </DockPanel>
+                        <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                                CornerRadius="0,14,14,14">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
                         </Border>
-                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
-                    </DockPanel>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -163,12 +169,40 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
-                    <Border x:Name="bd" Background="Transparent">
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="8" Margin="0,4,0,5">
                         <c:Icon Kind="{TemplateBinding c:Ui.Icon}" Size="14" Foreground="{TemplateBinding Foreground}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface.Hover}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Close button of a tab: small, always shown on closable tabs, soft danger tint on hover. -->
+    <Style x:Key="Tab.Close" TargetType="Button">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="8">
+                        <c:Icon x:Name="ic" Kind="close" Size="10" Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Danger.Subtle}" />
+                            <Setter TargetName="ic" Property="Foreground" Value="{DynamicResource Danger}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.75" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -184,28 +218,32 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Grid x:Name="root" MinWidth="96" Height="34" Margin="2,6,2,0" VerticalAlignment="Bottom">
-                        <Border x:Name="bg" CornerRadius="8,8,0,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1,1,1,0" />
-                        <Border x:Name="line" Height="2" VerticalAlignment="Top" Margin="6,0" CornerRadius="1" Background="{DynamicResource Primary}" Visibility="Collapsed" />
-                        <DockPanel Margin="12,0,6,0">
-                            <Ellipse DockPanel.Dock="Left" Width="6" Height="6" Fill="{TemplateBinding c:Ui.Accent}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <Button x:Name="close" DockPanel.Dock="Right" Style="{DynamicResource Btn.Icon}" Width="22" Height="22" Margin="6,0,0,0"
-                                    c:Ui.Icon="close" Command="{x:Static c:TabCommands.Close}" CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                                    Visibility="Hidden" IsTabStop="False" />
-                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                    <!-- The spacer makes every tab one pixel taller than the strip: that pixel overlaps the panel's top edge and
+                         only the selected tab fills it. -->
+                    <Grid x:Name="root" Margin="0,0,3,0" VerticalAlignment="Bottom">
+                        <Border Height="{StaticResource Height.TabStrip}" Margin="0,0,0,1" />
+                        <Border x:Name="bg" Margin="0,0,0,1" CornerRadius="12,12,0,0" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="1,1,1,0" />
+                        <!-- Top line: the top edge of a border shaped like the tab, so it follows the rounded corners. -->
+                        <Border x:Name="line" Height="{StaticResource Height.TabStrip}" VerticalAlignment="Top" CornerRadius="12,12,0,0"
+                                BorderThickness="0,3,0,0" BorderBrush="Transparent" IsHitTestVisible="False" />
+                        <DockPanel Margin="12,0,6,1" Height="{StaticResource Height.TabStrip}" VerticalAlignment="Top">
+                            <Button x:Name="close" DockPanel.Dock="Right" Style="{DynamicResource Tab.Close}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                    Command="{x:Static c:TabCommands.Close}" CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}" />
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </DockPanel>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Surface.Hover}" />
-                            <Setter TargetName="close" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Primary.Subtle}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="bg" Property="Background" Value="{DynamicResource Surface}" />
                             <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Border}" />
-                            <Setter TargetName="line" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="close" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                            <Setter TargetName="bg" Property="Margin" Value="0" />
+                            <Setter TargetName="line" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                         <Trigger Property="c:Ui.Closable" Value="False">

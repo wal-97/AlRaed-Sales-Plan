@@ -21,7 +21,7 @@
     <sys:Double x:Key="Height.Row">40</sys:Double>
     <sys:Double x:Key="Height.TopBar">56</sys:Double>
     <GridLength x:Key="Row.TopBar">56</GridLength>
-    <sys:Double x:Key="Height.TabStrip">40</sys:Double>
+    <sys:Double x:Key="Height.TabStrip">36</sys:Double>
     <sys:Double x:Key="Width.Nav">224</sys:Double>
     <sys:Double x:Key="Width.NavCollapsed">64</sys:Double>
     <sys:Double x:Key="Width.Form">420</sys:Double>
