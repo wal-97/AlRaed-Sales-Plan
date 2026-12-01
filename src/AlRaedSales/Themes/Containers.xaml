@@ -141,10 +141,14 @@
         </Setter>
     </Style>
 
-    <!-- Caption buttons of the custom window frame: 46×32, close turns Danger on hover. -->
+    <!-- Caption buttons of the custom window frame (AlraedNext style): 34×34 rounded icons, centred in the caption
+         row; close turns to a soft danger tint on hover. -->
     <Style x:Key="CaptionButton" TargetType="Button">
-        <Setter Property="Width" Value="46" />
-        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Margin" Value="1,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
@@ -152,8 +156,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="Transparent">
-                        <c:Icon Kind="{TemplateBinding c:Ui.Icon}" Size="14" Foreground="{TemplateBinding Foreground}" />
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="10">
+                        <c:Icon Kind="{TemplateBinding c:Ui.Icon}" Size="16" Foreground="{TemplateBinding Foreground}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -168,13 +172,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="Transparent">
-                        <c:Icon x:Name="ic" Kind="close" Size="14" Foreground="{TemplateBinding Foreground}" />
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="10">
+                        <c:Icon x:Name="ic" Kind="close" Size="16" Foreground="{TemplateBinding Foreground}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Danger}" />
-                            <Setter TargetName="ic" Property="Foreground" Value="{DynamicResource White}" />
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Danger.Subtle}" />
+                            <Setter TargetName="ic" Property="Foreground" Value="{DynamicResource Danger}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -199,7 +203,9 @@
                                 <ContentPresenter />
                             </AdornerDecorator>
                             <!-- Right-aligned in RTL = physically on the left; order renders minimise | maximise | close from right to left. -->
-                            <StackPanel x:Name="caption" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <!-- As tall as the caption row (56 in the main window, 40 elsewhere), so the buttons sit centred in it. -->
+                            <StackPanel x:Name="caption" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Height="{TemplateBinding CaptionHeight}" Margin="8,0">
                                 <Button x:Name="min" Style="{StaticResource CaptionButton}" c:Ui.Icon="minimize"
                                         Command="{x:Static SystemCommands.MinimizeWindowCommand}" />
                                 <Button x:Name="max" Style="{StaticResource CaptionButton}" c:Ui.Icon="maximize"

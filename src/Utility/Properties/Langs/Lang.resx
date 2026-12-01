@@ -927,7 +927,13 @@ F9  الدفع في القوائم</value>
     <value>الاختصارات</value>
   </data>
   <data name="Top_Search" xml:space="preserve">
-    <value>بحث</value>
+    <value>بحث (Ctrl+K)</value>
+  </data>
+  <data name="Top_Rate" xml:space="preserve">
+    <value>الدولار {0}</value>
+  </data>
+  <data name="Top_RateTip" xml:space="preserve">
+    <value>سعر صرف الدولار الساري</value>
   </data>
   <data name="Top_SearchHint" xml:space="preserve">
     <value>اكتب اسم الشاشة...</value>

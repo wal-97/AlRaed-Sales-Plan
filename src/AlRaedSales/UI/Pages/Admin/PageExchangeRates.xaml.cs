@@ -68,6 +68,7 @@ public partial class PageExchangeRates : UserControl, IDirtyAware
         }
         var r = await _svc.Save(new ExchangeRate { Id = _id, Date = DateOnly.FromDateTime(DpDate.SelectedDate.Value), UsdToIqd = rate });
         if (!SD.Report(r, Lang.Msg_Saved)) return;
+        SD.Main?.RefreshRate(); // the top bar's rate chip
         await Reload(r.Value);
         Layout.MarkClean();
     }
@@ -75,7 +76,7 @@ public partial class PageExchangeRates : UserControl, IDirtyAware
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_id == 0 || !SD.Confirm(Lang.Ask_Delete)) return;
-        if (SD.Report(await _svc.Delete(_id), Lang.Msg_Deleted)) { Clear(); await Reload(); }
+        if (SD.Report(await _svc.Delete(_id), Lang.Msg_Deleted)) { SD.Main?.RefreshRate(); Clear(); await Reload(); }
     }
 
     private void New_Click(object sender, RoutedEventArgs e) => Clear();

@@ -20,35 +20,56 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Top bar (design system §1.6): screen title and path on the right; search, help, theme and user on the left.
-                 The left 150 px are left free for the window's caption buttons. -->
+            <!-- Top bar (design system §1.6, AlraedNext style): screen title and path on the right; the dollar rate chip,
+                 search, shortcuts, theme and the user's circle on the left, then a divider before the window's caption buttons,
+                 which take the last 128 px (8 + 3 × 36 + 8 + spare, from Containers.xaml). -->
             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-                <DockPanel Margin="24,0,150,0">
+                <DockPanel Margin="24,0,128,0">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="BtnSearch" Style="{StaticResource Btn.Compact}" c:Ui.Icon="search" c:Ui.Hint="Ctrl+K"
-                                Content="{x:Static l:Lang.Top_Search}" Click="Search_Click" WindowChrome.IsHitTestVisibleInChrome="True" />
-                        <Button Style="{StaticResource Btn.Icon}" c:Ui.Icon="keyboard" ToolTip="{x:Static l:Lang.Top_Help}"
-                                Click="Help_Click" WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,4,0" />
-                        <Button x:Name="BtnTheme" Style="{StaticResource Btn.Icon}" c:Ui.Icon="moon" ToolTip="{x:Static l:Lang.Top_Theme}"
-                                Click="Theme_Click" WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,8,0" />
-                        <Button x:Name="BtnUser" Style="{StaticResource Btn.Ghost}" Height="40" Padding="0,0" Click="User_Click"
-                                WindowChrome.IsHitTestVisibleInChrome="True">
-                            <StackPanel Orientation="Horizontal">
-                                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Primary.Subtle}">
-                                    <TextBlock x:Name="TxtInitial" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontWeight="Bold" Foreground="{DynamicResource Primary}" />
-                                </Border>
-                                <StackPanel Margin="8,0,4,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtUser" FontWeight="SemiBold" FontSize="{StaticResource Size.Label}" Foreground="{DynamicResource Text.Primary}" />
-                                    <TextBlock x:Name="TxtRole" Style="{StaticResource Text.Caption}" />
-                                </StackPanel>
-                                <c:Icon Kind="chevron-down" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" />
-                            </StackPanel>
+                        <!-- Rate chip: the rate in effect today; hidden when no rate exists; opens the rates screen when permitted. -->
+                        <Button x:Name="BtnRate" Visibility="Collapsed" Click="Rate_Click" Margin="0,0,10,0" Focusable="False"
+                                ToolTip="{x:Static l:Lang.Top_RateTip}" WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="bd" Height="30" Padding="12,0" CornerRadius="15" Background="{DynamicResource Surface.Alt}"
+                                            BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                            <TextBlock x:Name="TxtRate" FontSize="{StaticResource Size.Label}" Foreground="{DynamicResource Text.Primary}"
+                                                       Text="{TemplateBinding Content}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <MultiTrigger>
+                                            <MultiTrigger.Conditions>
+                                                <Condition Property="IsMouseOver" Value="True" />
+                                                <Condition Property="c:Ui.IsActive" Value="True" />
+                                            </MultiTrigger.Conditions>
+                                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface.Hover}" />
+                                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Primary.Border}" />
+                                        </MultiTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
                         </Button>
+                        <Button x:Name="BtnSearch" Style="{StaticResource Btn.Icon}" Width="34" Height="34" c:Ui.Icon="search"
+                                ToolTip="{x:Static l:Lang.Top_Search}" Click="Search_Click" WindowChrome.IsHitTestVisibleInChrome="True" />
+                        <Button Style="{StaticResource Btn.Icon}" Width="34" Height="34" c:Ui.Icon="keyboard" ToolTip="{x:Static l:Lang.Top_Help}"
+                                Click="Help_Click" WindowChrome.IsHitTestVisibleInChrome="True" Margin="2,0" />
+                        <Button x:Name="BtnTheme" Style="{StaticResource Btn.Icon}" Width="34" Height="34" c:Ui.Icon="moon" ToolTip="{x:Static l:Lang.Top_Theme}"
+                                Click="Theme_Click" WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,6,0" />
+                        <Button x:Name="BtnUser" Style="{StaticResource Btn.Ghost}" Width="38" Height="38" MinWidth="38" Padding="0" Click="User_Click"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Primary.Subtle}">
+                                <TextBlock x:Name="TxtInitial" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontWeight="Bold" Foreground="{DynamicResource Primary}" />
+                            </Border>
+                        </Button>
+                        <Border Width="1" Height="22" Margin="10,0,0,0" Background="{DynamicResource Border}" />
                     </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtScreen" Style="{StaticResource Text.H2}" />
-                        <TextBlock x:Name="TxtPath" Style="{StaticResource Text.Caption}" />
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock x:Name="TxtScreen" Style="{StaticResource Text.H2}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="TxtPath" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </DockPanel>
             </Border>

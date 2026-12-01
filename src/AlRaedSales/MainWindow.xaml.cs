@@ -9,6 +9,8 @@ using AlRaedSales.Controls;
 using AlRaedSales.Themes;
 using AlRaedSales.UI.Pages.General;
 using AlRaedSales.Utils;
+using EntityDB.ServicesFolder.MasterFolder;
+using Utility;
 using Utility.Properties.Langs;
 
 namespace AlRaedSales;
@@ -42,6 +44,7 @@ public partial class MainWindow : AppWindow
             ApplyNavMode();
             UpdateThemeButton();
             OpenPage(SM.Home);
+            RefreshRate();
         };
     }
 
@@ -60,11 +63,12 @@ public partial class MainWindow : AppWindow
 
     private void RefreshSession()
     {
-        TxtUser.Text = SD.User.UserName;
         TxtInitial.Text = SD.User.UserName.Length > 0 ? SD.User.UserName[..1] : "";
-        TxtRole.Text = SM.RoleName(SD.User.RoleCode);
-        // A user named after their role would read twice ("Admin / Admin"): the role line is then hidden.
-        TxtRole.Visibility = TxtRole.Text.Length == 0 || TxtRole.Text == SD.User.UserName.Trim() ? Visibility.Collapsed : Visibility.Visible;
+        BtnUser.ToolTip = UserCaption();
+        // The rate chip opens the rates screen only for who may manage it; it stays readable (tooltip) for everyone.
+        var canRates = SM.Find("rates") is { } rates && (rates.Permission is null || SD.User.Has(rates.Permission));
+        Ui.SetIsActive(BtnRate, canRates);
+        BtnRate.Cursor = canRates ? Cursors.Hand : Cursors.Arrow;
         Nav.Build(SM.Visible(SD.User.Has));
 
         // Tabs whose screen is no longer permitted are closed (edits cannot be kept without the permission).
@@ -143,6 +147,7 @@ public partial class MainWindow : AppWindow
         TxtScreen.Text = title;
         TxtPath.Text = section is null || section.IsLeaf ? Lang.Nav_Home : $"{Lang.Nav_Home}  /  {section.Title}  /  {title}";
         Nav.SetActive(item.Key);
+        RefreshRate(); // covers the day turning over while the program stays open
         if (Tabs.SelectedItem is TabItem { Content: PageHome home }) await home.Refresh();
     }
 
@@ -195,10 +200,44 @@ public partial class MainWindow : AppWindow
     private void Help_Click(object sender, RoutedEventArgs e) =>
         DialogWindow.Show(Lang.Top_Help, Lang.Help_Shortcuts, DialogKind.Info, Lang.Btn_Ok);
 
+    private int _rateRequest;
+
+    /// <summary>
+    /// Shows the dollar rate in effect today on the chip, or hides it when there is none. Called on load, on every tab
+    /// switch and after the rates screen saves or deletes. A failed read is logged and hides the chip (no error toast on
+    /// each tab switch); a reply that arrives after a newer request is dropped.
+    /// </summary>
+    public async void RefreshRate()
+    {
+        var request = ++_rateRequest;
+        decimal? rate;
+        try { rate = await SD.Get<ExchangeRateDataServices>().RateOn(DateOnly.FromDateTime(DateTime.Today)); }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex);
+            rate = null;
+        }
+        if (request != _rateRequest) return;
+        BtnRate.Content = rate is { } r ? string.Format(Lang.Top_Rate, AppCulture.FormatQuantity(r)) : "";
+        BtnRate.Visibility = rate is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void Rate_Click(object sender, RoutedEventArgs e)
+    {
+        if (SM.Find("rates") is { } rates) OpenPage(rates); // OpenPage itself refuses a screen without permission
+    }
+
+    /// <summary>The user's name, and the role under it unless the user is named after the role.</summary>
+    private static string UserCaption()
+    {
+        var role = SM.RoleName(SD.User.RoleCode);
+        return role.Length == 0 || role == SD.User.UserName.Trim() ? SD.User.UserName : $"{SD.User.UserName}\n{role}";
+    }
+
     private void User_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = BtnUser, Placement = PlacementMode.Bottom };
-        menu.Items.Add(new MenuItem { Header = SD.User.UserName, IsEnabled = false });
+        menu.Items.Add(new MenuItem { Header = UserCaption(), IsEnabled = false });
         var pwd = new MenuItem { Header = Lang.User_ChangePassword, IsEnabled = false, InputGestureText = Lang.Nav_Soon };
         Ui.SetIcon(pwd, "lock");
         menu.Items.Add(pwd);
