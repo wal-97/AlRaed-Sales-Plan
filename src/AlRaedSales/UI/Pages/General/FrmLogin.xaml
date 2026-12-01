@@ -18,7 +18,6 @@
             <Button x:Name="BtnLogin" Content="{x:Static l:Lang.Btn_SignIn}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="lock"
                     Click="Login_Click" IsDefault="True" />
             <Button Content="{x:Static l:Lang.Btn_Exit}" Click="Exit_Click" />
-            <!--نتتااتبالبلالااالايييييييييييييييييي-->
         </StackPanel>
     </StackPanel>
 </c:AppWindow>
