@@ -19,6 +19,7 @@ public static class ServiceRegistration
         s.AddSingleton<RoleDataServices>();
         s.AddSingleton<GroupDataServices>();
         s.AddSingleton<CompanyDataServices>();
+        s.AddSingleton<ProductUnitNameDataServices>();
         s.AddSingleton<WarehouseDataServices>();
         s.AddSingleton<AccountDataServices>();
         s.AddSingleton<ExchangeRateDataServices>();

@@ -48,6 +48,7 @@
     <Style TargetType="DatePicker">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Height" Value="{StaticResource Height.Control}" />
+        <Setter Property="MinHeight" Value="{StaticResource Height.Control}" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <Setter Property="SelectedDateFormat" Value="Short" />
         <Setter Property="IsTodayHighlighted" Value="True" />

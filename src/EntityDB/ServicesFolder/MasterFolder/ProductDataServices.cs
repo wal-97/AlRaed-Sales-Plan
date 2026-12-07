@@ -9,15 +9,17 @@ using Utility;
 namespace EntityDB.ServicesFolder.MasterFolder;
 
 public sealed record ProductRow(int Id, string Name, ProductKind Kind, string? GroupName, string? CompanyName,
-    string BaseUnit, string? Barcodes, bool IsActive);
+    string BaseUnit, string? Barcodes, bool IsActive, string? WarehouseName, decimal Quantity);
 
 public sealed record BarcodeHit(int ProductId, string ProductName, int UnitId, string UnitName, decimal Factor);
+public sealed record ProductStockState(bool HasMovements, decimal Quantity, decimal AverageCost, decimal? LastPurchaseCost);
+public sealed record SaleReturnItemRow(Product Product, decimal Quantity, string? WarehouseName, decimal PurchasePrice, decimal SalePrice);
 
 public sealed class ProductDataServices(AppDbContextFactory factory, UserContext ctx)
 {
     [Exempt("read-only lookup")]
     public async Task<List<ProductRow>> Search(string? text = null, int? groupId = null, int? companyId = null,
-        bool includeInactive = true, int take = 500)
+        bool includeInactive = true, int take = 500, int? warehouseId = null)
     {
         using var db = factory.Create();
         var q = db.Products.AsNoTracking();
@@ -35,8 +37,50 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             Base = p.Units.Where(u => u.IsBase).Select(u => u.Name).FirstOrDefault(),
             Codes = p.Units.Where(u => u.Barcode != null).Select(u => u.Barcode!).ToList(),
         }).ToListAsync();
+        var productIds = rows.Select(r => r.Id).ToList();
+        var balances = db.StockBalances.AsNoTracking().Where(b => productIds.Contains(b.ProductId));
+        if (warehouseId is not null) balances = balances.Where(b => b.WarehouseId == warehouseId);
+        var quantities = await balances.GroupBy(b => b.ProductId)
+            .Select(g => new { ProductId = g.Key, Quantity = g.Sum(b => b.Quantity) })
+            .ToDictionaryAsync(x => x.ProductId, x => x.Quantity);
+        var warehouseName = warehouseId is int selectedWarehouse
+            ? await db.Warehouses.Where(w => w.Id == selectedWarehouse).Select(w => w.Name).SingleOrDefaultAsync()
+            : null;
         return rows.Select(r => new ProductRow(r.Id, r.Name, r.Kind, r.Group, r.Company, r.Base ?? "",
-            r.Codes.Count == 0 ? null : string.Join(" | ", r.Codes), r.IsActive)).ToList();
+            r.Codes.Count == 0 ? null : string.Join(" | ", r.Codes), r.IsActive, warehouseName,
+            quantities.GetValueOrDefault(r.Id))).ToList();
+    }
+
+    [Exempt("read-only return-item lookup")]
+    public async Task<List<SaleReturnItemRow>> SearchSaleReturnItems(string text, int? warehouseId, Currency currency,
+        PriceLevel priceLevel, int take = 30)
+    {
+        using var db = factory.Create();
+        var term = text.Trim();
+        if (term.Length == 0) return [];
+        var products = await db.Products.AsNoTracking()
+            .Where(p => p.IsActive && (p.Name.Contains(term) || p.Units.Any(u => u.IsActive && u.Barcode == term)))
+            .Include(p => p.Units.Where(u => u.IsActive)).ThenInclude(u => u.Prices)
+            .OrderBy(p => p.Name).Take(Math.Clamp(take, 1, 100)).ToListAsync();
+        var ids = products.Select(p => p.Id).ToList();
+        var balances = db.StockBalances.AsNoTracking().Where(b => ids.Contains(b.ProductId));
+        if (warehouseId is int selectedWarehouse) balances = balances.Where(b => b.WarehouseId == selectedWarehouse);
+        var quantities = await balances.GroupBy(b => b.ProductId)
+            .Select(g => new { ProductId = g.Key, Quantity = g.Sum(b => b.Quantity) })
+            .ToDictionaryAsync(x => x.ProductId, x => x.Quantity);
+        var warehouseName = warehouseId is int warehouse
+            ? await db.Warehouses.Where(w => w.Id == warehouse).Select(w => w.Name).SingleOrDefaultAsync()
+            : null;
+
+        return products.Select(product =>
+        {
+            var unit = product.Units.FirstOrDefault(u => u.IsBase) ?? product.Units.FirstOrDefault();
+            var prices = unit?.Prices ?? [];
+            var purchasePrice = prices.FirstOrDefault(p => p.PriceKind == ProductPriceKind.Purchase && p.Currency == currency)?.Value ?? 0;
+            var salePrice = prices.FirstOrDefault(p => p.PriceKind == ProductPriceKind.Sale
+                && p.PriceLevel == priceLevel && p.Currency == currency)?.Value ?? 0;
+            return new SaleReturnItemRow(product, quantities.GetValueOrDefault(product.Id), warehouseName, purchasePrice, salePrice);
+        }).ToList();
     }
 
     [Exempt("read-only lookup")]
@@ -59,6 +103,24 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             .Where(u => u.IsActive && u.Barcode == code)
             .Select(u => new BarcodeHit(u.ProductId, u.Product!.Name, u.Id, u.Name, u.Factor))
             .SingleOrDefaultAsync();
+    }
+
+    [Exempt("read-only stock summary")]
+    public async Task<ProductStockState> GetStockState(int productId, int? warehouseId = null)
+    {
+        using var db = factory.Create();
+        var hasMovements = await db.StockMovements.AnyAsync(m => m.ProductId == productId);
+        var balances = db.StockBalances.Where(b => b.ProductId == productId);
+        if (warehouseId is not null) balances = balances.Where(b => b.WarehouseId == warehouseId);
+        var quantity = await balances.SumAsync(b => (decimal?)b.Quantity) ?? 0;
+        var value = await balances.SumAsync(b => (decimal?)b.Value) ?? 0;
+        var lastPurchaseCost = await db.DocumentLines.Where(x => x.ProductId == productId)
+            .Join(db.Documents.Where(x => x.Type == DocumentType.Purchase && x.Status == DocumentStatus.Posted),
+                line => line.DocumentId, document => document.Id,
+                (line, document) => new { line.UnitCost, lineId = line.Id, document.Date, documentId = document.Id })
+            .OrderByDescending(x => x.Date).ThenByDescending(x => x.documentId).ThenByDescending(x => x.lineId)
+            .Select(x => (decimal?)x.UnitCost).FirstOrDefaultAsync();
+        return new ProductStockState(hasMovements, quantity, quantity == 0 ? 0 : value / quantity, lastPurchaseCost);
     }
 
     /// <summary>
@@ -87,6 +149,8 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             {
                 var found = await db.Products.Include(x => x.Units).ThenInclude(u => u.Prices).SingleOrDefaultAsync(x => x.Id == input.Id);
                 if (found is null) return Result<int>.Fail(ResultCode.NotFound);
+                if (input.Kind == ProductKind.Service && await db.StockMovements.AnyAsync(m => m.ProductId == found.Id))
+                    return Result<int>.Fail(ResultCode.Rejected, "Err_ServiceHasStock");
                 p = found;
             }
 
@@ -128,6 +192,8 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             p.GroupId = input.GroupId;
             p.CompanyId = input.CompanyId;
             p.CostCurrency = input.CostCurrency;
+            p.SaleCurrency = input.SaleCurrency;
+            p.CostMethod = input.CostMethod;
             p.TrackBatches = input.TrackBatches;
             p.ShowInCashier = input.ShowInCashier;
             p.IsActive = input.IsActive;
@@ -161,13 +227,19 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
                 u.IsBase = iu.IsBase;
                 u.IsActive = iu.IsActive;
 
-                foreach (var gonePrice in u.Prices.Where(x => !iu.Prices.Any(ip => ip.PriceLevel == x.PriceLevel && ip.Currency == x.Currency)).ToList())
+                foreach (var gonePrice in u.Prices.Where(x => !iu.Prices.Any(ip => ip.PriceKind == x.PriceKind
+                    && ip.PriceLevel == x.PriceLevel && ip.Currency == x.Currency)).ToList())
                     db.ProductPrices.Remove(gonePrice);
                 foreach (var ip in iu.Prices)
                 {
-                    var price = u.Prices.FirstOrDefault(x => x.PriceLevel == ip.PriceLevel && x.Currency == ip.Currency && db.Entry(x).State != EntityState.Deleted);
-                    if (price is null) u.Prices.Add(price = new ProductPrice { PriceLevel = ip.PriceLevel, Currency = ip.Currency });
+                    var price = u.Prices.FirstOrDefault(x => x.PriceKind == ip.PriceKind && x.PriceLevel == ip.PriceLevel
+                        && x.Currency == ip.Currency && db.Entry(x).State != EntityState.Deleted);
+                    if (price is null) u.Prices.Add(price = new ProductPrice
+                    {
+                        PriceKind = ip.PriceKind, PriceLevel = ip.PriceLevel, Currency = ip.Currency,
+                    });
                     price.Value = ip.Value;
+                    price.IsManual = ip.IsManual;
                 }
             }
 
@@ -210,7 +282,9 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
     private static Result? Validate(Product? p)
     {
         if (p is null || string.IsNullOrWhiteSpace(p.Name)) return Result.Fail(ResultCode.Invalid, "Err_NameRequired");
-        if (!Enum.IsDefined(p.Kind) || !Enum.IsDefined(p.CostCurrency)) return Result.Fail(ResultCode.Invalid);
+        if (!Enum.IsDefined(p.Kind) || !Enum.IsDefined(p.CostCurrency)
+            || !Enum.IsDefined(p.SaleCurrency) || !Enum.IsDefined(p.CostMethod))
+            return Result.Fail(ResultCode.Invalid);
         p.Units ??= [];
         if (p.Units.Count == 0 || p.Units.Count(u => u.IsBase) != 1) return Result.Fail(ResultCode.Invalid, "Err_OneBaseUnit");
 
@@ -222,11 +296,17 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             if (u.Factor <= 0) return Result.Fail(ResultCode.Invalid, "Err_FactorPositive");
             if (u.IsBase && u.Factor != 1) return Result.Fail(ResultCode.Invalid, "Err_BaseFactorOne");
             if (u.IsBase && !u.IsActive) return Result.Fail(ResultCode.Invalid, "Err_BaseMustBeActive");
-            if (u.Prices.Any(x => x.Value < 0 || !Enum.IsDefined(x.PriceLevel) || !Enum.IsDefined(x.Currency)))
+            if (u.Prices.Any(x => x.Value < 0 || !Enum.IsDefined(x.PriceKind) || !Enum.IsDefined(x.PriceLevel) || !Enum.IsDefined(x.Currency)))
                 return Result.Fail(ResultCode.Invalid, "Err_PriceInvalid");
-            if (u.Prices.GroupBy(x => (x.PriceLevel, x.Currency)).Any(g => g.Count() > 1))
+            if (u.Prices.Any(x => x.PriceKind == ProductPriceKind.Purchase && x.PriceLevel != PriceLevel.Retail))
+                return Result.Fail(ResultCode.Invalid, "Err_PriceInvalid");
+            if (u.Prices.GroupBy(x => (x.PriceKind, x.PriceLevel, x.Currency)).Any(g => g.Count() > 1))
                 return Result.Fail(ResultCode.Invalid, "Err_PriceRepeated");
         }
+        if (p.Kind == ProductKind.Packaged
+            && (p.Units.Count > 3 || p.Units.Where(u => !u.IsBase).Any(u => u.Factor <= 1)
+                || p.Units.GroupBy(u => u.Factor).Any(g => g.Count() > 1)))
+            return Result.Fail(ResultCode.Invalid, "Err_PackagingLevels");
         if (p.Units.GroupBy(u => u.Name.Trim()).Any(g => g.Count() > 1)) return Result.Fail(ResultCode.Invalid, "Err_UnitNameRepeated");
 
         var dup = p.Units.Where(u => u.IsActive && u.Barcode != null).GroupBy(u => u.Barcode).FirstOrDefault(g => g.Count() > 1);

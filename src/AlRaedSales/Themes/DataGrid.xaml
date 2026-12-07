@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:AlRaedSales.Controls">
 
-    <!-- Tables (design system §7): 40 px header on Surface.Alt, 40 px rows, horizontal separators only,
+    <!-- Tables (design system §7): 40 px minimum header and rows on Surface.Alt, horizontal separators only,
          hover Surface.Hover, selection Primary.Subtle with a 3 px Primary strip on the start edge.
          Row virtualisation is kept (CanContentScroll + EnableRowVirtualization). -->
 
@@ -17,7 +17,7 @@
     </Style>
 
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Height" Value="{StaticResource Height.Row}" />
+        <Setter Property="MinHeight" Value="{StaticResource Height.Row}" />
         <Setter Property="FontSize" Value="{StaticResource Size.Label}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
@@ -30,7 +30,9 @@
                         <DockPanel Margin="12,0">
                             <c:Icon x:Name="sort" DockPanel.Dock="Right" Kind="chevron-down" Size="12" Margin="4,0,0,0"
                                     Foreground="{DynamicResource Text.Muted}" Visibility="Collapsed" />
-                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                            <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap"
+                                       ToolTip="{TemplateBinding Content}" VerticalAlignment="Center"
+                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
                         </DockPanel>
                         <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Style="{StaticResource GridGripper}" />
                         <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Style="{StaticResource GridGripper}" />
@@ -57,6 +59,7 @@
     <Style TargetType="DataGridRow">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="MinHeight" Value="{StaticResource Height.Row}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -121,11 +124,11 @@
         <Setter Property="CanUserResizeRows" Value="False" />
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="SelectionUnit" Value="FullRow" />
+        <Setter Property="c:GridReadability.Enable" Value="True" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="GridLinesVisibility" Value="None" />
         <Setter Property="IsReadOnly" Value="True" />
-        <Setter Property="RowHeight" Value="{StaticResource Height.Row}" />
-        <Setter Property="ColumnHeaderHeight" Value="{StaticResource Height.Row}" />
+        <Setter Property="MinRowHeight" Value="{StaticResource Height.Row}" />
         <Setter Property="FontSize" Value="{StaticResource Size.Grid}" />
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />

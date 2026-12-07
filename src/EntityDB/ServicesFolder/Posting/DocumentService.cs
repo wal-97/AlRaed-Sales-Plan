@@ -46,6 +46,24 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         return d;
     }
 
+    [Exempt("read-only current account balance")]
+    public async Task<Dictionary<Currency, decimal>> AccountBalances(int accountId)
+    {
+        using var db = factory.Create();
+        return await db.AccountBalances.AsNoTracking().Where(b => b.AccountId == accountId)
+            .ToDictionaryAsync(b => b.Currency, b => b.Balance);
+    }
+
+    [Exempt("read-only purchase history lookup")]
+    public async Task<bool> CustomerBoughtProduct(int accountId, int productId)
+    {
+        using var db = factory.Create();
+        return await db.DocumentLines.AsNoTracking()
+            .Join(db.Documents.Where(d => d.Type == DocumentType.Sale && d.Status == DocumentStatus.Posted
+                && d.AccountId == accountId), l => l.DocumentId, d => d.Id, (l, _) => l)
+            .AnyAsync(l => l.ProductId == productId);
+    }
+
     [Exempt("read-only lookup")]
     public async Task<List<DocRow>> List(DocumentType? type = null, DateOnly? from = null, DateOnly? to = null, int? accountId = null,
         string? search = null, int take = 300, bool includeDrafts = true)
@@ -226,7 +244,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             d.Paid = 0;
             d.HeaderDiscount = 0;
         }
-        if (d.Type is DocumentType.SaleReturn or DocumentType.PurchaseReturn or DocumentType.InstallmentDiscount && d.SourceDocumentId is null)
+        if (d.Type is DocumentType.PurchaseReturn or DocumentType.InstallmentDiscount && d.SourceDocumentId is null)
             return Result.Fail(ResultCode.Invalid, "Err_SourceRequired");
         return null;
     }
@@ -236,24 +254,27 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         if (i.Lines is null || i.Lines.Count == 0) return Result.Fail(ResultCode.Invalid, "Err_NoLines");
         var isReturn = d.Type is DocumentType.SaleReturn or DocumentType.PurchaseReturn;
         Dictionary<int, DocumentLine> sources = [];
-        if (isReturn)
+        if (isReturn && (d.Type == DocumentType.PurchaseReturn || d.SourceDocumentId is not null))
         {
             var sourceType = d.Type == DocumentType.SaleReturn ? DocumentType.Sale : DocumentType.Purchase;
             var src = await db.Documents.AsNoTracking().Include(x => x.Lines)
                 .SingleOrDefaultAsync(x => x.Id == d.SourceDocumentId && x.Type == sourceType && x.Status == DocumentStatus.Posted);
             if (src is null || src.AccountId != d.AccountId) return Result.Fail(ResultCode.Invalid, "Err_SourceRequired");
-            d.Currency = src.Currency;
-            d.HeaderDiscount = 0;
+            if (d.Type == DocumentType.PurchaseReturn) d.Currency = src.Currency;
             sources = src.Lines.ToDictionary(l => l.Id);
         }
+        if (isReturn) d.HeaderDiscount = 0;
 
         var gross = new List<decimal>();
         var usedSources = new HashSet<int>();
         foreach (var il in i.Lines)
         {
             DocumentLine? s = null;
-            // Each original line appears once per return: two lines on it would each pass the remaining-quantity check.
-            if (isReturn && (il.SourceLineId is null || !sources.TryGetValue(il.SourceLineId.Value, out s) || !usedSources.Add(s.Id)))
+            if (d.Type == DocumentType.PurchaseReturn
+                && (il.SourceLineId is null || !sources.TryGetValue(il.SourceLineId.Value, out s) || !usedSources.Add(s.Id)))
+                return Result.Fail(ResultCode.Invalid, "Err_SourceLineRequired");
+            if (d.Type == DocumentType.SaleReturn && il.SourceLineId is int sourceLineId
+                && !sources.TryGetValue(sourceLineId, out s))
                 return Result.Fail(ResultCode.Invalid, "Err_SourceLineRequired");
             // A return line uses the original line's packaging and factor.
             var unitId = s?.UnitId ?? il.UnitId;
@@ -276,21 +297,23 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
                 BatchNo = string.IsNullOrWhiteSpace(il.BatchNo) ? null : il.BatchNo.Trim(), ExpiryDate = il.ExpiryDate,
                 BatchId = il.BatchId, SourceLineId = s?.Id, ToDamaged = d.Type == DocumentType.SaleReturn && il.ToDamaged && stocked,
             };
-            if (s is not null)
+            if (s is not null) line.BatchId = s.BatchId;
+            if (s is not null && d.Type == DocumentType.PurchaseReturn)
             {
                 // Return price = original line value after the header discount (docs/01 §2), per packaging unit.
                 line.Price = s.Quantity == 0 ? 0 : Calc.R(s.NetAmount / s.Quantity);
                 line.LineDiscount = 0;
-                line.BatchId = s.BatchId;
             }
-            gross.Add(d.Type == DocumentType.StockAdjustment || s is not null ? 0 : Calc.LineGross(line.Quantity, line.Price, line.LineDiscount));
-            if (s is not null)
+            if (d.Type == DocumentType.SaleReturn)
+            {
+                line.NetAmount = Calc.LineGross(line.Quantity, line.Price, line.LineDiscount);
+            }
+            else if (s is not null)
             {
                 line.NetAmount = line.Quantity == s.Quantity ? s.NetAmount : Calc.R(s.NetAmount * line.Quantity / s.Quantity);
-                // The return completing the line takes exactly what is left of its net, already in the draft, so the
-                // paid amount the user enters matches what posting will charge (re-checked at posting under the lock).
                 await FinalReturnNet(db, s, line, d.Type);
             }
+            else gross.Add(d.Type == DocumentType.StockAdjustment ? 0 : Calc.LineGross(line.Quantity, line.Price, line.LineDiscount));
             d.Lines.Add(line);
         }
         if (!isReturn)
@@ -375,15 +398,24 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             foreach (var rid in related.Distinct().Order()) await LockDocument(db, rid, track: false);
 
             // A return's source may have been reversed while this posting waited for its lock: re-check under the lock.
-            if (d.Type is DocumentType.SaleReturn or DocumentType.PurchaseReturn
-                && !await db.Documents.AnyAsync(x => x.Id == d.SourceDocumentId && x.Status == DocumentStatus.Posted))
+            if (d.Type == DocumentType.PurchaseReturn && d.SourceDocumentId is null)
                 throw new PostingRejected(ResultCode.Rejected, "Err_SourceRequired");
+            if (d.Type is DocumentType.SaleReturn or DocumentType.PurchaseReturn && d.SourceDocumentId is int sourceId)
+            {
+                var sourceType = d.Type == DocumentType.SaleReturn ? DocumentType.Sale : DocumentType.Purchase;
+                if (!await db.Documents.AnyAsync(x => x.Id == sourceId && x.Type == sourceType
+                    && x.Status == DocumentStatus.Posted && x.AccountId == d.AccountId))
+                    throw new PostingRejected(ResultCode.Rejected, "Err_SourceRequired");
+            }
 
             if (d.Currency != Currency.IQD)
             {
-                if (d.Type is DocumentType.SaleReturn or DocumentType.PurchaseReturn)
-                    d.ExchangeRate = await db.Documents.Where(x => x.Id == d.SourceDocumentId).Select(x => x.ExchangeRate).SingleAsync();
-                else d.ExchangeRate = await rates.RateOn(d.Date) ?? throw new PostingRejected(ResultCode.Invalid, "Err_NoRate");
+                var sourceRate = d.Type is DocumentType.SaleReturn or DocumentType.PurchaseReturn && d.SourceDocumentId is int sourceDocId
+                    ? await db.Documents.Where(x => x.Id == sourceDocId && x.Currency == d.Currency)
+                        .Select(x => (decimal?)x.ExchangeRate).SingleOrDefaultAsync()
+                    : null;
+                d.ExchangeRate = sourceRate ?? await rates.RateOn(d.Date)
+                    ?? throw new PostingRejected(ResultCode.Invalid, "Err_NoRate");
             }
             else d.ExchangeRate = 1;
 
@@ -416,7 +448,8 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             d.PostedBy = ctx.UserId;
             d.IdempotencyKey = key;
             await db.SaveChangesAsync();
-            if (d.Type == DocumentType.SaleReturn) await RebuildPlanAfterReturn(db, d.SourceDocumentId!.Value);
+            if (d.Type == DocumentType.SaleReturn && d.SourceDocumentId is int saleId)
+                await RebuildPlanAfterReturn(db, saleId);
 
             // the number last, from the locked sequence
             d.Number = await NextNumber(db, d.Type);
@@ -473,20 +506,16 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     /// <summary>Incoming batch-tracked lines get their batch (created on first use, before any balance lock).</summary>
     private static async Task PrepareBatches(AppDbContext db, Document d, Dictionary<int, Product> products)
     {
-        if (d.Type == DocumentType.SaleReturn)
-        {
-            // A sale line issued by FEFO carries no single batch: its return goes back to the earliest batch it
-            // left from, so the batch balances keep adding up to the product's balance.
-            foreach (var l in d.Lines.Where(l => products[l.ProductId].TrackBatches && l.BatchId is null && l.SourceLineId is not null))
-                l.BatchId = await db.StockMovements.Where(m => m.DocumentLineId == l.SourceLineId && m.BatchId != null && m.BaseQuantity < 0)
-                    .OrderBy(m => m.Id).Select(m => m.BatchId).FirstOrDefaultAsync();
-            return;
-        }
+        var saleReturn = d.Type == DocumentType.SaleReturn;
         var incoming = d.Type is DocumentType.OpeningStock or DocumentType.Purchase or DocumentType.StockIn
             || (d.Type == DocumentType.StockAdjustment);
         foreach (var l in d.Lines.Where(l => products[l.ProductId].TrackBatches && l.BatchId is null))
         {
-            var isIn = incoming && (d.Type != DocumentType.StockAdjustment || l.BaseQuantity > 0);
+            if (saleReturn && l.SourceLineId is int sourceLineId)
+                l.BatchId = await db.StockMovements.Where(m => m.DocumentLineId == sourceLineId && m.BatchId != null && m.BaseQuantity < 0)
+                    .OrderBy(m => m.Id).Select(m => m.BatchId).FirstOrDefaultAsync();
+            if (l.BatchId is not null) continue;
+            var isIn = saleReturn || incoming && (d.Type != DocumentType.StockAdjustment || l.BaseQuantity > 0);
             if (!isIn) continue;
             if (l.BatchNo is null) throw new PostingRejected(ResultCode.Invalid, "Err_BatchRequired", products[l.ProductId].Name);
             var b = await db.StockBatches.SingleOrDefaultAsync(x => x.ProductId == l.ProductId && x.BatchNo == l.BatchNo);
@@ -633,15 +662,14 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             }
             case DocumentType.SaleReturn:
             {
-                await CheckPlanAllowsReturn(db, d.SourceDocumentId!.Value);
-                var src = await SourceLines(db, d);
+                if (d.SourceDocumentId is int saleId) await CheckPlanAllowsReturn(db, saleId);
+                var currentCosts = d.Lines.Where(Stocked).Select(l => l.ProductId).Distinct()
+                    .ToDictionary(productId => productId, productId => stock.Average(productId, wh));
                 decimal toStock = 0, toDamage = 0;
                 foreach (var l in d.Lines)
                 {
-                    var s = src[l.SourceLineId!.Value];
-                    var lineValue = await ReturnValue(db, s, l.BaseQuantity, DocumentType.SaleReturn, Name(l));
-                    await FinalReturnNet(db, s, l, DocumentType.SaleReturn);
-                    l.UnitCost = l.BaseQuantity == 0 ? 0 : Calc.R(lineValue / l.BaseQuantity);
+                    var lineValue = Stocked(l) ? Calc.R(currentCosts[l.ProductId] * l.BaseQuantity) : 0;
+                    l.UnitCost = Stocked(l) ? currentCosts[l.ProductId] : 0;
                     if (!Stocked(l)) continue;
                     if (l.ToDamaged) { stock.In(d, l, l.ProductId, damaged, l.BaseQuantity, 0, l.BatchId); toDamage += lineValue; }
                     else { stock.In(d, l, l.ProductId, wh, l.BaseQuantity, lineValue, l.BatchId); toStock += lineValue; }
@@ -857,7 +885,8 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var level = d.PriceLevel ?? PriceLevel.Retail;
         foreach (var l in d.Lines)
         {
-            var listed = await db.ProductPrices.Where(p => p.ProductUnitId == l.UnitId && p.PriceLevel == level && p.Currency == d.Currency)
+            var listed = await db.ProductPrices.Where(p => p.ProductUnitId == l.UnitId && p.PriceKind == ProductPriceKind.Sale
+                    && p.PriceLevel == level && p.Currency == d.Currency)
                 .Select(p => (decimal?)p.Value).SingleOrDefaultAsync();
             if (listed is null || listed == l.Price) continue;
             if (!ctx.Has(Permissions.PriceEdit)) throw new PostingRejected(ResultCode.Rejected, "Err_PriceEditDenied", products[l.ProductId].Name);
@@ -963,11 +992,11 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             foreach (var p in await db.Plans.Where(p => p.SaleDocumentId == d.Id && !p.IsCancelled).ToListAsync()) p.IsCancelled = true;
 
             d.Status = DocumentStatus.Reversed;
-            if (d.Type == DocumentType.SaleReturn)
+            if (d.Type == DocumentType.SaleReturn && d.SourceDocumentId is int saleId)
             {
                 // The sale's remaining grew back: an unpaid plan is rebuilt from it, as after the return itself.
                 await db.SaveChangesAsync();
-                await RebuildPlanAfterReturn(db, d.SourceDocumentId!.Value);
+                await RebuildPlanAfterReturn(db, saleId);
             }
             rev.Number = await NextNumber(db, d.Type);
             Audit(db, "Reverse", d.Id, reason, $"{d.Type} #{d.Number}", $"#{rev.Number}");

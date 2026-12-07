@@ -30,7 +30,7 @@
             </StackPanel>
         </DockPanel>
 
-        <DataGrid x:Name="GridChoices" Grid.Row="2" AlternationCount="2" RowHeight="30" IsReadOnly="False">
+        <DataGrid x:Name="GridChoices" Grid.Row="2" AlternationCount="2" IsReadOnly="False">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{x:Static l:Lang.QuickAccess_Category}" Binding="{Binding Category}" Width="150" IsReadOnly="True" />
                 <DataGridTextColumn Header="{x:Static l:Lang.QuickAccess_Name}" Binding="{Binding ScreenName}" Width="330" IsReadOnly="True" />

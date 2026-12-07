@@ -6,7 +6,11 @@ public enum Currency { IQD = 1, USD = 2 }
 
 public enum PriceLevel { Retail = 1, Wholesale = 2, Installment = 3 }
 
+public enum ProductPriceKind { Purchase = 1, Sale = 2 }
+
 public enum ProductKind { Standard = 1, Packaged = 2, Service = 3 }
+
+public enum ProductCostMethod { MovingAverage = 1, LastPurchase = 2 }
 
 public enum WarehouseKind { Sellable = 1, Damaged = 2 }
 

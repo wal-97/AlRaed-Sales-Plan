@@ -2,103 +2,259 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:AlRaedSales.Controls"
-             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
-    <!-- Product card (analysis p.3) on pattern A: basic data, packagings with barcode and factor, prices per packaging. -->
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+             xmlns:local="clr-namespace:AlRaedSales.UI.Pages.Stock">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <local:ProductRowNumberConverter x:Key="ProductRowNumber" />
+    </UserControl.Resources>
     <c:DefinitionLayout x:Name="Layout" Title="{x:Static l:Lang.Nav_Products}" Subtitle="{x:Static l:Lang.Sub_Products}">
         <c:DefinitionLayout.Form>
-            <StackPanel>
-                <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" Style="{StaticResource Text.Label}" />
-                <TextBox x:Name="TxtName" MaxLength="200" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{x:Static l:Lang.Lbl_ProductKind}" Style="{StaticResource Text.Label}" />
-                        <ComboBox x:Name="CmbKind" DisplayMemberPath="Text" SelectedValuePath="Value" />
-                        <TextBlock Text="{x:Static l:Lang.Lbl_Group}" Style="{StaticResource Text.Label}" />
-                        <ComboBox x:Name="CmbGroup" DisplayMemberPath="Text" SelectedValuePath="Value" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="{x:Static l:Lang.Lbl_CostCurrency}" Style="{StaticResource Text.Label}" />
-                        <ComboBox x:Name="CmbCurrency" DisplayMemberPath="Text" SelectedValuePath="Value" />
-                        <TextBlock Text="{x:Static l:Lang.Lbl_Company}" Style="{StaticResource Text.Label}" />
-                        <ComboBox x:Name="CmbCompany" DisplayMemberPath="Text" SelectedValuePath="Value" />
-                    </StackPanel>
-                </Grid>
-                <WrapPanel Margin="0,6,0,0">
-                    <CheckBox x:Name="ChkBatches" Content="{x:Static l:Lang.Lbl_TrackBatches}" />
-                    <CheckBox x:Name="ChkCashier" Content="{x:Static l:Lang.Lbl_ShowInCashier}" />
-                    <CheckBox x:Name="ChkActive" Content="{x:Static l:Lang.Lbl_Active}" />
-                </WrapPanel>
-                <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
-                <TextBox x:Name="TxtNotes" Style="{StaticResource Input.Multiline}" Height="56" />
+            <TabControl x:Name="ProductTabs">
+                <TabItem Header="{x:Static l:Lang.Tab_ProductBasic}" c:Ui.Closable="False">
+                    <StackPanel Margin="12">
+                        <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" Style="{StaticResource Text.Label}" />
+                        <TextBox x:Name="TxtName" MaxLength="200" />
 
-                <DockPanel Margin="0,20,0,4">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource Btn.Compact}" Content="{x:Static l:Lang.Btn_AddUnit}" c:Ui.Icon="plus" Click="AddUnit_Click" />
-                        <Button Style="{StaticResource Btn.Icon}" c:Ui.Icon="trash" ToolTip="{x:Static l:Lang.Btn_RemoveRow}" Click="RemoveUnit_Click"
-                                Foreground="{DynamicResource Danger}" />
-                    </StackPanel>
-                    <TextBlock Text="{x:Static l:Lang.Lbl_Units}" Style="{StaticResource Text.H3}" Margin="0" VerticalAlignment="Center" />
-                </DockPanel>
-                <TextBlock Text="{x:Static l:Lang.Hint_Units}" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
-                <DataGrid x:Name="UnitsGrid" IsReadOnly="False" Height="168" SelectionChanged="Units_SelectionChanged" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="40" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Group}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Success}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Button x:Name="BtnAddGroup" Style="{StaticResource Btn.Icon}" c:Ui.Icon="plus"
+                                        Foreground="{DynamicResource White}" ToolTip="{x:Static l:Lang.Btn_AddGroup}" Click="AddGroup_Click" />
+                            </Border>
+                            <ComboBox x:Name="CmbGroup" Grid.Column="2" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                      SelectionChanged="Lookup_Changed" />
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="40" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Company}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Success}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Button x:Name="BtnAddCompany" Style="{StaticResource Btn.Icon}" c:Ui.Icon="plus"
+                                        Foreground="{DynamicResource White}" ToolTip="{x:Static l:Lang.Btn_AddCompany}" Click="AddCompany_Click" />
+                            </Border>
+                            <ComboBox x:Name="CmbCompany" Grid.Column="2" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                      SelectionChanged="Lookup_Changed" />
+                        </Grid>
+                        <Grid x:Name="WarehousePanel" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="40" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Warehouse}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Success}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Button x:Name="BtnAddWarehouse" Style="{StaticResource Btn.Icon}" c:Ui.Icon="plus"
+                                        Foreground="{DynamicResource White}" ToolTip="{x:Static l:Lang.Btn_AddWarehouse}" Click="AddWarehouse_Click" />
+                            </Border>
+                            <ComboBox x:Name="CmbOpeningWarehouse" Grid.Column="2" DisplayMemberPath="Name" SelectedValuePath="Id"
+                                      SelectionChanged="Warehouse_Changed" />
+                        </Grid>
 
-                <DockPanel Margin="0,20,0,8">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource Btn.Compact}" Content="{x:Static l:Lang.Btn_AddPrice}" c:Ui.Icon="plus" Click="AddPrice_Click" />
-                        <Button Style="{StaticResource Btn.Icon}" c:Ui.Icon="trash" ToolTip="{x:Static l:Lang.Btn_RemoveRow}" Click="RemovePrice_Click"
-                                Foreground="{DynamicResource Danger}" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_ProductKind}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="CmbKind" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                      SelectionChanged="Kind_Changed" />
+                        </Grid>
+                        <Grid x:Name="CostMethodPanel" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_CostMethod}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="CmbCostMethod" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                      SelectionChanged="CostMethod_Changed" />
+                        </Grid>
+                        <Grid x:Name="PurchaseCurrencyPanel" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_CostCurrency}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="CmbCurrency" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                      SelectionChanged="Currency_Changed" />
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="76" />
+                                <ColumnDefinition Width="58" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static l:Lang.Lbl_SaleCurrency}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="CmbSaleCurrency" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                      SelectionChanged="Currency_Changed" />
+                            <TextBlock x:Name="ProfitPanel" Grid.Column="2" Text="{x:Static l:Lang.Lbl_ProfitMargin}"
+                                       Style="{StaticResource Text.Label}" VerticalAlignment="Center" TextAlignment="Center" />
+                            <TextBox x:Name="TxtProfitMargin" Grid.Column="3" Style="{StaticResource Grid.EditBox.Ltr}" MaxLength="18"
+                                     TextChanged="ProfitMargin_Changed" VerticalContentAlignment="Center" />
+                        </Grid>
+
+                        <StackPanel x:Name="StandardFields" Margin="0,16,0,0">
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Static l:Lang.Lbl_ProductQuantity}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                                <TextBox x:Name="TxtStandardQuantity" Grid.Column="1" Style="{StaticResource Grid.EditBox.Ltr}"
+                                         Text="{Binding InitialQuantity, UpdateSourceTrigger=PropertyChanged}"
+                                         GotKeyboardFocus="FormUnit_GotKeyboardFocus" />
+                            </Grid>
+                            <TextBlock x:Name="TxtStandardQuantityHint" Text="{x:Static l:Lang.Hint_InitialQuantity}"
+                                       Style="{StaticResource Text.Caption}" Margin="0,0,0,6" />
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="32" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Static l:Lang.Lbl_PurchasePrice}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                                <TextBox x:Name="TxtStandardPurchase" Grid.Column="1" Style="{StaticResource Grid.EditBox.Ltr}"
+                                         Text="{Binding PurchasePrice, UpdateSourceTrigger=PropertyChanged}"
+                                         GotKeyboardFocus="FormUnit_GotKeyboardFocus" />
+                                <c:Icon Grid.Column="2" Kind="check" Size="14" Foreground="{DynamicResource Success}"
+                                        ToolTip="{x:Static l:Lang.Lbl_PriceFixed}"
+                                        Visibility="{Binding IsPurchaseManual, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Grid.Column="3" Style="{StaticResource Btn.Icon}" c:Ui.Icon="refresh"
+                                        IsEnabled="{Binding IsPurchaseManual}"
+                                        ToolTip="{x:Static l:Lang.Btn_ResetPrice}" Click="ResetStandardPurchase_Click" />
+                            </Grid>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="32" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Static l:Lang.Lbl_SalePrice}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                                <TextBox x:Name="TxtStandardSale" Grid.Column="1" Style="{StaticResource Grid.EditBox.Ltr}"
+                                         Text="{Binding SalePrice, UpdateSourceTrigger=PropertyChanged}"
+                                         GotKeyboardFocus="FormUnit_GotKeyboardFocus" />
+                                <c:Icon Grid.Column="2" Kind="check" Size="14" Foreground="{DynamicResource Success}"
+                                        ToolTip="{x:Static l:Lang.Lbl_PriceFixed}"
+                                        Visibility="{Binding IsSaleManual, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Grid.Column="3" Style="{StaticResource Btn.Icon}" c:Ui.Icon="refresh"
+                                        IsEnabled="{Binding IsSaleManual}"
+                                        ToolTip="{x:Static l:Lang.Btn_ResetPrice}" Click="ResetStandardSale_Click" />
+                            </Grid>
+                            <WrapPanel x:Name="StockTotalPanel" Margin="0,4,0,0">
+                                <TextBlock Text="{x:Static l:Lang.Lbl_StockTotal}" Style="{StaticResource Text.Label}" Margin="0,0,8,0" />
+                                <TextBlock x:Name="TxtStockQuantity" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="ServiceFields" Margin="0,16,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Static l:Lang.Lbl_SalePrice}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                                <TextBox x:Name="TxtServiceSale" Grid.Column="1" Style="{StaticResource Grid.EditBox.Ltr}"
+                                         Text="{Binding SalePrice, UpdateSourceTrigger=PropertyChanged}"
+                                         GotKeyboardFocus="FormUnit_GotKeyboardFocus" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PackagedFields" Margin="0,16,0,0">
+                            <DockPanel Margin="0,0,0,4">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Border x:Name="UnitNameAddPanel" Width="32" Height="32" CornerRadius="16"
+                                            Background="{DynamicResource Success}" Margin="0,0,6,0">
+                                        <Button x:Name="BtnAddUnitName" Style="{StaticResource Btn.Icon}" c:Ui.Icon="plus"
+                                                Foreground="{DynamicResource White}" ToolTip="{x:Static l:Lang.Btn_AddUnitName}" Click="AddUnitName_Click" />
+                                    </Border>
+                                    <Button x:Name="BtnAddUnit" Style="{StaticResource Btn.Compact}" Content="{x:Static l:Lang.Btn_AddUnit}"
+                                            c:Ui.Icon="plus" Click="AddUnit_Click" />
+                                    <Button x:Name="BtnRemoveUnit" Style="{StaticResource Btn.Icon}" c:Ui.Icon="trash"
+                                            ToolTip="{x:Static l:Lang.Btn_RemoveRow}" Click="RemoveUnit_Click" Foreground="{DynamicResource Danger}" />
+                                </StackPanel>
+                                <TextBlock Text="{x:Static l:Lang.Lbl_Units}" Style="{StaticResource Text.H3}"
+                                           Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock x:Name="TxtUnitsHint" Text="{x:Static l:Lang.Hint_Units}" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+                            <StackPanel x:Name="PackagingLevelsPanel" />
+                            <Grid x:Name="PackagedUnitGrid" Margin="0,8,0,0" FlowDirection="RightToLeft" />
+                            <TextBlock x:Name="TxtInitialQuantityHint" Text="{x:Static l:Lang.Hint_InitialQuantity}"
+                                       Style="{StaticResource Text.Caption}" Margin="0,8,0,4" />
+                            <WrapPanel x:Name="PackagedStockTotalPanel" Margin="0,0,0,4">
+                                <TextBlock Text="{x:Static l:Lang.Lbl_StockTotal}" Style="{StaticResource Text.Label}" Margin="0,0,8,0" />
+                                <TextBlock x:Name="TxtPackagedStockQuantity" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                        </StackPanel>
                     </StackPanel>
-                    <TextBlock x:Name="TxtPricesTitle" Text="{x:Static l:Lang.Lbl_Prices}" Style="{StaticResource Text.H3}" Margin="0" VerticalAlignment="Center" />
-                </DockPanel>
-                <DataGrid x:Name="PricesGrid" IsReadOnly="False" Height="168" />
-            </StackPanel>
+                </TabItem>
+                <TabItem Header="{x:Static l:Lang.Tab_ProductAdditional}" c:Ui.Closable="False">
+                    <StackPanel Margin="12">
+                        <WrapPanel x:Name="FlagsPanel" Margin="0,6,0,0">
+                            <CheckBox x:Name="ChkBatches" Content="{x:Static l:Lang.Lbl_TrackBatches}" />
+                            <CheckBox x:Name="ChkCashier" Content="{x:Static l:Lang.Lbl_ShowInCashier}" />
+                            <CheckBox x:Name="ChkActive" Content="{x:Static l:Lang.Lbl_Active}" />
+                        </WrapPanel>
+                        <StackPanel x:Name="NotesPanel">
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
+                            <TextBox x:Name="TxtNotes" Style="{StaticResource Input.Multiline}" Height="56" />
+                        </StackPanel>
+                    </StackPanel>
+                </TabItem>
+                <TabItem Header="{x:Static l:Lang.Tab_ProductExpiry}" c:Ui.Closable="False" />
+                <TabItem Header="{x:Static l:Lang.Tab_ProductAlerts}" c:Ui.Closable="False" />
+                <TabItem Header="{x:Static l:Lang.Tab_ProductOther}" c:Ui.Closable="False" />
+            </TabControl>
         </c:DefinitionLayout.Form>
-        <c:DefinitionLayout.FormActions>
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="{x:Static l:Lang.Btn_Delete}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash"
-                        Margin="0" Click="Delete_Click" />
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="{x:Static l:Lang.Btn_Save}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
-                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
-                </StackPanel>
-            </DockPanel>
-        </c:DefinitionLayout.FormActions>
         <c:DefinitionLayout.Toolbar>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="170" />
-                    <ColumnDefinition Width="170" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="TxtSearch" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Hint_ProductSearch}"
                          TextChanged="Filter_Changed" />
-                <ComboBox x:Name="CmbFilterGroup" Grid.Column="1" Margin="8,0,0,0" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Filter_Changed" />
-                <ComboBox x:Name="CmbFilterCompany" Grid.Column="2" Margin="8,0,0,0" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Filter_Changed" />
-                <CheckBox x:Name="ChkShowInactive" Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center"
+                <CheckBox x:Name="ChkShowInactive" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
                           Content="{x:Static l:Lang.Lbl_ShowInactive}" Click="Filter_Changed" />
             </Grid>
         </c:DefinitionLayout.Toolbar>
         <c:DefinitionLayout.List>
-            <DataGrid x:Name="ListGrid" SelectionChanged="List_SelectionChanged">
+            <DataGrid x:Name="ListGrid" AlternationCount="2147483647" SelectionChanged="List_SelectionChanged">
                 <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_RowNumber}"
+                                        Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type DataGridRow}}, Path=(ItemsControl.AlternationIndex), Converter={StaticResource ProductRowNumber}}"
+                                        Width="42" />
                     <DataGridTextColumn Header="{x:Static l:Lang.Lbl_ProductName}" Binding="{Binding Name}" Width="2*" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_ProductKind}" Binding="{Binding Kind, Converter={StaticResource EnumText}}" Width="90" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Group}" Binding="{Binding GroupName}" Width="*" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Company}" Binding="{Binding CompanyName}" Width="*" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_BaseUnit}" Binding="{Binding BaseUnit}" Width="90" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Barcode}" Binding="{Binding Barcodes}" Width="*" ElementStyle="{StaticResource Grid.Text.Ltr}" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Active}" Binding="{Binding IsActive, Converter={StaticResource BoolText}}" Width="64" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Warehouse}" Binding="{Binding WarehouseName}" Width="*" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_ProductQuantity}" Binding="{Binding Quantity, StringFormat={}{0:0.####}}"
+                                        Width="*" ElementStyle="{StaticResource Grid.Text.Ltr}" />
                 </DataGrid.Columns>
             </DataGrid>
         </c:DefinitionLayout.List>
         <c:DefinitionLayout.Footer>
-            <TextBlock x:Name="TxtCount" Style="{StaticResource Text.Caption}" />
+            <DockPanel>
+                <TextBlock x:Name="TxtCount" DockPanel.Dock="Left" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
+                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
+                    <Button Content="{x:Static l:Lang.Btn_Save}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="save"
+                            c:Ui.Hint="Ctrl+S" Click="Save_Click" />
+                    <Button Content="{x:Static l:Lang.Btn_Delete}" Style="{StaticResource Btn.DangerSolid}" c:Ui.Icon="trash"
+                            Margin="0" Click="Delete_Click" />
+                </StackPanel>
+            </DockPanel>
         </c:DefinitionLayout.Footer>
     </c:DefinitionLayout>
 </UserControl>

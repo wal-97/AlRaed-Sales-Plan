@@ -65,6 +65,7 @@
         <Setter Property="Template" Value="{StaticResource TextInputTemplate}" />
         <Setter Property="Validation.ErrorTemplate" Value="{StaticResource NoErrorAdorner}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="MinHeight" Value="{StaticResource Height.Control}" />
         <Setter Property="FontSize" Value="{StaticResource Size.Body}" />
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Border.Strong}" />

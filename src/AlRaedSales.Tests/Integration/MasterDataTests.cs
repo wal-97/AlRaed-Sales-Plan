@@ -1,6 +1,7 @@
 using AlRaedSales.Tests.Infrastructure;
 using Domain.Models;
 using EntityDB.ServicesFolder.MasterFolder;
+using EntityDB.ServicesFolder.Posting;
 using Microsoft.EntityFrameworkCore;
 using Utility;
 
@@ -97,7 +98,8 @@ public class ProductTests : DbTest
                 .Select(u => new { u.Id, u.Name, u.Factor, u.Barcode, u.IsBase, u.IsActive }).ToListAsync();
             var prices = await db.ProductPrices.Where(x => units.Select(u => u.Id).Contains(x.ProductUnitId)).OrderBy(x => x.Id)
                 .Select(x => new { x.Id, x.ProductUnitId, x.PriceLevel, x.Currency, x.Value }).ToListAsync();
-            var p = await db.Products.Where(x => x.Id == id).Select(x => new { x.Name, x.Kind, x.CostCurrency, x.IsActive }).SingleAsync();
+            var p = await db.Products.Where(x => x.Id == id)
+                .Select(x => new { x.Name, x.Kind, x.CostCurrency, x.SaleCurrency, x.CostMethod, x.IsActive }).SingleAsync();
             return System.Text.Json.JsonSerializer.Serialize(new { p, units, prices });
         }
 
@@ -105,6 +107,169 @@ public class ProductTests : DbTest
         Assert.True((await svc.Save((await svc.Get(id))!)).IsOk);
         Assert.Equal(before, await Snapshot());
         Assert.Contains("1250.5", before); // fractional IQD stored in full, not rounded for display
+    }
+
+    [Fact]
+    public async Task Purchase_and_sale_prices_coexist_and_keep_manual_status()
+    {
+        var product = new Product
+        {
+            Name = "Oil",
+            Units =
+            [
+                new ProductUnit
+                {
+                    Name = "piece", Factor = 1, IsBase = true,
+                    Prices =
+                    [
+                        new ProductPrice
+                        {
+                            PriceKind = ProductPriceKind.Purchase, PriceLevel = PriceLevel.Retail,
+                            Currency = Currency.IQD, Value = 1250.1234m, IsManual = true,
+                        },
+                        new ProductPrice
+                        {
+                            PriceKind = ProductPriceKind.Sale, PriceLevel = PriceLevel.Retail,
+                            Currency = Currency.IQD, Value = 1500.5678m,
+                        },
+                    ],
+                },
+            ],
+        };
+        var svc = Svc<ProductDataServices>();
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+
+        var prices = (await svc.Get(saved.Value))!.Units.Single().Prices;
+        Assert.Equal(1250.1234m, prices.Single(p => p.PriceKind == ProductPriceKind.Purchase).Value);
+        Assert.True(prices.Single(p => p.PriceKind == ProductPriceKind.Purchase).IsManual);
+        Assert.Equal(1500.5678m, prices.Single(p => p.PriceKind == ProductPriceKind.Sale).Value);
+    }
+
+    [Fact]
+    public async Task Separate_currencies_and_cost_method_are_saved_on_the_product()
+    {
+        var product = Carton("Flour", "311", "312");
+        product.CostCurrency = Currency.USD;
+        product.SaleCurrency = Currency.IQD;
+        product.CostMethod = ProductCostMethod.LastPurchase;
+
+        var svc = Svc<ProductDataServices>();
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await svc.Get(saved.Value))!;
+        Assert.Equal(Currency.USD, loaded.CostCurrency);
+        Assert.Equal(Currency.IQD, loaded.SaleCurrency);
+        Assert.Equal(ProductCostMethod.LastPurchase, loaded.CostMethod);
+    }
+
+    [Fact]
+    public async Task Unit_name_suggestions_can_be_added_and_duplicates_are_rejected()
+    {
+        var svc = Svc<ProductUnitNameDataServices>();
+        var created = await svc.Save("bundle");
+        Assert.True(created.IsOk, created.ToString());
+        Assert.Contains((await svc.List()).Select(x => x.Name), x => x == "bundle");
+        Assert.Equal(ResultCode.Duplicate, (await svc.Save("bundle")).Code);
+    }
+
+    [Fact]
+    public async Task Product_stock_summary_returns_selected_warehouse_quantity_and_average_cost()
+    {
+        var product = new Product
+        {
+            Name = "Stocked item",
+            Units =
+            [
+                new ProductUnit
+                {
+                    Name = "piece", Factor = 1, IsBase = true,
+                    Prices =
+                    [
+                        new ProductPrice { PriceKind = ProductPriceKind.Purchase, PriceLevel = PriceLevel.Retail,
+                            Currency = Currency.IQD, Value = 1000 },
+                        new ProductPrice { PriceKind = ProductPriceKind.Sale, PriceLevel = PriceLevel.Retail,
+                            Currency = Currency.IQD, Value = 1500 },
+                    ],
+                },
+            ],
+        };
+        var products = Svc<ProductDataServices>();
+        var saved = await products.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await products.Get(saved.Value))!;
+        var warehouse = (await Svc<WarehouseDataServices>().List(includeInactive: false,
+            kind: WarehouseKind.Sellable)).First();
+        var opening = await Svc<DocumentService>().SaveDraft(new Document
+        {
+            Type = DocumentType.OpeningStock,
+            Date = DateOnly.FromDateTime(DateTime.Today),
+            WarehouseId = warehouse.Id,
+            Currency = Currency.IQD,
+            Lines =
+            [
+                new DocumentLine
+                {
+                    ProductId = loaded.Id, UnitId = loaded.Units.Single().Id, Quantity = 3, Price = 1000,
+                },
+            ],
+        });
+        Assert.True(opening.IsOk, opening.ToString());
+        var documents = Svc<DocumentService>();
+        Assert.True((await documents.Post(opening.Value, Guid.NewGuid().ToString("N"))).IsOk);
+
+        var supplier = await Svc<AccountDataServices>().Save(new Account
+        {
+            Name = "Cost summary supplier",
+            Kind = AccountKind.Supplier,
+        });
+        Assert.True(supplier.IsOk, supplier.ToString());
+        var purchase = await documents.SaveDraft(new Document
+        {
+            Type = DocumentType.Purchase,
+            Date = DateOnly.FromDateTime(DateTime.Today),
+            AccountId = supplier.Value,
+            WarehouseId = warehouse.Id,
+            Currency = Currency.IQD,
+            Lines =
+            [
+                new DocumentLine
+                {
+                    ProductId = loaded.Id, UnitId = loaded.Units.Single().Id, Quantity = 2, Price = 1300,
+                },
+            ],
+        });
+        Assert.True(purchase.IsOk, purchase.ToString());
+        Assert.True((await documents.Post(purchase.Value, Guid.NewGuid().ToString("N"))).IsOk);
+
+        var state = await products.GetStockState(loaded.Id, warehouse.Id);
+        Assert.True(state.HasMovements);
+        Assert.Equal(5m, state.Quantity);
+        Assert.Equal(1120m, state.AverageCost);
+        Assert.Equal(1300m, state.LastPurchaseCost);
+        var row = (await products.Search(text: loaded.Name, warehouseId: warehouse.Id)).Single();
+        Assert.Equal(warehouse.Name, row.WarehouseName);
+        Assert.Equal(5m, row.Quantity);
+    }
+
+    [Fact]
+    public async Task Packaged_product_is_limited_to_three_units()
+    {
+        var product = new Product
+        {
+            Name = "Tea",
+            Kind = ProductKind.Packaged,
+            Units =
+            [
+                new ProductUnit { Name = "bundle", Factor = 80 },
+                new ProductUnit { Name = "box", Factor = 20 },
+                new ProductUnit { Name = "small-pack", Factor = 5 },
+                new ProductUnit { Name = "piece", Factor = 1, IsBase = true },
+            ],
+        };
+
+        var result = await Svc<ProductDataServices>().Save(product);
+        Assert.Equal("Err_PackagingLevels", result.Detail);
     }
 
     [Fact]

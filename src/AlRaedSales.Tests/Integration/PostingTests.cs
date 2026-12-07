@@ -98,7 +98,7 @@ public class Page14ExampleTests : BooksTest
         // Return of one sound unit at 1,500, taken off the remaining: stock 27, customer 500, cash unchanged.
         var saleDoc = (await Docs.Get(sale))!;
         await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, SourceLineId = saleDoc.Lines[0].Id }] });
+            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, Price = 1_500, SourceLineId = saleDoc.Lines[0].Id }] });
         Assert.Equal(27m, (await Stock(item)).Qty);
         Assert.Equal(500m, await Balance(Customer));
         Assert.Equal(34_000m, await Balance(CashBox));
@@ -188,7 +188,7 @@ public class Page7ExampleTests : BooksTest
         // A return on a sale whose plan has paid dues is refused (docs/01 §3).
         var src = (await Docs.Get(sale))!;
         var ret = await Docs.SaveDraft(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, SourceLineId = src.Lines[0].Id }] });
+            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, Price = 100_000, SourceLineId = src.Lines[0].Id }] });
         Assert.Equal("Err_PlanHasPayments", (await Docs.Post(ret.Value)).Detail);
     }
 
@@ -298,19 +298,19 @@ public class ConcurrencyTests : BooksTest
     }
 
     [Fact]
-    public async Task Two_concurrent_returns_cannot_exceed_the_original_line()
+    public async Task Two_concurrent_returns_may_exceed_the_original_line()
     {
         var (item, unit, _) = await Product("Cup");
         await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(item, unit, 5, 100)] });
         var sale = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Lines = [Line(item, unit, 1, 300)] });
         var srcLine = (await Docs.Get(sale))!.Lines[0].Id;
         Document Ret() => new() { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, SourceLineId = srcLine }] };
+            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, Price = 300, SourceLineId = srcLine }] };
         var r1 = (await Docs.SaveDraft(Ret())).Value;
         var r2 = (await Docs.SaveDraft(Ret())).Value;
         var results = await Task.WhenAll(Task.Run(() => Docs.Post(r1)), Task.Run(() => Docs.Post(r2)));
-        Assert.Single(results, r => r.IsOk);
-        Assert.Equal("Err_ReturnExceeds", results.Single(r => !r.IsOk).Detail);
+        Assert.All(results, r => Assert.True(r.IsOk, r.ToString()));
+        Assert.Equal(6m, (await Stock(item)).Qty);
         await AssertBooks();
     }
 }
@@ -481,7 +481,7 @@ public class DocumentRuleTests : BooksTest
         var sl = (await Docs.Get(sale))!.Lines[0];
         Assert.Equal(950m, sl.UnitCost);
         await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 2, SourceLineId = sl.Id, ToDamaged = true }] });
+            Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 2, Price = 1_500, SourceLineId = sl.Id, ToDamaged = true }] });
         Assert.Equal(2m, (await Stock(item, DamagedWh)).Qty);
         var pl = (await Docs.Get(purchase))!.Lines[0];
         await Posted(new Document { Type = DocumentType.PurchaseReturn, AccountId = Supplier, WarehouseId = MainWh, SourceDocumentId = purchase,

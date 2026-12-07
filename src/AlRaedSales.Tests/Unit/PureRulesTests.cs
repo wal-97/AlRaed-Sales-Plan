@@ -55,6 +55,33 @@ public class AppCultureTests
     }
 }
 
+public class ProductMathTests
+{
+    [Fact]
+    public void Equivalent_quantities_are_converted_to_and_from_the_base_unit()
+    {
+        var baseQuantity = ProductMath.ToBaseQuantity(10, 20);
+        Assert.Equal(200m, baseQuantity);
+        Assert.Equal(2.5m, ProductMath.FromBaseQuantity(baseQuantity, 80));
+    }
+
+    [Fact]
+    public void Unit_prices_scale_by_factor_and_manual_margin_uses_base_cost()
+    {
+        Assert.Equal(1000m, ProductMath.ConvertUnitPrice(80000, 80, 1));
+        Assert.Equal(80000m, ProductMath.SalePriceForMargin(1000, 7900));
+        Assert.Equal(7900m, ProductMath.MarginPercent(1000, 80000));
+    }
+
+    [Fact]
+    public void Currency_conversion_requires_a_positive_rate_and_rounds_to_four_places()
+    {
+        Assert.Equal(12.3457m, ProductMath.ConvertCurrency(15000, Currency.IQD, Currency.USD, 1215));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ProductMath.ConvertCurrency(1, Currency.IQD, Currency.USD, 0));
+    }
+}
+
 /// <summary>Checks on the EF model itself; no database connection needed.</summary>
 public class ModelTests
 {

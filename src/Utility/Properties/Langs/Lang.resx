@@ -45,6 +45,21 @@
   <data name="Btn_AddUnit" xml:space="preserve">
     <value>تعبئة جديدة</value>
   </data>
+  <data name="Btn_AddUnitName" xml:space="preserve">
+    <value>إضافة اسم وحدة</value>
+  </data>
+  <data name="Btn_AddGroup" xml:space="preserve">
+    <value>إضافة مجموعة</value>
+  </data>
+  <data name="Btn_AddCompany" xml:space="preserve">
+    <value>إضافة شركة</value>
+  </data>
+  <data name="Btn_AddWarehouse" xml:space="preserve">
+    <value>إضافة مخزن</value>
+  </data>
+  <data name="Btn_ResetPrice" xml:space="preserve">
+    <value>إعادة للحساب التلقائي</value>
+  </data>
   <data name="Btn_Close" xml:space="preserve">
     <value>إغلاق</value>
   </data>
@@ -116,6 +131,21 @@
   </data>
   <data name="Err_FactorPositive" xml:space="preserve">
     <value>معامل التحويل يجب أن يكون رقماً أكبر من صفر.</value>
+  </data>
+  <data name="Err_InitialWarehouseRequired" xml:space="preserve">
+    <value>اختر المخزن للرصيد الافتتاحي.</value>
+  </data>
+  <data name="Err_PackagingLevels" xml:space="preserve">
+    <value>المادة المعبأة تقبل حتى ثلاث وحدات، ويجب أن يكون معامل كل وحدة أكبر من معامل الوحدة الأصغر.</value>
+  </data>
+  <data name="Err_RateMissing" xml:space="preserve">
+    <value>لا يمكن التحويل بين العملتين لعدم وجود سعر صرف مسجل.</value>
+  </data>
+  <data name="Err_QuantityInvalid" xml:space="preserve">
+    <value>أدخل كمية صحيحة غير سالبة لكل وحدة.</value>
+  </data>
+  <data name="Err_ServiceHasStock" xml:space="preserve">
+    <value>لا يمكن تحويل مادة لها حركات مخزنية إلى مادة خدمية.</value>
   </data>
   <data name="Err_InUse" xml:space="preserve">
     <value>لا يمكن الحذف لأن السجل مستعمل في سجلات أخرى. يمكنك تعطيله بدلاً من ذلك.</value>
@@ -192,6 +222,9 @@
   <data name="Fmt_PricesOf" xml:space="preserve">
     <value>أسعار «{0}»</value>
   </data>
+  <data name="Fmt_UnitLevel" xml:space="preserve">
+    <value>التعبئة {0}</value>
+  </data>
   <data name="Hint_PasswordKeep" xml:space="preserve">
     <value>اتركها فارغة للإبقاء على كلمة المرور الحالية.</value>
   </data>
@@ -199,7 +232,16 @@
     <value>ابحث بالاسم أو الباركود</value>
   </data>
   <data name="Hint_Units" xml:space="preserve">
-    <value>وحدة الأساس معاملها 1. التعبئة الأكبر معاملها عدد وحدات الأساس فيها (الكرتونة 12 مثلاً).</value>
+    <value>اكتب عدد كل تعبئة داخل التعبئة الأصغر منها؛ يُحسب معاملها إلى وحدة الأساس تلقائياً.</value>
+  </data>
+  <data name="Hint_InitialQuantity" xml:space="preserve">
+    <value>أدخل العدد بأي وحدة؛ تتزامن أعداد الوحدات الأخرى تلقائياً، ويُحفظ الإجمالي بوحدة الأساس.</value>
+  </data>
+  <data name="Hint_UnitNames" xml:space="preserve">
+    <value>اختر اسم الوحدة أو أضف اسماً جديداً؛ آخر وحدة هي وحدة الأساس.</value>
+  </data>
+  <data name="SuggestedUnits" xml:space="preserve">
+    <value>قطعة|كرتون|درزن|صندوق</value>
   </data>
   <data name="Home_Intro" xml:space="preserve">
     <value>اختر من القائمة الجانبية. الأقسام الظاهرة بحسب صلاحياتك.</value>
@@ -229,7 +271,19 @@
     <value>الشركة</value>
   </data>
   <data name="Lbl_CostCurrency" xml:space="preserve">
-    <value>عملة الكلفة</value>
+    <value>عملة الشراء</value>
+  </data>
+  <data name="Lbl_SaleCurrency" xml:space="preserve">
+    <value>عملة البيع</value>
+  </data>
+  <data name="Lbl_CostMethod" xml:space="preserve">
+    <value>احتساب التكلفة</value>
+  </data>
+  <data name="Lbl_ProfitMargin" xml:space="preserve">
+    <value>نسبة الربح %</value>
+  </data>
+  <data name="Lbl_ProductQuantity" xml:space="preserve">
+    <value>العدد</value>
   </data>
   <data name="Lbl_Currency" xml:space="preserve">
     <value>العملة</value>
@@ -285,11 +339,50 @@
   <data name="Lbl_PriceLevel" xml:space="preserve">
     <value>نوع السعر</value>
   </data>
+  <data name="Lbl_PriceKind" xml:space="preserve">
+    <value>شراء/بيع</value>
+  </data>
+  <data name="Lbl_PriceFixed" xml:space="preserve">
+    <value>مثبّت</value>
+  </data>
+  <data name="Lbl_PurchasePrice" xml:space="preserve">
+    <value>سعر الشراء</value>
+  </data>
+  <data name="Lbl_SalePrice" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
+  <data name="Lbl_InitialQuantity" xml:space="preserve">
+    <value>الكمية الأولية</value>
+  </data>
+  <data name="Lbl_StockTotal" xml:space="preserve">
+    <value>الإجمالي بوحدة الأساس</value>
+  </data>
+  <data name="Tab_ProductBasic" xml:space="preserve">
+    <value>المعلومات الأساسية</value>
+  </data>
+  <data name="Tab_ProductAdditional" xml:space="preserve">
+    <value>البيانات الإضافية</value>
+  </data>
+  <data name="Tab_ProductExpiry" xml:space="preserve">
+    <value>تاريخ الصلاحية</value>
+  </data>
+  <data name="Tab_ProductAlerts" xml:space="preserve">
+    <value>التنبيهات</value>
+  </data>
+  <data name="Tab_ProductOther" xml:space="preserve">
+    <value>أخرى</value>
+  </data>
+  <data name="Lbl_PackSize" xml:space="preserve">
+    <value>عددها في الوحدة الأصغر</value>
+  </data>
   <data name="Lbl_Prices" xml:space="preserve">
     <value>الأسعار</value>
   </data>
   <data name="Lbl_ProductKind" xml:space="preserve">
     <value>النوع</value>
+  </data>
+  <data name="Lbl_RowNumber" xml:space="preserve">
+    <value>ت</value>
   </data>
   <data name="Lbl_ProductName" xml:space="preserve">
     <value>اسم المادة</value>
@@ -344,6 +437,9 @@
   </data>
   <data name="Msg_Saved" xml:space="preserve">
     <value>تم الحفظ.</value>
+  </data>
+  <data name="Msg_InitialStockPending" xml:space="preserve">
+    <value>حُفظت المادة، لكن لم يُرحّل رصيدها الافتتاحي. أبقِ الكمية وأعد المحاولة بعد معالجة السبب.</value>
   </data>
   <data name="Nav_Accounts" xml:space="preserve">
     <value>الحسابات</value>
@@ -484,19 +580,46 @@
     <value>أقساط</value>
   </data>
   <data name="Enum_ProductKind_Standard" xml:space="preserve">
-    <value>اعتيادية</value>
+    <value>عادية</value>
   </data>
   <data name="Enum_ProductKind_Packaged" xml:space="preserve">
-    <value>معبأة</value>
+    <value>معبّأة</value>
   </data>
   <data name="Enum_ProductKind_Service" xml:space="preserve">
     <value>خدمية</value>
+  </data>
+  <data name="Enum_ProductPriceKind_Purchase" xml:space="preserve">
+    <value>شراء</value>
+  </data>
+  <data name="Enum_ProductPriceKind_Sale" xml:space="preserve">
+    <value>بيع</value>
+  </data>
+  <data name="Enum_ProductCostMethod_MovingAverage" xml:space="preserve">
+    <value>معدل التكلفة</value>
+  </data>
+  <data name="Enum_ProductCostMethod_LastPurchase" xml:space="preserve">
+    <value>آخر سعر شراء</value>
+  </data>
+  <data name="Warn_SaleBelowCost" xml:space="preserve">
+    <value>تنبيه: سعر البيع أقل من سعر الشراء لإحدى الوحدات.</value>
   </data>
   <data name="Enum_WarehouseKind_Sellable" xml:space="preserve">
     <value>قابل للبيع</value>
   </data>
   <data name="Enum_WarehouseKind_Damaged" xml:space="preserve">
     <value>تالف</value>
+  </data>
+  <data name="Ask_NewGroupName" xml:space="preserve">
+    <value>أدخل اسم المجموعة الجديدة.</value>
+  </data>
+  <data name="Ask_NewCompanyName" xml:space="preserve">
+    <value>أدخل اسم الشركة الجديدة.</value>
+  </data>
+  <data name="Ask_NewWarehouseName" xml:space="preserve">
+    <value>أدخل اسم المخزن الجديد.</value>
+  </data>
+  <data name="Ask_NewUnitName" xml:space="preserve">
+    <value>أدخل اسم الوحدة الجديدة.</value>
   </data>
   <data name="Enum_AccountKind_Customer" xml:space="preserve">
     <value>زبون</value>
@@ -1220,6 +1343,9 @@ F9  الدفع في القوائم</value>
   <data name="Hint_ProductPick" xml:space="preserve">
     <value>اكتب اسم المادة أو رمزها</value>
   </data>
+  <data name="Hint_AccountPick" xml:space="preserve">
+    <value>اكتب اسم الزبون أو هاتفه للبحث</value>
+  </data>
   <data name="Inst_CancelPlan" xml:space="preserve">
     <value>إلغاء الخطة</value>
   </data>
@@ -1360,6 +1486,27 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Rep_ChooseFilter" xml:space="preserve">
     <value>اختر الحساب أو المادة أولاً.</value>
+  </data>
+  <data name="Lbl_SourceOptional" xml:space="preserve">
+    <value>الفاتورة الأصلية (اختياري)</value>
+  </data>
+  <data name="Lbl_DiscountPercent" xml:space="preserve">
+    <value>خصم المادة %</value>
+  </data>
+  <data name="Lbl_ExpiryDate" xml:space="preserve">
+    <value>تاريخ الصلاحية</value>
+  </data>
+  <data name="Lbl_PreviousBalance" xml:space="preserve">
+    <value>الرصيد السابق للحساب</value>
+  </data>
+  <data name="Lbl_CurrentBalance" xml:space="preserve">
+    <value>الرصيد الحالي للحساب</value>
+  </data>
+  <data name="Warn_ReturnNeverPurchased" xml:space="preserve">
+    <value>تنبيه: المادة {0} غير مسجلة ضمن مشتريات الحساب {1}.</value>
+  </data>
+  <data name="Warn_ReturnExceedsInvoice" xml:space="preserve">
+    <value>تنبيه: كمية الإرجاع من {0} ({1}) تتجاوز الكمية المباعة في الفاتورة الأصلية ({2}).</value>
   </data>
   <data name="Rep_ClosingBalance" xml:space="preserve">
     <value>الرصيد الختامي</value>

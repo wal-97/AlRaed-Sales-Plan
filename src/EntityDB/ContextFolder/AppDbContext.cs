@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProductGroup> ProductGroups => Set<ProductGroup>();
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductUnitName> ProductUnitNames => Set<ProductUnitName>();
     public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();
     public DbSet<ProductPrice> ProductPrices => Set<ProductPrice>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
@@ -92,6 +93,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasMany(x => x.Units).WithOne(x => x.Product).HasForeignKey(x => x.ProductId);
         });
 
+        m.Entity<ProductUnitName>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(60).IsRequired();
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+
         m.Entity<ProductUnit>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(60).IsRequired();
@@ -106,7 +113,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         m.Entity<ProductPrice>(e =>
         {
-            e.HasIndex(x => new { x.ProductUnitId, x.PriceLevel, x.Currency }).IsUnique();
+            e.HasIndex(x => new { x.ProductUnitId, x.PriceKind, x.PriceLevel, x.Currency }).IsUnique();
             e.ToTable(t => t.HasCheckConstraint("CK_ProductPrices_Value", "[Value] >= 0"));
         });
 

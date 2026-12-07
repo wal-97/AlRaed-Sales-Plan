@@ -62,11 +62,19 @@ public class Product
     public int? CompanyId { get; set; }
     public Company? Company { get; set; }
     public Currency CostCurrency { get; set; } = Currency.IQD;
+    public Currency SaleCurrency { get; set; } = Currency.IQD;
+    public ProductCostMethod CostMethod { get; set; } = ProductCostMethod.MovingAverage;
     public bool TrackBatches { get; set; }
     public bool ShowInCashier { get; set; } = true;
     public bool IsActive { get; set; } = true;
     public string? Notes { get; set; }
     public List<ProductUnit> Units { get; set; } = [];
+}
+
+public class ProductUnitName
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
 }
 
 public class ProductUnit
@@ -87,9 +95,11 @@ public class ProductPrice
 {
     public int Id { get; set; }
     public int ProductUnitId { get; set; }
+    public ProductPriceKind PriceKind { get; set; } = ProductPriceKind.Sale;
     public PriceLevel PriceLevel { get; set; }
     public Currency Currency { get; set; }
     public decimal Value { get; set; }
+    public bool IsManual { get; set; }
 }
 
 public class Warehouse

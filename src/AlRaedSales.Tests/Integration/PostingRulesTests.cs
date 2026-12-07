@@ -54,6 +54,22 @@ public class BatchTests : BooksTest
     }
 
     [Fact]
+    public async Task Unlinked_batch_tracked_return_requires_a_batch_number()
+    {
+        var (p, u) = await Milk();
+        await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Lines = [Line(p, u, 1, 1_500)] });
+
+        var missingBatch = await Docs.SaveDraft(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh,
+            Lines = [Line(p, u, 1, 1_500)] });
+        Assert.True(missingBatch.IsOk, missingBatch.ToString());
+        Assert.Equal("Err_BatchRequired", (await Docs.Post(missingBatch.Value)).Detail);
+
+        await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh,
+            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = 1_500, BatchNo = "MANUAL-RETURN" }] });
+        Assert.Equal(1m, await BatchQty("MANUAL-RETURN", MainWh));
+    }
+
+    [Fact]
     public async Task Transfer_damage_and_reversal_keep_batches_with_their_product()
     {
         var (p, u) = await Milk();
@@ -74,6 +90,18 @@ public class BatchTests : BooksTest
 public class ReturnAndReportTests : BooksTest
 {
     [Fact]
+    public async Task Return_item_lookup_finds_stocked_products_without_a_customer_sale()
+    {
+        var (p, u, _) = await Product("Return lookup", retail: 1_500);
+        await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(p, u, 3, 1_000)] });
+
+        var result = Assert.Single(await Svc<ProductDataServices>().SearchSaleReturnItems("R", MainWh, Currency.IQD, PriceLevel.Retail));
+        Assert.Equal(p, result.Product.Id);
+        Assert.Equal(3m, result.Quantity);
+        Assert.Equal(1_500m, result.SalePrice);
+    }
+
+    [Fact]
     public async Task Three_partial_returns_of_a_line_leave_the_invoice_at_exactly_zero()
     {
         var (p, u, _) = await Product("Thirds");
@@ -83,9 +111,38 @@ public class ReturnAndReportTests : BooksTest
         var line = (await Docs.Get(sale))!.Lines[0].Id;
         for (var i = 0; i < 3; i++)
             await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-                Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, SourceLineId = line }] });
+                Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = i == 2 ? 3.3334m : 3.3333m, SourceLineId = line }] });
         Assert.Equal(0m, (await Docs.List(DocumentType.Sale)).Single(r => r.Id == sale).Remaining);
         Assert.Equal(0m, await Balance(Customer));
+    }
+
+    [Fact]
+    public async Task Sale_return_without_source_uses_current_average_cost_and_reduces_sales_and_customer_balance()
+    {
+        var (p, u, _) = await Product("Unlinked return");
+        await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(p, u, 5, 1_000)] });
+        await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh,
+            Lines = [Line(p, u, 2, 5_000)] });
+        await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh,
+            Lines = [Line(p, u, 3, 3_000)] });
+
+        var returnId = await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh,
+            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = 6_000, LineDiscount = 1_000 }] });
+        var saleReturn = (await Docs.Get(returnId))!;
+        Assert.Null(saleReturn.SourceDocumentId);
+        Assert.Equal(2_000m, saleReturn.Lines.Single().UnitCost);
+        Assert.Equal(5_000m, saleReturn.LinesNet);
+        Assert.Equal((7m, 14_000m), await Stock(p));
+        Assert.Equal(5_000m, await Balance(Customer));
+        Assert.Equal(-5_000m, await SysBalance(SystemAccounts.Sales));
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var profit = Assert.Single(await Svc<ReportService>().Profit(ProfitBy.Product, today, today));
+        Assert.Equal(10_000m, profit.Sales);
+        Assert.Equal(5_000m, profit.Returns);
+        Assert.Equal(5_000m, profit.NetSales);
+        Assert.Equal(0m, profit.Cost);
+        Assert.Equal(5_000m, profit.Profit);
     }
 
     [Fact]
@@ -100,7 +157,7 @@ public class ReturnAndReportTests : BooksTest
         {
             var draft = await Docs.SaveDraft(new Document { Type = DocumentType.SaleReturn, AccountId = CashCustomer, WarehouseId = MainWh,
                 SourceDocumentId = sale, CashBoxId = CashBox, Paid = refund,
-                Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, SourceLineId = line }] });
+                Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = refund, SourceLineId = line }] });
             Assert.True(draft.IsOk, draft.ToString());
             Assert.Equal(refund, (await Docs.Get(draft.Value))!.Lines[0].NetAmount); // the draft already shows the final amount
             var posted = await Docs.Post(draft.Value);
@@ -111,16 +168,18 @@ public class ReturnAndReportTests : BooksTest
     }
 
     [Fact]
-    public async Task A_return_cannot_list_the_same_original_line_twice()
+    public async Task A_return_may_exceed_the_selected_sale_quantity_without_being_blocked()
     {
         var (p, u, _) = await Product("Twice");
         await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(p, u, 10, 1)] });
         var sale = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Lines = [Line(p, u, 10, 2)] });
         var line = (await Docs.Get(sale))!.Lines[0].Id;
         var r = await Docs.SaveDraft(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 6, SourceLineId = line },
-                     new DocumentLine { ProductId = p, UnitId = u, Quantity = 6, SourceLineId = line }] });
-        Assert.Equal("Err_SourceLineRequired", r.Detail);
+            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 6, Price = 2, SourceLineId = line },
+                     new DocumentLine { ProductId = p, UnitId = u, Quantity = 6, Price = 2, SourceLineId = line }] });
+        Assert.True(r.IsOk, r.ToString());
+        Assert.True((await Docs.Post(r.Value)).IsOk);
+        Assert.Equal(12m, (await Stock(p)).Qty);
     }
 
     [Fact]
@@ -133,7 +192,7 @@ public class ReturnAndReportTests : BooksTest
         var line = (await Docs.Get(sale))!.Lines[0].Id;
         // Return #1 belongs to sale #2: keyed by its own number it would land on sale #1's row.
         await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, SourceLineId = line }] });
+            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = 300, SourceLineId = line }] });
         var today = DateOnly.FromDateTime(DateTime.Today);
         var rows = await Svc<ReportService>().Profit(ProfitBy.Invoice, today, today);
         Assert.Equal(2, rows.Count);
@@ -227,7 +286,7 @@ public class InstallmentEdgeTests : BooksTest
         Assert.True((await Svc<InstallmentService>().CreatePlan(sale, 4, DateOnly.FromDateTime(DateTime.Today).AddMonths(1), null)).IsOk);
         var line = (await Docs.Get(sale))!.Lines[0].Id;
         var ret = await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, SourceLineId = line }] });
+            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = 60_000, SourceLineId = line }] });
         Assert.Equal(60_000m, (await Svc<InstallmentService>().Dues(saleId: sale)).Sum(d => d.Remaining)); // rebuilt from the new remaining
         Assert.True((await Docs.Reverse(ret, "returned by mistake")).IsOk);
         await AssertBooks();
@@ -243,7 +302,7 @@ public class InstallmentEdgeTests : BooksTest
         Assert.True((await Svc<InstallmentService>().CreatePlan(sale, 4, DateOnly.FromDateTime(DateTime.Today).AddMonths(1), null)).IsOk);
         var line = (await Docs.Get(sale))!.Lines[0].Id;
         var ret = await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
-            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, SourceLineId = line }] });
+            Lines = [new DocumentLine { ProductId = p, UnitId = u, Quantity = 1, Price = 60_000, SourceLineId = line }] });
         await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 10_000,
             Applications = [new PaymentApplication { DocumentId = sale, Amount = 10_000 }] });
         var r = await Docs.Reverse(ret, "returned by mistake");

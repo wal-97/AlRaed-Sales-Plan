@@ -127,6 +127,27 @@ public sealed class CompanyDataServices(AppDbContextFactory factory, UserContext
     }
 }
 
+public sealed class ProductUnitNameDataServices(AppDbContextFactory factory, UserContext ctx)
+{
+    [Exempt("read-only lookup")]
+    public async Task<List<ProductUnitName>> List()
+    {
+        using var db = factory.Create();
+        return await db.ProductUnitNames.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+    }
+
+    [Requires(Permissions.ProductsManage)]
+    public async Task<Result<int>> Save(string name)
+    {
+        ctx.Require(Permissions.ProductsManage);
+        if (string.IsNullOrWhiteSpace(name)) return Result<int>.Fail(ResultCode.Invalid, "Err_NameRequired");
+        using var db = factory.Create();
+        var entity = new ProductUnitName { Name = name.Trim() };
+        db.ProductUnitNames.Add(entity);
+        return Persist.WithId(await Persist.Save(db), entity.Id);
+    }
+}
+
 public sealed class ExchangeRateDataServices(AppDbContextFactory factory, UserContext ctx)
 {
     [Exempt("read-only lookup")]

@@ -613,6 +613,9 @@ namespace EntityDB.Migrations
                     b.Property<int>("CostCurrency")
                         .HasColumnType("int");
 
+                    b.Property<int>("CostMethod")
+                        .HasColumnType("int");
+
                     b.Property<int?>("GroupId")
                         .HasColumnType("int");
 
@@ -630,6 +633,9 @@ namespace EntityDB.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("SaleCurrency")
+                        .HasColumnType("int");
 
                     b.Property<bool>("ShowInCashier")
                         .HasColumnType("bit");
@@ -691,6 +697,12 @@ namespace EntityDB.Migrations
                     b.Property<int>("Currency")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsManual")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PriceKind")
+                        .HasColumnType("int");
+
                     b.Property<int>("PriceLevel")
                         .HasColumnType("int");
 
@@ -703,7 +715,7 @@ namespace EntityDB.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductUnitId", "PriceLevel", "Currency")
+                    b.HasIndex("ProductUnitId", "PriceKind", "PriceLevel", "Currency")
                         .IsUnique();
 
                     b.ToTable("ProductPrices", t =>
@@ -759,6 +771,27 @@ namespace EntityDB.Migrations
                         {
                             t.HasCheckConstraint("CK_ProductUnits_Factor", "[Factor] > 0");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Models.ProductUnitName", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ProductUnitNames");
                 });
 
             modelBuilder.Entity("Domain.Models.QuickAccessItem", b =>
