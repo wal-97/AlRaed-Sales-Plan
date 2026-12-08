@@ -67,8 +67,8 @@ public partial class PageDocument : UserControl, IDirtyAware
     private bool _loading;
     private bool _customerDetailsDirty;
     private bool _updatingCustomerDetails;
-    private bool _restoringAccountSelection;
-    private bool _settingAccountSearch;
+    private bool _updatingAccountFromSearch;
+    private bool _hasCreatedDocument;
     private bool _documentDirty;
     private bool _ready;
     private Product? _saleEntryProduct;
@@ -92,6 +92,12 @@ public partial class PageDocument : UserControl, IDirtyAware
         _loading = true;
         _type = type;
         _cashier = cashier;
+        CmbAccount.Visibility = IsSaleSide ? Visibility.Collapsed : Visibility.Visible;
+        CustomerPicker.Visibility = IsSaleSide ? Visibility.Visible : Visibility.Collapsed;
+        CustomerPicker.SearchTextChanged += CustomerPicker_SearchTextChanged;
+        CustomerPicker.AccountChosen += CustomerPicker_AccountChosen;
+        ProductPicker.SearchTextChanged += ProductPicker_SearchTextChanged;
+        ProductPicker.ProductChosen += ProductPicker_ProductChosen;
         TxtTitle.Text = cashier ? Lang.Nav_Cashier : EnumText.For(type);
         TxtSubtitle.Text = Lang.ResourceManager.GetString("DocSub_" + type, Lang.Culture) ?? "";
         Strip.SetResourceReference(Border.BackgroundProperty, type switch
@@ -159,21 +165,33 @@ public partial class PageDocument : UserControl, IDirtyAware
         FRemaining.Visibility = FPaid.Visibility;
         LblPaid.Text = IsReturn ? Lang.Doc_Refund : Lang.Doc_Paid;
         EntryBar.Visibility = type == DocumentType.PurchaseReturn ? Visibility.Collapsed : Visibility.Visible;
+        if (type != DocumentType.Sale)
+            ArrangeHeaderFields(GenericHeaderFields, GenericHeaderFields.Children.OfType<FrameworkElement>(), CustomerDetails);
         if (type == DocumentType.SaleReturn)
         {
+            PageRoot.Margin = new Thickness(12);
+            PageHeader.Margin = new Thickness(0, 0, 0, 6);
+            EntryPanel.Padding = new Thickness(6, 2, 6, 2);
+            EntryPanel.Margin = new Thickness(0, 0, 0, 4);
+            AmountsFooterLayout.RowDefinitions.Clear();
+            AmountsFooterLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(FooterFields, 0);
+            Grid.SetColumn(FooterFields, 0);
+            Grid.SetColumnSpan(FooterFields, 1);
+            Grid.SetRow(FooterActions, 0);
+            Grid.SetColumn(FooterActions, 1);
+            Grid.SetColumnSpan(FooterActions, 1);
+            FooterActions.Margin = new Thickness(8, 0, 0, 0);
+            BtnToggleHelper.Visibility = Visibility.Visible;
+            HelperPanel.Visibility = Visibility.Collapsed;
+            HelperGap.Width = HelperColumn.Width = new GridLength(0);
             BtnPost.SetValue(Ui.IconProperty, null);
             LblSource.Text = Lang.Lbl_SourceOptional;
-            LstProducts.DisplayMemberPath = null;
-            LstProducts.ItemTemplate = (DataTemplate)FindResource("SaleReturnProductTemplate");
-            ProductPopup.Width = 900;
-            ReturnProductsHeader.Visibility = Visibility.Visible;
             FEntryQuantity.Visibility = FEntryPrice.Visibility = FEntryDiscount.Visibility = FEntryTotal.Visibility = Visibility.Visible;
             CmbEntryDiscountKind.ItemsSource = new[] { new Choice<bool>(true, Lang.Lbl_DiscountPercent) };
             CmbEntryDiscountKind.SelectedValue = true;
             CmbEntryDiscountKind.Visibility = Visibility.Collapsed;
             LblEntryDiscount.Text = Lang.Lbl_DiscountPercent;
-            CmbAccount.Visibility = Visibility.Collapsed;
-            TxtAccountSearch.Visibility = Visibility.Visible;
         }
         BtnConvert.Visibility = type == DocumentType.Quotation ? Visibility.Visible : Visibility.Collapsed;
         BtnPlan.Visibility = type == DocumentType.Sale && SD.User.Has(Permissions.InstallmentsManage) ? Visibility.Visible : Visibility.Collapsed;
@@ -183,14 +201,6 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (type == DocumentType.Sale)
         {
             PageHeader.Visibility = Visibility.Collapsed;
-            FAccount.Width = BtnAddCustomer.Visibility == Visibility.Visible ? 300 : 180;
-            CustomerDetails.Width = 440;
-            FWarehouse.Width = 130;
-            FDate.Width = 135;
-            FNumber.Width = 110;
-            FSaleBarcode.Width = 190;
-            FCurrency.Width = 120;
-            FLevel.Width = 130;
             FDiscount.Width = 230;
             LblHeaderDiscount.Text = Lang.Doc_DiscountType;
             CmbHeaderDiscountKind.ItemsSource = new[]
@@ -219,12 +229,14 @@ public partial class PageDocument : UserControl, IDirtyAware
                 GenericHeaderFields.Children.Remove(field);
                 SaleHeaderTop.Children.Add(field);
             }
+            ArrangeHeaderFields(SaleHeaderTop, topFields, CustomerDetails, singleRow: true);
             var bottomFields = new UIElement[] { FNumber, FSaleBarcode, FCurrency, FLevel };
             foreach (var field in bottomFields)
             {
                 GenericHeaderFields.Children.Remove(field);
                 SaleHeaderBottom.Children.Add(field);
             }
+            ArrangeHeaderFields(SaleHeaderBottom, bottomFields, singleRow: true);
             FTarget.Visibility = FSource.Visibility = Visibility.Collapsed;
         }
 
@@ -348,6 +360,38 @@ public partial class PageDocument : UserControl, IDirtyAware
         EditingElementStyle = (Style)FindResource("Grid.EditBox.Ltr"), ElementStyle = (Style)FindResource("Grid.Text.Ltr"),
     };
 
+    private static void ArrangeHeaderFields(
+        Grid grid,
+        IEnumerable<UIElement> fields,
+        UIElement? wideField = null,
+        bool singleRow = false)
+    {
+        var visibleFields = fields.Where(field => field.Visibility != Visibility.Collapsed).ToList();
+        var totalColumns = visibleFields.Sum(field => ReferenceEquals(field, wideField) ? 2 : 1);
+        var columnsPerRow = singleRow ? totalColumns : Math.Min(5, Math.Max(2, (totalColumns + 1) / 2));
+        grid.ColumnDefinitions.Clear();
+        for (var i = 0; i < columnsPerRow; i++)
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var column = 0;
+        var row = 0;
+        foreach (var field in visibleFields)
+        {
+            var span = ReferenceEquals(field, wideField) ? 2 : 1;
+            if (!singleRow && column + span > columnsPerRow)
+            {
+                row++;
+                column = 0;
+            }
+            while (row >= grid.RowDefinitions.Count)
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(field, row);
+            Grid.SetColumn(field, column);
+            Grid.SetColumnSpan(field, span);
+            column += span;
+        }
+    }
+
     private async Task LoadLookups()
     {
         var accounts = SD.Get<AccountDataServices>();
@@ -356,6 +400,8 @@ public partial class PageDocument : UserControl, IDirtyAware
             : [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense];
         var all = await accounts.List(includeInactive: false);
         CmbAccount.ItemsSource = all.Where(a => kinds.Contains(a.Kind)).ToList();
+        if (IsSaleSide)
+            CustomerPicker.SetAccounts(CmbAccount.ItemsSource as IEnumerable<Account> ?? []);
         CmbCashBox.ItemsSource = all.Where(a => a.Kind == AccountKind.CashBox && (SD.User.CashBoxId is null || a.Id == SD.User.CashBoxId)).ToList();
         var whs = await SD.Get<WarehouseDataServices>().List(includeInactive: false, kind: WarehouseKind.Sellable);
         CmbWarehouse.ItemsSource = whs;
@@ -377,40 +423,56 @@ public partial class PageDocument : UserControl, IDirtyAware
     private void NewDocument()
     {
         if (IsDirty && !DialogWindow.Confirm(Lang.Ask_DiscardChanges)) return;
+        var warehouseId = _hasCreatedDocument ? CmbWarehouse.SelectedValue : null;
+        var targetWarehouseId = _hasCreatedDocument ? CmbTarget.SelectedValue : null;
+        var currency = _hasCreatedDocument ? CmbCurrency.SelectedValue : null;
+        var priceLevel = _hasCreatedDocument ? CmbLevel.SelectedValue : null;
+        var cashBoxId = _hasCreatedDocument ? CmbCashBox.SelectedValue : null;
         _loading = true;
         _doc = null;
         _postKey = null;
+        _productSearchVersion++;
         _lines.Clear();
         _saleReturnSourceLines = [];
         _accountBalances = [];
         _saleEntryProduct = null;
         _saleEntryUnit = null;
-        _saleReturnSourceLines = [];
         ResetSaleEntryUnit();
+        ProductPicker.ClearSearch();
+        ProductPicker.ClosePopup();
         DpDate.SelectedDate = DateTime.Today;
         TxtNotes.Text = TxtDiscount.Text = TxtPaid.Text = "";
-        CmbCurrency.SelectedValue = Currency.IQD;
-        CmbLevel.SelectedValue = PriceLevel.Retail;
+        CmbCurrency.SelectedValue = currency ?? Currency.IQD;
+        CmbLevel.SelectedValue = priceLevel ?? PriceLevel.Retail;
         if (_type == DocumentType.Sale) CmbHeaderDiscountKind.SelectedValue = false;
-        CmbWarehouse.SelectedValue = (CmbWarehouse.ItemsSource as List<Warehouse>)?.FirstOrDefault(w => w.IsDefault)?.Id
+        CmbWarehouse.SelectedValue = warehouseId ?? (CmbWarehouse.ItemsSource as List<Warehouse>)?.FirstOrDefault(w => w.IsDefault)?.Id
                                      ?? (CmbWarehouse.ItemsSource as List<Warehouse>)?.FirstOrDefault()?.Id;
-        CmbTarget.SelectedIndex = -1;
+        CmbTarget.SelectedValue = targetWarehouseId;
         CmbSource.ItemsSource = null;
-        CmbCashBox.SelectedIndex = (CmbCashBox.ItemsSource as List<Account>)?.Count == 1 ? 0 : -1;
+        CmbCashBox.SelectedValue = cashBoxId ?? ((CmbCashBox.ItemsSource as List<Account>)?.Count == 1
+            ? (CmbCashBox.ItemsSource as List<Account>)?.FirstOrDefault()?.Id
+            : null);
         var cashCustomer = (CmbAccount.ItemsSource as List<Account>)?.FirstOrDefault(a => a.SystemCode == SystemAccounts.CashCustomer);
         if (cashCustomer is not null) CmbAccount.SelectedValue = cashCustomer.Id; else CmbAccount.SelectedIndex = -1;
-        if (_type == DocumentType.SaleReturn) SetAccountSearchText(cashCustomer?.Name ?? "");
-        if (_type == DocumentType.SaleReturn
+        if (IsSaleSide) CustomerPicker.SetSearchText(cashCustomer?.Name ?? "");
+        if (IsSaleSide
             && CmbAccount.SelectedItem is Account { DefaultPriceLevel: { } defaultLevel })
-            CmbLevel.SelectedValue = defaultLevel;
+        {
+            if (!_hasCreatedDocument) CmbLevel.SelectedValue = defaultLevel;
+        }
+        _customerDetailsDirty = false;
         UpdateCustomerDetails(reset: true);
         _loading = false;
+        _hasCreatedDocument = true;
         ApplyState();
         _documentDirty = false;
         UpdateDirtyMark();
         UpdateTitle();
         UpdateTotals();
-        (_type == DocumentType.Sale ? TxtSaleBarcode : _cashier ? TxtBarcode : (Control)CmbAccount).Focus();
+        if (_type == DocumentType.Sale) TxtSaleBarcode.Focus();
+        else if (_cashier) TxtBarcode.Focus();
+        else if (IsSaleSide) CustomerPicker.FocusInput();
+        else CmbAccount.Focus();
     }
 
     /// <summary>Opens an existing document (from the helper list or another screen).</summary>
@@ -427,8 +489,10 @@ public partial class PageDocument : UserControl, IDirtyAware
         ResetSaleEntryUnit();
         DpDate.SelectedDate = d.Date.ToDateTime(TimeOnly.MinValue);
         CmbAccount.SelectedValue = d.AccountId;
-        if (_type == DocumentType.SaleReturn) SetAccountSearchText(d.Account?.Name ?? "");
+        if (IsSaleSide) CustomerPicker.SetSearchText(d.CustomerName ?? d.Account?.Name ?? "");
         UpdateCustomerDetails(reset: true);
+        if (IsSaleSide && d.CustomerPhone is not null)
+            TxtCustomerPhone.Text = d.CustomerPhone;
         if (IsReturn) await FillSources();
         CmbSource.SelectedValue = d.SourceDocumentId;
         if (_type == DocumentType.SaleReturn && d.SourceDocumentId is int sourceId)
@@ -471,9 +535,10 @@ public partial class PageDocument : UserControl, IDirtyAware
     {
         var editable = Editable;
         foreach (var c in new Control[] { CmbAccount, CmbWarehouse, CmbTarget, CmbSource, CmbCurrency, CmbLevel,
-                     CmbHeaderDiscountKind, DpDate, TxtNotes, TxtDiscount, TxtPaid, CmbCashBox, TxtSaleBarcode, TxtAccountSearch })
+                     CmbHeaderDiscountKind, DpDate, TxtNotes, TxtDiscount, TxtPaid, CmbCashBox, TxtSaleBarcode })
             c.IsEnabled = editable;
-        TxtProduct.IsEnabled = editable;
+        CustomerPicker.IsEnabled = editable;
+        ProductPicker.IsEnabled = editable;
         BtnAddCustomer.IsEnabled = editable;
         TxtPaid.IsReadOnly = IsCashCustomer;
         UpdateCustomerDetails();
@@ -553,10 +618,10 @@ public partial class PageDocument : UserControl, IDirtyAware
         barcodeBox.Focus();
     }
 
-    private async void Product_TextChanged(object sender, TextChangedEventArgs e)
+    private async void ProductPicker_SearchTextChanged(object? sender, EventArgs e)
     {
-        if (_updatingSaleEntry) return;
-        var text = TxtProduct.Text.Trim();
+        if (_loading || _updatingSaleEntry) return;
+        var text = ProductPicker.SearchText.Trim();
         if (_type is DocumentType.Sale or DocumentType.SaleReturn
             && _saleEntryProduct is not null && text != _saleEntryProduct.Name)
         {
@@ -566,68 +631,29 @@ public partial class PageDocument : UserControl, IDirtyAware
             UpdateDirtyMark();
             UpdateSaleEntryTotal();
         }
-        if (_type == DocumentType.SaleReturn)
+        var version = ++_productSearchVersion;
+        if (text.Length == 0)
         {
-            if (text.Length == 0)
-            {
-                ProductPopup.IsOpen = false;
-                return;
-            }
-            var version = ++_productSearchVersion;
-            var returnRows = await _products.SearchSaleReturnItems(text, CmbWarehouse.SelectedValue as int?,
-                (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), (PriceLevel)(CmbLevel.SelectedValue ?? PriceLevel.Retail));
-            if (version != _productSearchVersion || text != TxtProduct.Text.Trim()) return;
-            LstProducts.ItemsSource = returnRows;
-            LstProducts.SelectedIndex = returnRows.Count > 0 ? 0 : -1;
-            ProductPopup.IsOpen = returnRows.Count > 0;
+            ProductPicker.ClosePopup();
             return;
         }
-        if (text.Length < 2) { ProductPopup.IsOpen = false; return; }
-        var productRows = await _products.Search(text, includeInactive: false, take: 30);
-        LstProducts.ItemsSource = productRows;
-        LstProducts.SelectedIndex = productRows.Count > 0 ? 0 : -1;
-        ProductPopup.IsOpen = productRows.Count > 0;
+        var rows = await _products.SearchSaleReturnItems(text, CmbWarehouse.SelectedValue as int?,
+            (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), (PriceLevel)(CmbLevel.SelectedValue ?? PriceLevel.Retail));
+        if (version != _productSearchVersion || text != ProductPicker.SearchText.Trim()) return;
+        ProductPicker.SetResults(rows);
     }
 
-    private async void Product_KeyDown(object sender, KeyEventArgs e)
+    private async void ProductPicker_ProductChosen(SaleReturnItemRow row)
     {
-        if (e.Key == Key.Down && ProductPopup.IsOpen) { LstProducts.Focus(); e.Handled = true; }
-        else if (e.Key == Key.Enter && LstProducts.SelectedItem is { } selected) { e.Handled = true; await PickProduct(selected); }
-    }
-
-    private async void Products_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && LstProducts.SelectedItem is { } selected) { e.Handled = true; await PickProduct(selected); }
-    }
-
-    private async void Products_MouseUp(object sender, MouseButtonEventArgs e)
-    {
-        if (LstProducts.SelectedItem is { } selected) await PickProduct(selected);
-    }
-
-    private async Task PickProduct(object selected)
-    {
-        ProductPopup.IsOpen = false;
-        if (_type == DocumentType.SaleReturn && selected is SaleReturnItemRow returnRow)
+        if (_type is DocumentType.Sale or DocumentType.SaleReturn)
         {
-            PrepareSaleProduct(returnRow.Product);
+            PrepareSaleProduct(row.Product);
             return;
         }
-        if (selected is not ProductRow r) return;
-        if (_type == DocumentType.Sale)
-        {
-            await PrepareSaleProduct(r);
-            return;
-        }
-        TxtProduct.Clear();
-        await AddProduct(r.Id, null);
-        TxtProduct.Focus();
-    }
-
-    private async Task PrepareSaleProduct(ProductRow row)
-    {
-        var product = await _products.Get(row.Id);
-        if (product is not null) PrepareSaleProduct(product);
+        ProductPicker.ClearSearch();
+        await AddProduct(row.Product.Id, null);
+        if (_lines.LastOrDefault(line => line.ProductId == row.Product.Id) is { } line)
+            FocusQuantity(line);
     }
 
     private void PrepareSaleProduct(Product product)
@@ -641,7 +667,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         _saleEntryProduct = product;
         _saleEntryUnit = unit;
         _updatingSaleEntry = true;
-        TxtProduct.Text = product.Name;
+        ProductPicker.SetSearchText(product.Name);
         if (product.Kind == ProductKind.Packaged)
         {
             CmbEntryUnit.ItemsSource = product.Units.Where(u => u.IsActive).ToList();
@@ -755,14 +781,14 @@ public partial class PageDocument : UserControl, IDirtyAware
         _saleEntryUnit = null;
         _updatingSaleEntry = true;
         ResetSaleEntryUnit();
-        TxtProduct.Clear();
+        ProductPicker.ClearSearch();
         TxtEntryQuantity.Text = "1";
         TxtEntryPrice.Clear();
         TxtEntryDiscount.Text = "0";
         _updatingSaleEntry = false;
         UpdateSaleEntryTotal();
         UpdateDirtyMark();
-        TxtProduct.Focus();
+        ProductPicker.FocusSearch();
     }
 
     /// <summary>Adds a product (or one more of the same packaging) with its listed price for the level and currency.</summary>
@@ -794,6 +820,21 @@ public partial class PageDocument : UserControl, IDirtyAware
             TrackBatches = p.TrackBatches, Price = AppCulture.FormatInput(listed),
         });
         LinesGrid.ScrollIntoView(_lines[^1]);
+    }
+
+    private void FocusQuantity(LineVm line)
+    {
+        var header = _type == DocumentType.StockAdjustment ? Lang.Doc_Difference : Lang.Doc_Quantity;
+        var column = LinesGrid.Columns.FirstOrDefault(c => string.Equals(c.Header?.ToString(), header, StringComparison.Ordinal));
+        if (column is null) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            LinesGrid.SelectedItem = line;
+            LinesGrid.CurrentCell = new DataGridCellInfo(line, column);
+            LinesGrid.ScrollIntoView(line, column);
+            LinesGrid.Focus();
+            LinesGrid.BeginEdit();
+        });
     }
 
     private async Task AddSaleReturnProduct(int productId, int unitId, decimal quantity)
@@ -836,7 +877,7 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private async Task WarnIfNeverPurchased(Product product)
     {
-        if (CmbAccount.SelectedItem is not Account customer || customer.Kind != AccountKind.Customer
+        if (IsCashCustomer || CmbAccount.SelectedItem is not Account customer || customer.Kind != AccountKind.Customer
             || await _docs.CustomerBoughtProduct(customer.Id, product.Id))
             return;
         SD.Notify(string.Format(Lang.Warn_ReturnNeverPurchased, product.Name, customer.Name), NotifyKind.Info);
@@ -856,87 +897,33 @@ public partial class PageDocument : UserControl, IDirtyAware
                 AppCulture.FormatInput(returnedQuantity), AppCulture.FormatInput(sourceQuantity)), NotifyKind.Info);
     }
 
-    private void SetAccountSearchText(string text)
+    private void CustomerPicker_SearchTextChanged(object? sender, EventArgs e)
     {
-        _settingAccountSearch = true;
-        TxtAccountSearch.Text = text;
-        _settingAccountSearch = false;
+        if (_loading) return;
+        Touch();
+        if (CmbAccount.SelectedItem is not Account selected
+            || string.Equals(CustomerPicker.SearchText.Trim(), selected.Name, StringComparison.Ordinal)
+            || IsCashCustomer)
+            return;
+
+        var cashCustomer = (CmbAccount.ItemsSource as IEnumerable<Account>)?
+            .FirstOrDefault(account => account.SystemCode == SystemAccounts.CashCustomer);
+        if (cashCustomer is null) return;
+        _updatingAccountFromSearch = true;
+        CmbAccount.SelectedValue = cashCustomer.Id;
+        _updatingAccountFromSearch = false;
     }
 
-    private void AccountSearch_TextChanged(object sender, TextChangedEventArgs e)
+    private void CustomerPicker_AccountChosen(Account account)
     {
-        if (_settingAccountSearch || _loading) return;
-        var term = TxtAccountSearch.Text.Trim();
-        var accounts = CmbAccount.ItemsSource as IEnumerable<Account> ?? [];
-        var matches = accounts.Where(a => term.Length == 0
-                || a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                || (a.Phone?.Contains(term, StringComparison.CurrentCultureIgnoreCase) ?? false))
-            .Take(30).ToList();
-        LstAccounts.ItemsSource = matches;
-        LstAccounts.SelectedIndex = matches.Count > 0 ? 0 : -1;
-        AccountPopup.IsOpen = TxtAccountSearch.IsKeyboardFocusWithin && matches.Count > 0;
-    }
-
-    private void AccountSearch_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Down && AccountPopup.IsOpen)
-        {
-            LstAccounts.Focus();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && LstAccounts.SelectedItem is Account account)
-        {
-            SelectAccount(account);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            AccountPopup.IsOpen = false;
-            if (CmbAccount.SelectedItem is Account selected) SetAccountSearchText(selected.Name);
-            e.Handled = true;
-        }
-    }
-
-    private void Accounts_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && LstAccounts.SelectedItem is Account account)
-        {
-            SelectAccount(account);
-            e.Handled = true;
-        }
-    }
-
-    private void Accounts_MouseUp(object sender, MouseButtonEventArgs e)
-    {
-        if (LstAccounts.SelectedItem is Account account) SelectAccount(account);
-    }
-
-    private void SelectAccount(Account account)
-    {
-        AccountPopup.IsOpen = false;
-        CmbAccount.SelectedValue = account.Id;
-        SetAccountSearchText(CmbAccount.SelectedItem is Account selected && selected.Id == account.Id
-            ? account.Name
-            : (CmbAccount.SelectedItem as Account)?.Name ?? "");
+        if (account.Kind == AccountKind.Customer && account.IsActive)
+            CmbAccount.SelectedValue = account.Id;
     }
 
     private async void Account_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (_restoringAccountSelection)
-        {
-            _restoringAccountSelection = false;
-            return;
-        }
-        var previous = e.RemovedItems.OfType<Account>().FirstOrDefault();
-        if (!_loading && _customerDetailsDirty && previous is not null && !DialogWindow.Confirm(Lang.Ask_DiscardCustomerDetails))
-        {
-            _restoringAccountSelection = true;
-            CmbAccount.SelectedItem = previous;
-            return;
-        }
-
-        if (_type == DocumentType.SaleReturn && CmbAccount.SelectedItem is Account selected)
-            SetAccountSearchText(selected.Name);
+        if (IsSaleSide && !_updatingAccountFromSearch && CmbAccount.SelectedItem is Account selected)
+            CustomerPicker.SetSearchText(selected.Name);
         Touch();
         UpdateTitle();
         UpdateCustomerDetails(reset: true);
@@ -970,7 +957,9 @@ public partial class PageDocument : UserControl, IDirtyAware
     private void UpdateCustomerDetails(bool reset = false)
     {
         var customer = CmbAccount.SelectedItem as Account;
-        if (!IsSaleSide || customer is null || customer.Kind != AccountKind.Customer || customer.IsSystem)
+        var isCashCustomer = customer?.SystemCode == SystemAccounts.CashCustomer;
+        if (!IsSaleSide || customer is null || customer.Kind != AccountKind.Customer
+            || customer.IsSystem && !isCashCustomer)
         {
             CustomerDetails.Visibility = Visibility.Collapsed;
             if (reset)
@@ -983,30 +972,45 @@ public partial class PageDocument : UserControl, IDirtyAware
                 UpdateDirtyMark();
             }
             BtnSaveCustomerDetails.Visibility = Visibility.Collapsed;
+            ArrangeCurrentHeader();
             return;
         }
 
+        FAddress.Visibility = isCashCustomer ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumn(FPhone, isCashCustomer ? 0 : 1);
+        Grid.SetColumnSpan(FPhone, isCashCustomer ? 2 : 1);
         if (reset || !_customerDetailsDirty)
         {
             _customerDetailsDirty = false;
             _updatingCustomerDetails = true;
-            TxtCustomerPhone.Text = customer.Phone ?? "";
-            TxtCustomerAddress.Text = customer.Address ?? "";
+            TxtCustomerPhone.Text = _doc?.AccountId == customer.Id
+                ? _doc.CustomerPhone ?? (isCashCustomer ? "" : customer.Phone ?? "")
+                : isCashCustomer ? "" : customer.Phone ?? "";
+            TxtCustomerAddress.Text = isCashCustomer ? "" : customer.Address ?? "";
             _updatingCustomerDetails = false;
             UpdateDirtyMark();
         }
 
         var canManage = SD.User.Has(Permissions.AccountsManage);
-        TxtCustomerPhone.IsReadOnly = !canManage || !Editable;
-        TxtCustomerAddress.IsReadOnly = !canManage || !Editable;
-        BtnSaveCustomerDetails.Visibility = canManage ? Visibility.Visible : Visibility.Collapsed;
-        BtnSaveCustomerDetails.IsEnabled = canManage && Editable && _customerDetailsDirty;
+        TxtCustomerPhone.IsReadOnly = !Editable || !isCashCustomer && !canManage;
+        TxtCustomerAddress.IsReadOnly = !Editable || !canManage;
+        BtnSaveCustomerDetails.Visibility = canManage && !isCashCustomer ? Visibility.Visible : Visibility.Collapsed;
+        BtnSaveCustomerDetails.IsEnabled = canManage && !isCashCustomer && Editable && _customerDetailsDirty;
         CustomerDetails.Visibility = Visibility.Visible;
+        ArrangeCurrentHeader();
+    }
+
+    private void ArrangeCurrentHeader()
+    {
+        if (_type == DocumentType.Sale)
+            ArrangeHeaderFields(SaleHeaderTop, [FAccount, CustomerDetails, FWarehouse, FDate], CustomerDetails, singleRow: true);
+        else
+            ArrangeHeaderFields(GenericHeaderFields, GenericHeaderFields.Children.OfType<UIElement>(), CustomerDetails);
     }
 
     private void CustomerDetails_Changed(object sender, TextChangedEventArgs e)
     {
-        if (_updatingCustomerDetails) return;
+        if (_updatingCustomerDetails || _loading) return;
         _customerDetailsDirty = true;
         UpdateDirtyMark();
         BtnSaveCustomerDetails.IsEnabled = SD.User.Has(Permissions.AccountsManage) && Editable;
@@ -1034,6 +1038,7 @@ public partial class PageDocument : UserControl, IDirtyAware
 
         customer.Phone = string.IsNullOrWhiteSpace(TxtCustomerPhone.Text) ? null : TxtCustomerPhone.Text.Trim();
         customer.Address = string.IsNullOrWhiteSpace(TxtCustomerAddress.Text) ? null : TxtCustomerAddress.Text.Trim();
+        CustomerPicker.SetAccounts(CmbAccount.ItemsSource as IEnumerable<Account> ?? []);
         UpdateCustomerDetails(reset: true);
         UpdateDirtyMark();
     }
@@ -1060,7 +1065,9 @@ public partial class PageDocument : UserControl, IDirtyAware
         });
         if (!SD.Report(result)) return;
 
-        CmbAccount.ItemsSource = await accounts.List(AccountKind.Customer, includeInactive: false);
+        var customers = await accounts.List(AccountKind.Customer, includeInactive: false);
+        CmbAccount.ItemsSource = customers;
+        CustomerPicker.SetAccounts(customers);
         CmbAccount.SelectedValue = result.Value;
     }
 
@@ -1080,15 +1087,15 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (_loading) return;
         _lines.Clear();
         _saleReturnSourceLines = [];
-        TxtProduct.Clear();
-        TxtProduct.IsEnabled = Editable;
+        ProductPicker.ClearSearch();
+        ProductPicker.IsEnabled = Editable;
         if (CmbSource.SelectedValue is not int id) return;
         if (_type == DocumentType.SaleReturn)
         {
-            TxtProduct.IsEnabled = false;
+            ProductPicker.IsEnabled = false;
             await LoadSaleReturnSource(id);
             if (CmbSource.SelectedValue is int currentId && currentId == id)
-                TxtProduct.IsEnabled = Editable;
+                ProductPicker.IsEnabled = Editable;
             return;
         }
         var src = await _docs.Get(id);
@@ -1241,13 +1248,6 @@ public partial class PageDocument : UserControl, IDirtyAware
     private Document? ReadForm()
     {
         LinesGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        if (_type == DocumentType.SaleReturn
-            && (CmbAccount.SelectedItem is not Account selectedAccount
-                || !string.Equals(TxtAccountSearch.Text.Trim(), selectedAccount.Name, StringComparison.Ordinal)))
-        {
-            SD.Notify(Lang.Err_AccountRequired, NotifyKind.Error);
-            return null;
-        }
         decimal discount = 0, paid = 0;
         if ((TxtDiscount.Text.Length > 0 && !AppCulture.TryParseInput(TxtDiscount.Text, out discount))
             || (TxtPaid.Text.Length > 0 && !AppCulture.TryParseInput(TxtPaid.Text, out paid)))
@@ -1266,6 +1266,8 @@ public partial class PageDocument : UserControl, IDirtyAware
         {
             Id = _doc?.Id ?? 0, Type = _type, Date = DateOnly.FromDateTime(DpDate.SelectedDate ?? DateTime.Today),
             AccountId = CmbAccount.SelectedValue as int?, WarehouseId = CmbWarehouse.SelectedValue as int?,
+            CustomerName = IsSaleSide ? CleanCustomerText(CustomerPicker.SearchText) : null,
+            CustomerPhone = IsSaleSide ? CleanCustomerText(TxtCustomerPhone.Text) : null,
             TargetWarehouseId = CmbTarget.SelectedValue as int?, SourceDocumentId = CmbSource.SelectedValue as int?,
             Currency = (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), PriceLevel = CmbLevel.SelectedValue as PriceLevel?,
             HeaderDiscount = discount, Paid = paid, CashBoxId = paid > 0 ? CmbCashBox.SelectedValue as int? : null, Notes = TxtNotes.Text,
@@ -1299,6 +1301,9 @@ public partial class PageDocument : UserControl, IDirtyAware
         return d;
     }
 
+    private static string? CleanCustomerText(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private async Task<int?> SaveDraft(bool notify)
     {
         var d = ReadForm();
@@ -1307,6 +1312,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (!SD.Report(r, notify ? Lang.Doc_DraftSaved : null)) return null;
         _doc = await _docs.Get(r.Value);
         _documentDirty = false;
+        _customerDetailsDirty = false;
         UpdateDirtyMark();
         ApplyState();
         await LoadHelper();
@@ -1315,18 +1321,14 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private async Task Save()
     {
-        if (Editable) await SaveDraft(notify: true);
+        if (!Editable) return;
+        if (await SaveDraft(notify: true) is not null) NewDocument();
     }
 
     /// <summary>Saves, then posts with one key per attempt so a resend never posts twice.</summary>
     private async Task Post(bool openPlan = false)
     {
         if (!Editable) return;
-        if (_customerDetailsDirty)
-        {
-            SD.Notify(Lang.Err_CustomerDetailsUnsaved, NotifyKind.Info);
-            return;
-        }
         var id = await SaveDraft(notify: false);
         if (id is null) return;
         _postKey ??= Guid.NewGuid().ToString("N");
@@ -1337,10 +1339,9 @@ public partial class PageDocument : UserControl, IDirtyAware
             var r = await _docs.Post(id.Value, _postKey);
             if (!SD.Report(r)) return;
             SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number), NotifyKind.Success);
-            await Load(id.Value);
             await LoadHelper();
             if (openPlan) await OpenInstallmentPlan(id.Value);
-            else if (_type == DocumentType.Sale) NewDocument();
+            NewDocument();
         }
         finally
         {

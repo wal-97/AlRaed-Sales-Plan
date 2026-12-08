@@ -318,6 +318,40 @@ public class ConcurrencyTests : BooksTest
 public class DocumentRuleTests : BooksTest
 {
     [Fact]
+    public async Task Guest_customer_details_are_saved_without_changing_the_accounting_posting()
+    {
+        var (item, unit, _) = await Product("Guest item", retail: 1_000);
+        await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(item, unit, 2, 500)] });
+
+        var draft = await Docs.SaveDraft(new Document
+        {
+            Type = DocumentType.Sale, AccountId = CashCustomer, WarehouseId = MainWh, CashBoxId = CashBox, Paid = 1_000,
+            CustomerName = "Guest customer", CustomerPhone = "07123456789",
+            Lines = [Line(item, unit, 1, 1_000)],
+        });
+        Assert.True(draft.IsOk, draft.ToString());
+        Assert.Equal(0m, await Balance(CashCustomer));
+        Assert.Equal(0m, await Balance(CashBox));
+        Assert.Equal((2m, 1_000m), await Stock(item));
+
+        var posted = await Docs.Post(draft.Value);
+        Assert.True(posted.IsOk, posted.ToString());
+        var saved = (await Docs.Get(draft.Value))!;
+        Assert.Equal(CashCustomer, saved.AccountId);
+        Assert.Equal("Guest customer", saved.CustomerName);
+        Assert.Equal("07123456789", saved.CustomerPhone);
+        Assert.Equal("Guest customer", (await Docs.List(DocumentType.Sale)).Single().AccountName);
+        Assert.Equal(0m, await Balance(CashCustomer));
+        Assert.Equal(1_000m, await Balance(CashBox));
+        Assert.Equal((1m, 500m), await Stock(item));
+
+        var profit = await Svc<ReportService>().Profit(ProfitBy.Product, DateOnly.FromDateTime(DateTime.Today),
+            DateOnly.FromDateTime(DateTime.Today));
+        Assert.Equal((1_000m, 500m, 500m), (profit.Single().NetSales, profit.Single().Cost, profit.Single().Profit));
+        await AssertBooks();
+    }
+
+    [Fact]
     public async Task Quotation_does_not_move_stock_and_converts_once_and_a_resent_key_posts_once()
     {
         var (item, unit, _) = await Product("Chair", retail: 5_000);

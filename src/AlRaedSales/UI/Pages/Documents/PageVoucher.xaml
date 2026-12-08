@@ -5,7 +5,7 @@
              xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
     <!-- Vouchers (analysis p.8): receipt, payment, expense, account opening; one voucher can settle several invoices
          of the same account and currency (allocation never above an invoice's remaining). -->
-    <Grid Margin="{StaticResource Pad.Workspace}">
+    <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -13,7 +13,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <DockPanel Margin="0,0,0,14">
+        <DockPanel Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Border x:Name="StatusPill" Style="{StaticResource Pill}" Background="{DynamicResource Surface.Hover}" Margin="0,0,8,0">
                     <TextBlock x:Name="TxtStatus" FontSize="{StaticResource Size.Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -26,39 +26,69 @@
             </StackPanel>
         </DockPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Padding="0" Margin="0,0,0,12">
+        <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Padding="0" Margin="0,0,0,8">
             <StackPanel>
                 <Border Height="4" CornerRadius="10,10,0,0" Background="{DynamicResource Section.Accounts}" />
-                <WrapPanel Margin="16,2,16,14">
-                    <StackPanel Width="240" Margin="0,0,12,0">
-                        <TextBlock x:Name="LblAccount" Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
+                <Grid x:Name="VoucherHeaderFields" Margin="8,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="user" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock x:Name="LblAccount" Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <ComboBox x:Name="CmbAccount" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
                     </StackPanel>
-                    <StackPanel x:Name="FCashBox" Width="180" Margin="0,0,12,0">
-                        <TextBlock Text="{x:Static l:Lang.Lbl_CashBox}" Style="{StaticResource Text.Label}" />
+                    <StackPanel x:Name="FCashBox" Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="wallet" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_CashBox}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <ComboBox x:Name="CmbCashBox" DisplayMemberPath="Name" SelectedValuePath="Id" />
                     </StackPanel>
-                    <StackPanel x:Name="FSource" Width="220" Margin="0,0,12,0">
-                        <TextBlock Text="{x:Static l:Lang.Lbl_SourceDocument}" Style="{StaticResource Text.Label}" />
+                    <StackPanel x:Name="FSource" Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="layers" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_SourceDocument}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <ComboBox x:Name="CmbSource" DisplayMemberPath="Text" SelectedValuePath="Value" />
                     </StackPanel>
-                    <StackPanel Width="120" Margin="0,0,12,0">
-                        <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
+                    <StackPanel Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <ComboBox x:Name="CmbCurrency" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Account_Changed" />
                     </StackPanel>
-                    <StackPanel Width="150" Margin="0,0,12,0">
-                        <TextBlock Text="{x:Static l:Lang.Lbl_Date}" Style="{StaticResource Text.Label}" />
+                    <StackPanel Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="calendar" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Date}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <DatePicker x:Name="DpDate" />
                     </StackPanel>
-                    <StackPanel Width="150" Margin="0,0,12,0">
-                        <TextBlock x:Name="LblAmount" Text="{x:Static l:Lang.Lbl_Amount}" Style="{StaticResource Text.Label}" />
+                    <StackPanel Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock x:Name="LblAmount" Text="{x:Static l:Lang.Lbl_Amount}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <TextBox x:Name="TxtAmount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amount_Changed" />
                     </StackPanel>
-                    <StackPanel Width="260">
-                        <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
+                    <StackPanel Margin="4">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="edit" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
                         <TextBox x:Name="TxtNotes" MaxLength="1000" />
                     </StackPanel>
-                </WrapPanel>
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -75,29 +105,65 @@
                     <TextBlock Text="{x:Static l:Lang.Vch_Allocation}" Style="{StaticResource Text.H3}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>
                 <TextBlock x:Name="TxtAllocated" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Margin="0,8,0,0" />
-                <DataGrid x:Name="AllocGrid" IsReadOnly="False" CanUserSortColumns="False" />
+                <Grid>
+                    <DataGrid x:Name="AllocGrid" IsReadOnly="False" CanUserSortColumns="False" />
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasItems, ElementName=AllocGrid}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <c:Icon Kind="inbox" Size="40" Foreground="{DynamicResource Text.Muted}"
+                                HorizontalAlignment="Center" Margin="0,0,0,8" />
+                        <TextBlock Text="{x:Static l:Lang.Vch_EmptyAllocations}" Style="{StaticResource Text.Body}"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
             </DockPanel>
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+            <Border x:Name="PreviousDocumentsPanel" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{x:Static l:Lang.Doc_Previous}" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
-                    <ListBox x:Name="LstDocs" MouseDoubleClick="Docs_DoubleClick">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="0,4">
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Total, StringFormat=#\,0.##}" FontWeight="SemiBold" FlowDirection="LeftToRight" />
-                                        <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding Sub}" Style="{StaticResource Text.Caption}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Grid>
+                        <ListBox x:Name="LstDocs" MouseDoubleClick="Docs_DoubleClick">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Total, StringFormat=#\,0.##}" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                                            <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Sub}" Style="{StaticResource Text.Caption}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasItems, ElementName=LstDocs}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <c:Icon Kind="inbox" Size="40" Foreground="{DynamicResource Text.Muted}"
+                                    HorizontalAlignment="Center" Margin="0,0,0,8" />
+                            <TextBlock Text="{x:Static l:Lang.Vch_EmptyDocuments}" Style="{StaticResource Text.Body}"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
                 </DockPanel>
             </Border>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="12,8">
             <DockPanel>
                 <Button x:Name="BtnPost" DockPanel.Dock="Left" Style="{StaticResource Btn.Large}" Content="{x:Static l:Lang.Doc_Post}" c:Ui.Icon="check"
                         c:Ui.Hint="F9" Click="Post_Click" Margin="0,0,20,0" />
@@ -110,7 +176,8 @@
                 </WrapPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{x:Static l:Lang.Vch_AccountBalance}" Style="{StaticResource Text.Caption}" />
-                    <TextBlock x:Name="TxtBalance" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    <TextBlock x:Name="TxtBalance" Style="{StaticResource Text.Display}" FlowDirection="LeftToRight"
+                               HorizontalAlignment="Stretch" TextAlignment="Right" />
                 </StackPanel>
             </DockPanel>
         </Border>

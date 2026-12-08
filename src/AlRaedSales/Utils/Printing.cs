@@ -33,7 +33,10 @@ public static class Printing
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(EnumText.For(d.Type))} {d.Number}</title><style>{Css}</style></head>");
         sb.Append("<body onload=\"window.print()\">");
         sb.Append($"<h1>{E(Lang.AppTitle)}</h1><div class=\"muted\">{E(EnumText.For(d.Type))} &nbsp; <b class=\"num\">#{d.Number}</b> &nbsp; {d.Date:yyyy/MM/dd}</div>");
-        if (d.Account is not null) sb.Append($"<div>{E(Lang.Lbl_Account)}: <b>{E(d.Account.Name)}</b></div>");
+        var accountName = d.CustomerName ?? d.Account?.Name;
+        if (accountName is not null) sb.Append($"<div>{E(Lang.Lbl_Account)}: <b>{E(accountName)}</b></div>");
+        if (!string.IsNullOrWhiteSpace(d.CustomerPhone))
+            sb.Append($"<div>{E(Lang.Lbl_Phone)}: <b>{E(d.CustomerPhone)}</b></div>");
         if (d.ReversalOfId is not null) sb.Append($"<div><b>{E(Lang.Doc_StatusReversed)}</b></div>");
 
         if (d.Lines.Count > 0)

@@ -29,6 +29,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     public static bool IsVoucher(DocumentType t) => t is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense
         or DocumentType.AccountOpening or DocumentType.InstallmentDiscount;
 
+    private static string? CleanCustomerText(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     // ── reading ──────────────────────────────────────────────────
 
     /// <summary>A document with its lines; cost fields are hidden from users without CostProfit.View.</summary>
@@ -77,7 +80,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         if (accountId is not null) q = q.Where(d => d.AccountId == accountId);
         if (!string.IsNullOrWhiteSpace(search) && long.TryParse(search.Trim(), out var n)) q = q.Where(d => d.Number == n);
         var docs = await q.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id).Take(take)
-            .Select(d => new { d.Id, d.Type, d.Status, d.Number, d.Date, Name = d.Account!.Name, d.Currency,
+            .Select(d => new { d.Id, d.Type, d.Status, d.Number, d.Date, Name = d.CustomerName ?? d.Account!.Name, d.Currency,
                 Total = d.Lines.Sum(l => (decimal?)l.NetAmount) ?? 0, d.Paid, d.Amount, d.ReversalOfId, d.SourceDocumentId })
             .ToListAsync();
         var remaining = await RemainingMap(db, docs.Where(d => d.Status == DocumentStatus.Posted && d.Type is DocumentType.Sale or DocumentType.Purchase)
@@ -180,6 +183,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         d.Date = i.Date == default ? DateOnly.FromDateTime(DateTime.Today) : i.Date;
         if (d.Date > DateOnly.FromDateTime(DateTime.Today)) return Result.Fail(ResultCode.Invalid, "Err_FutureDate");
         d.AccountId = i.AccountId;
+        var storesCustomerContact = d.Type is DocumentType.Sale or DocumentType.SaleReturn or DocumentType.Quotation;
+        d.CustomerName = storesCustomerContact ? CleanCustomerText(i.CustomerName) : null;
+        d.CustomerPhone = storesCustomerContact ? CleanCustomerText(i.CustomerPhone) : null;
         d.WarehouseId = i.WarehouseId;
         d.TargetWarehouseId = i.TargetWarehouseId;
         d.CashBoxId = i.CashBoxId;
@@ -193,6 +199,8 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         d.Reason = string.IsNullOrWhiteSpace(i.Reason) ? null : i.Reason.Trim();
         d.SourceDocumentId = i.SourceDocumentId;
 
+        if (d.CustomerName?.Length > 200 || d.CustomerPhone?.Length > 40)
+            return Result.Fail(ResultCode.Invalid);
         if (d.HeaderDiscount < 0 || d.Paid < 0) return Result.Fail(ResultCode.Invalid, "Err_NegativeAmount");
         if (d.Paid > 0 && d.CashBoxId is null) return Result.Fail(ResultCode.Invalid, "Err_CashBoxRequired");
         if (d.CashBoxId is not null && !await db.Accounts.AnyAsync(a => a.Id == d.CashBoxId && a.Kind == AccountKind.CashBox && a.IsActive))
@@ -943,6 +951,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var rev = new Document
         {
             Type = d.Type, Status = DocumentStatus.Posted, Date = DateOnly.FromDateTime(DateTime.Today), AccountId = d.AccountId,
+            CustomerName = d.CustomerName, CustomerPhone = d.CustomerPhone,
             WarehouseId = d.WarehouseId, TargetWarehouseId = d.TargetWarehouseId, CashBoxId = d.CashBoxId, Currency = d.Currency,
             ExchangeRate = d.ExchangeRate, Amount = d.Amount, ReversalOfId = d.Id, Reason = reason, IdempotencyKey = key,
             CreatedBy = ctx.UserId, PostedBy = ctx.UserId, PostedAt = DateTime.Now,
@@ -1030,6 +1039,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var sale = new Document
         {
             Type = DocumentType.Sale, Date = DateOnly.FromDateTime(DateTime.Today), AccountId = q.AccountId, WarehouseId = q.WarehouseId,
+            CustomerName = q.CustomerName, CustomerPhone = q.CustomerPhone,
             Currency = q.Currency, PriceLevel = q.PriceLevel, HeaderDiscount = q.HeaderDiscount, SourceDocumentId = q.Id, CreatedBy = ctx.UserId,
             Lines = q.Lines.Select(l => new DocumentLine
             {

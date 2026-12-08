@@ -157,6 +157,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.Type, x.Number }).IsUnique().HasFilter("[Number] IS NOT NULL");
             e.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
             e.Property(x => x.IdempotencyKey).HasMaxLength(64);
+            e.Property(x => x.CustomerName).HasMaxLength(200);
+            e.Property(x => x.CustomerPhone).HasMaxLength(40);
             e.Property(x => x.Notes).HasMaxLength(1000);
             e.Property(x => x.Reason).HasMaxLength(500);
             e.Property(x => x.RowVersion).IsRowVersion();

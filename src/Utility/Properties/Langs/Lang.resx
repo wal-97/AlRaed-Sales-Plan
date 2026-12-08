@@ -1238,6 +1238,9 @@ F9  الدفع في القوائم</value>
   <data name="Doc_Drafts" xml:space="preserve">
     <value>المسودات</value>
   </data>
+  <data name="Doc_EmptyLines" xml:space="preserve">
+    <value>لم تُضف أي مادة إلى المستند بعد.</value>
+  </data>
   <data name="Doc_DiscountAmount" xml:space="preserve">
     <value>مقطوعة</value>
   </data>
@@ -1585,6 +1588,12 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Vch_Allocation" xml:space="preserve">
     <value>تخصيص على الفواتير</value>
+  </data>
+  <data name="Vch_EmptyAllocations" xml:space="preserve">
+    <value>لا توجد فواتير مفتوحة للتخصيص.</value>
+  </data>
+  <data name="Vch_EmptyDocuments" xml:space="preserve">
+    <value>لا توجد مستندات سابقة.</value>
   </data>
   <data name="Vch_AutoAllocate" xml:space="preserve">
     <value>تخصيص تلقائي (الأقدم أولاً)</value>

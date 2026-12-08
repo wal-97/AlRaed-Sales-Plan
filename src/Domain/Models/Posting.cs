@@ -18,6 +18,8 @@ public class Document
     public DateOnly Date { get; set; }
     public int? AccountId { get; set; }
     public Account? Account { get; set; }
+    public string? CustomerName { get; set; }
+    public string? CustomerPhone { get; set; }
     public int? WarehouseId { get; set; }
     public Warehouse? Warehouse { get; set; }
     public int? TargetWarehouseId { get; set; }

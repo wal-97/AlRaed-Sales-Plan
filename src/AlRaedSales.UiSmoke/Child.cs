@@ -2,19 +2,24 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
+using AlRaedSales.Controls;
 using AlRaedSales.Themes;
 using AlRaedSales.UI.Pages.Documents;
 using AlRaedSales.UI.Pages.General;
 using AlRaedSales.Utils;
 using EntityDB.ContextFolder;
 using EntityDB.HostBuilders;
+using EntityDB.ServicesFolder.MasterFolder;
+using EntityDB.ServicesFolder.Posting;
 using EntityDB.ServicesFolder.UserFolder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
+using Domain.Models;
 using Utility;
 using Utility.Properties.Langs;
 
@@ -106,11 +111,93 @@ internal sealed class Child(string desktop, string connection, string outDir, in
             await Screen($"{theme}/admin-doc-receipt", () => SD.Main!.OpenDocument(DocumentType.Receipt, data.PostedReceipt));
         }
 
+        await Screen("light/admin-product-search", async () =>
+        {
+            SD.Main!.OpenPage(SM.Find("sale")!);
+            var page = SD.Main.CurrentPage as PageDocument ?? throw new InvalidOperationException("sale page did not open");
+            if (!await Until(() => page.IsReady, 15_000)) throw new InvalidOperationException("sale page did not finish loading");
+            var picker = page.FindName("ProductPicker") as ProductSearchPicker
+                ?? throw new InvalidOperationException("product picker was not found");
+            picker.FocusSearch();
+            var searchBox = picker.FindName("SearchBox") as TextBox
+                ?? throw new InvalidOperationException("product search field was not found");
+            searchBox.Text = "شاي";
+            if (!await Until(() => picker.IsPopupOpen, 10_000)) throw new InvalidOperationException("product search results did not open");
+            await Settle(400);
+            var results = picker.FindName("PopupBorder") as FrameworkElement
+                ?? throw new InvalidOperationException("product search results panel was not found");
+            Shot(results, "light/admin-product-search-results");
+        });
+        await Screen("light/admin-customer-input", () => ExerciseCustomerInput(data));
+
         ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);
         At("sign-out");
         typeof(MainWindow).GetMethod("SignOut", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(SD.Main, null);
         await SignIn(SmokeData.CashierLogName, SmokeData.CashierPassword, "cashier");
         await Screen("light/cashier-cashier", () => { SD.Main!.OpenPage(SM.Find("cashier")!); return Task.CompletedTask; });
+    }
+
+    private async Task ExerciseCustomerInput(SmokeData data)
+    {
+        SD.Main!.OpenPage(SM.Find("sale")!);
+        var page = SD.Main.CurrentPage as PageDocument ?? throw new InvalidOperationException("sale page did not open");
+        if (!await Until(() => page.IsReady, 15_000)) throw new InvalidOperationException("sale page did not finish loading");
+
+        var picker = page.FindName("CustomerPicker") as AccountPicker
+            ?? throw new InvalidOperationException("customer picker was not found");
+        var phone = page.FindName("TxtCustomerPhone") as TextBox
+            ?? throw new InvalidOperationException("customer phone field was not found");
+        var accountBox = page.FindName("CmbAccount") as ComboBox
+            ?? throw new InvalidOperationException("customer account selector was not found");
+        var cashCustomer = accountBox.SelectedItem as Account;
+        if (cashCustomer?.SystemCode != SystemAccounts.CashCustomer || !string.IsNullOrEmpty(phone.Text))
+            throw new InvalidOperationException("new sale did not start with the cash customer and an empty phone");
+
+        picker.FocusInput();
+        picker.SetSearchText("Smoke guest");
+        phone.Text = "07001112233";
+        var paid = page.FindName("TxtPaid") as TextBox
+            ?? throw new InvalidOperationException("paid field was not found");
+        paid.Text = "4000";
+        var cashBox = page.FindName("CmbCashBox") as ComboBox
+            ?? throw new InvalidOperationException("cash box selector was not found");
+        if (cashBox.SelectedValue is null && cashBox.Items.Count > 0) cashBox.SelectedIndex = 0;
+        if (cashBox.SelectedValue is null) throw new InvalidOperationException("cash box was not selected");
+
+        var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+        var lines = (ObservableCollection<LineVm>)typeof(PageDocument)
+            .GetField("_lines", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(page)!;
+        lines.Add(new LineVm
+        {
+            ProductId = data.TeaProduct, ProductName = product.Name, Units = product.Units,
+            UnitId = data.TeaUnit, Quantity = "1", Price = "4000", Discount = "0",
+        });
+        await (Task)typeof(PageDocument).GetMethod("Save", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(page, null)!;
+
+        var guest = (await SD.Get<DocumentService>().List(DocumentType.Sale))
+            .OrderByDescending(row => row.Id).FirstOrDefault();
+        var savedGuest = guest is null ? null : await SD.Get<DocumentService>().Get(guest.Id);
+        if (savedGuest?.CustomerName != "Smoke guest" || savedGuest.CustomerPhone != "07001112233"
+            || savedGuest.AccountId != cashCustomer!.Id)
+            throw new InvalidOperationException("manual customer details were not saved on the cash sale");
+        if (accountBox.SelectedItem is not Account resetCustomer || resetCustomer.SystemCode != SystemAccounts.CashCustomer
+            || picker.SearchText != resetCustomer.Name || phone.Text.Length != 0 || paid.Text is not ("" or "0") || lines.Count != 0)
+            throw new InvalidOperationException($"saving did not reset: account={accountBox.SelectedValue}, search='{picker.SearchText}', "
+                + $"phone='{phone.Text}', paid='{paid.Text}', lines={lines.Count}");
+
+        picker.FocusInput();
+        picker.SetSearchText("أحمد علي");
+        var suggestions = picker.FindName("SuggestionsList") as ListBox
+            ?? throw new InvalidOperationException("customer suggestions were not found");
+        if (!await Until(() => suggestions.SelectedItem is Account, 5_000)
+            || suggestions.SelectedItem is not Account selected || selected.Id != data.CustomerAccount)
+            throw new InvalidOperationException("registered customer was not suggested");
+        typeof(AccountPicker).GetMethod("Choose", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(picker, [selected]);
+        if (!await Until(() => accountBox.SelectedValue is int id && id == data.CustomerAccount
+            && phone.Text == "07701234567", 5_000))
+            throw new InvalidOperationException("choosing a registered customer did not fill its phone");
     }
 
     /// <summary>The sign-in window as the user sees it: typed credentials and the sign-in button.</summary>

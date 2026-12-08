@@ -56,7 +56,17 @@ public partial class PageVoucher : UserControl, IDirtyAware
         LblAmount.Text = type == DocumentType.AccountOpening ? Lang.Vch_OpeningAmount : Lang.Lbl_Amount;
         FCashBox.Visibility = type is DocumentType.AccountOpening or DocumentType.InstallmentDiscount ? Visibility.Collapsed : Visibility.Visible;
         FSource.Visibility = type == DocumentType.InstallmentDiscount ? Visibility.Visible : Visibility.Collapsed;
-        AllocationPanel.Visibility = Allocates ? Visibility.Visible : Visibility.Hidden;
+        ArrangeVoucherHeaderFields();
+        if (Allocates)
+        {
+            AllocationPanel.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            AllocationPanel.Visibility = Visibility.Collapsed;
+            Grid.SetColumn(PreviousDocumentsPanel, 0);
+            Grid.SetColumnSpan(PreviousDocumentsPanel, 3);
+        }
         BtnReverse.Visibility = SD.User.Has(Permissions.PostingCancel) ? Visibility.Visible : Visibility.Collapsed;
         CmbCurrency.ItemsSource = EnumText.Items<Currency>();
 
@@ -93,6 +103,25 @@ public partial class PageVoucher : UserControl, IDirtyAware
             if (_pendingLoad is { } id) { _pendingLoad = null; await Load(id); }
             if (_pendingPrefill is { } p) { _pendingPrefill = null; await PrefillReceipt(p.Account, p.Sale, p.Amount); }
         };
+    }
+
+    private void ArrangeVoucherHeaderFields()
+    {
+        var fields = VoucherHeaderFields.Children
+            .Cast<UIElement>()
+            .Where(field => field.Visibility != Visibility.Collapsed)
+            .ToList();
+        var columns = (fields.Count + 1) / 2;
+
+        VoucherHeaderFields.ColumnDefinitions.Clear();
+        for (var i = 0; i < columns; i++)
+            VoucherHeaderFields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        for (var i = 0; i < fields.Count; i++)
+        {
+            Grid.SetRow(fields[i], i / columns);
+            Grid.SetColumn(fields[i], i % columns);
+        }
     }
 
     private bool _ready;
