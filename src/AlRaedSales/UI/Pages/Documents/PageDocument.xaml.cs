@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using AlRaedSales.Controls;
@@ -138,13 +139,28 @@ public partial class PageDocument : UserControl, IDirtyAware
             PageRoot.Margin = new Thickness(12);
             PageHeader.Margin = new Thickness(0, 0, 0, 6);
             TxtSubtitle.Visibility = Visibility.Collapsed;
+            BtnAddCustomer.Content = null;
+            BtnAddCustomer.Width = BtnAddCustomer.MinWidth = 32;
+            BtnAddCustomer.Padding = new Thickness(0);
+            BtnAddCustomer.ToolTip = Lang.Btn_AddCustomer;
+            BtnSaveCustomerDetails.Content = null;
+            BtnSaveCustomerDetails.Width = BtnSaveCustomerDetails.MinWidth = 32;
+            BtnSaveCustomerDetails.Padding = new Thickness(0);
+            BtnSaveCustomerDetails.ToolTip = Lang.Btn_SaveCustomerData;
             BtnToggleHelper.Visibility = Visibility.Visible;
             HelperPanel.Visibility = Visibility.Collapsed;
             HelperGap.Width = HelperColumn.Width = new GridLength(0);
+            AmountsFooterLayout.Visibility = Visibility.Collapsed;
+            SaleFooterLayout.Visibility = Visibility.Visible;
+            MoveToPanel(AmountsSummaryPanel, SaleFooterStats);
+            foreach (var field in new UIElement[] { FDiscount, FPaid, FRemaining })
+                MoveToPanel(field, SaleFooterStats);
+            foreach (var button in new UIElement[] { BtnSave, BtnNew, BtnDelete, BtnPrint })
+                MoveToPanel(button, SaleFooterToolbar);
+            foreach (var button in new UIElement[] { BtnPost, BtnPlan, BtnReverse, BtnConvert })
+                MoveToPanel(button, SaleFooterPrimaryActions);
             EntryPanel.Padding = new Thickness(8);
             EntryPanel.Margin = new Thickness(0, 0, 0, 6);
-            foreach (var button in new[] { BtnSave, BtnNew, BtnPrint, BtnPlan, BtnReverse, BtnDelete })
-                button.SetValue(Ui.IconProperty, null);
             EntryPanel.SetResourceReference(Border.BackgroundProperty, "Success.Subtle");
             EntryPanel.SetResourceReference(Border.BorderBrushProperty, "Section.Sales");
             LinesPanel.SetResourceReference(Border.BackgroundProperty, "Success.Subtle");
@@ -201,7 +217,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (type == DocumentType.Sale)
         {
             PageHeader.Visibility = Visibility.Collapsed;
-            FDiscount.Width = 230;
+            FDiscount.Width = 150;
             LblHeaderDiscount.Text = Lang.Doc_DiscountType;
             CmbHeaderDiscountKind.ItemsSource = new[]
             {
@@ -223,14 +239,14 @@ public partial class PageDocument : UserControl, IDirtyAware
             CmbEntryDiscountKind.SelectedValue = false;
             GenericHeaderFields.Visibility = Visibility.Collapsed;
             SaleHeaderFields.Visibility = Visibility.Visible;
-            var topFields = new UIElement[] { FAccount, CustomerDetails, FWarehouse, FDate };
+            var topFields = new UIElement[] { FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency };
             foreach (var field in topFields)
             {
                 GenericHeaderFields.Children.Remove(field);
                 SaleHeaderTop.Children.Add(field);
             }
-            ArrangeHeaderFields(SaleHeaderTop, topFields, CustomerDetails, singleRow: true);
-            var bottomFields = new UIElement[] { FNumber, FSaleBarcode, FCurrency, FLevel };
+            ArrangeHeaderFields(SaleHeaderTop, topFields, singleRow: true);
+            var bottomFields = new UIElement[] { FSaleBarcode, FNumber };
             foreach (var field in bottomFields)
             {
                 GenericHeaderFields.Children.Remove(field);
@@ -263,9 +279,12 @@ public partial class PageDocument : UserControl, IDirtyAware
     {
         var ltr = (Style)FindResource("Grid.Text.Ltr");
         if (_type == DocumentType.Sale)
-            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Col_Number, Binding = new Binding(nameof(LineVm.Sequence)),
-                IsReadOnly = true, Width = new DataGridLength(36), ElementStyle = ltr });
-        LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_ProductName, Binding = new Binding(nameof(LineVm.ProductName)),
+            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Col_Number, HeaderStyle = SaleHeaderStyle("receipt"),
+                Binding = new Binding(nameof(LineVm.Sequence)),
+                IsReadOnly = true, Width = new DataGridLength(86), ElementStyle = ltr });
+        LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_ProductName,
+            HeaderStyle = _type == DocumentType.Sale ? SaleHeaderStyle("box") : null,
+            Binding = new Binding(nameof(LineVm.ProductName)),
             IsReadOnly = true, Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
         var unitCol = new DataGridComboBoxColumn
         {
@@ -274,6 +293,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             Width = new DataGridLength(_type == DocumentType.Sale ? 92 : 110), ElementStyle = (Style)FindResource("Grid.ComboBox.UnitDisplay"),
             EditingElementStyle = (Style)FindResource("Grid.ComboBox"), IsReadOnly = IsReturn,
         };
+        if (_type == DocumentType.Sale) unitCol.HeaderStyle = SaleHeaderStyle("box");
         var itemsSource = new Style(typeof(ComboBox), unitCol.ElementStyle);
         itemsSource.Setters.Add(new Setter(ItemsControl.ItemsSourceProperty, new Binding(nameof(LineVm.Units))));
         unitCol.ElementStyle = itemsSource;
@@ -282,16 +302,19 @@ public partial class PageDocument : UserControl, IDirtyAware
         unitCol.EditingElementStyle = editSource;
         LinesGrid.Columns.Add(unitCol);
         LinesGrid.Columns.Add(Num(_type == DocumentType.StockAdjustment ? Lang.Doc_Difference : Lang.Doc_Quantity,
-            nameof(LineVm.Quantity), _type == DocumentType.Sale ? 80 : 100));
+            nameof(LineVm.Quantity), _type == DocumentType.Sale ? 80 : 100, icon: _type == DocumentType.Sale ? "box" : null));
         if (_type == DocumentType.Sale)
         {
-            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_Warehouse, Binding = new Binding(nameof(LineVm.WarehouseName)),
+            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_Warehouse, HeaderStyle = SaleHeaderStyle("warehouse"),
+                Binding = new Binding(nameof(LineVm.WarehouseName)),
                 IsReadOnly = true, Width = new DataGridLength(100) });
-            LinesGrid.Columns.Add(Num(Lang.Doc_PriceBeforeDiscount, nameof(LineVm.Price), 90));
-            LinesGrid.Columns.Add(Num(Lang.Doc_UnitDiscount, nameof(LineVm.Discount), 80));
-            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_SalePrice, Binding = new Binding(nameof(LineVm.SalePriceText)),
+            LinesGrid.Columns.Add(Num(Lang.Doc_PriceBeforeDiscount, nameof(LineVm.Price), 90, icon: "tag"));
+            LinesGrid.Columns.Add(Num(Lang.Doc_UnitDiscount, nameof(LineVm.Discount), 80, icon: "tag"));
+            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_SalePrice, HeaderStyle = SaleHeaderStyle("currency"),
+                Binding = new Binding(nameof(LineVm.SalePriceText)),
                 IsReadOnly = true, Width = new DataGridLength(90), ElementStyle = ltr });
-            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_LineTotal, Binding = new Binding(nameof(LineVm.NetText)),
+            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_LineTotal, HeaderStyle = SaleHeaderStyle("currency"),
+                Binding = new Binding(nameof(LineVm.NetText)),
                 IsReadOnly = true, Width = new DataGridLength(100), ElementStyle = ltr });
         }
         else if (_type == DocumentType.SaleReturn)
@@ -353,9 +376,25 @@ public partial class PageDocument : UserControl, IDirtyAware
         LinesGrid.Columns.Add(remove);
     }
 
-    private DataGridTextColumn Num(string header, string path, double width, bool readOnly = false) => new()
+    private Style SaleHeaderStyle(string icon)
+    {
+        var style = new Style(typeof(DataGridColumnHeader), (Style)FindResource(typeof(DataGridColumnHeader)));
+        style.Setters.Add(new Setter(Ui.IconProperty, icon));
+        return style;
+    }
+
+    private static void MoveToPanel(UIElement element, Panel destination)
+    {
+        if (element is not FrameworkElement { Parent: Panel parent })
+            throw new InvalidOperationException("The sale footer element has no panel parent.");
+        parent.Children.Remove(element);
+        destination.Children.Add(element);
+    }
+
+    private DataGridTextColumn Num(string header, string path, double width, bool readOnly = false, string? icon = null) => new()
     {
         Header = header, Width = new DataGridLength(width), IsReadOnly = readOnly,
+        HeaderStyle = icon is null ? null : SaleHeaderStyle(icon),
         Binding = new Binding(path) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
         EditingElementStyle = (Style)FindResource("Grid.EditBox.Ltr"), ElementStyle = (Style)FindResource("Grid.Text.Ltr"),
     };
@@ -547,6 +586,9 @@ public partial class PageDocument : UserControl, IDirtyAware
         BtnPost.IsEnabled = editable;
         BtnSave.IsEnabled = editable;
         BtnDelete.Visibility = editable && _doc is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (_type == DocumentType.Sale)
+            BtnReverse.Visibility = _doc?.Status == DocumentStatus.Posted && _doc.ReversalOfId is null
+                ? Visibility.Visible : Visibility.Collapsed;
         BtnReverse.IsEnabled = _doc?.Status == DocumentStatus.Posted && _doc.ReversalOfId is null && _type != DocumentType.Quotation;
         BtnConvert.IsEnabled = _doc?.Status == DocumentStatus.Posted;
         UpdatePlanButton();
@@ -976,9 +1018,9 @@ public partial class PageDocument : UserControl, IDirtyAware
             return;
         }
 
-        FAddress.Visibility = isCashCustomer ? Visibility.Collapsed : Visibility.Visible;
-        Grid.SetColumn(FPhone, isCashCustomer ? 0 : 1);
-        Grid.SetColumnSpan(FPhone, isCashCustomer ? 2 : 1);
+        FAddress.Visibility = isCashCustomer || _type == DocumentType.Sale ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumn(FPhone, isCashCustomer || _type == DocumentType.Sale ? 0 : 1);
+        Grid.SetColumnSpan(FPhone, isCashCustomer || _type == DocumentType.Sale ? 2 : 1);
         if (reset || !_customerDetailsDirty)
         {
             _customerDetailsDirty = false;
@@ -1003,7 +1045,7 @@ public partial class PageDocument : UserControl, IDirtyAware
     private void ArrangeCurrentHeader()
     {
         if (_type == DocumentType.Sale)
-            ArrangeHeaderFields(SaleHeaderTop, [FAccount, CustomerDetails, FWarehouse, FDate], CustomerDetails, singleRow: true);
+            ArrangeHeaderFields(SaleHeaderTop, [FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency], singleRow: true);
         else
             ArrangeHeaderFields(GenericHeaderFields, GenericHeaderFields.Children.OfType<UIElement>(), CustomerDetails);
     }
@@ -1023,13 +1065,14 @@ public partial class PageDocument : UserControl, IDirtyAware
             || customer is null || customer.Kind != AccountKind.Customer || customer.IsSystem)
             return;
 
+        var address = FAddress.Visibility == Visibility.Visible ? TxtCustomerAddress.Text : customer.Address;
         var result = await SD.Get<AccountDataServices>().Save(new Account
         {
             Id = customer.Id,
             Name = customer.Name,
             Kind = customer.Kind,
             Phone = TxtCustomerPhone.Text,
-            Address = TxtCustomerAddress.Text,
+            Address = address,
             Notes = customer.Notes,
             DefaultPriceLevel = customer.DefaultPriceLevel,
             IsActive = customer.IsActive,
@@ -1037,7 +1080,8 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (!SD.Report(result, Lang.Msg_Saved)) return;
 
         customer.Phone = string.IsNullOrWhiteSpace(TxtCustomerPhone.Text) ? null : TxtCustomerPhone.Text.Trim();
-        customer.Address = string.IsNullOrWhiteSpace(TxtCustomerAddress.Text) ? null : TxtCustomerAddress.Text.Trim();
+        if (FAddress.Visibility == Visibility.Visible)
+            customer.Address = string.IsNullOrWhiteSpace(TxtCustomerAddress.Text) ? null : TxtCustomerAddress.Text.Trim();
         CustomerPicker.SetAccounts(CmbAccount.ItemsSource as IEnumerable<Account> ?? []);
         UpdateCustomerDetails(reset: true);
         UpdateDirtyMark();

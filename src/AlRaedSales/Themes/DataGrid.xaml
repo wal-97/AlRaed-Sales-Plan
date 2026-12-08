@@ -28,6 +28,8 @@
                     <Grid Background="{DynamicResource Surface.Alt}">
                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" />
                         <DockPanel Margin="12,0">
+                            <c:Icon x:Name="columnIcon" DockPanel.Dock="Right" Kind="{TemplateBinding c:Ui.Icon}" Size="16"
+                                    Margin="0,0,6,0" Foreground="{DynamicResource Section.Sales}" />
                             <c:Icon x:Name="sort" DockPanel.Dock="Right" Kind="chevron-down" Size="12" Margin="4,0,0,0"
                                     Foreground="{DynamicResource Text.Muted}" Visibility="Collapsed" />
                             <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap"
@@ -38,6 +40,9 @@
                         <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Style="{StaticResource GridGripper}" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="c:Ui.Icon" Value="{x:Null}">
+                            <Setter TargetName="columnIcon" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                         <Trigger Property="SortDirection" Value="Ascending">
                             <Setter TargetName="sort" Property="Visibility" Value="Visible" />
                             <Setter TargetName="sort" Property="Kind" Value="chevron-up" />

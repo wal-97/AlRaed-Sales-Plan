@@ -5,7 +5,7 @@
              xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
     <!-- Document sections: type-colored header, right-to-left fields, entry strip, lines grid and fixed amounts/actions.
          Sales uses the full grid width by default; its history panel remains available from the header button. -->
-    <Grid x:Name="PageRoot" Margin="{StaticResource Pad.Workspace}">
+    <Grid x:Name="PageRoot" Margin="{StaticResource Pad.Workspace}" TextElement.FontFamily="{StaticResource Font.Cairo}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -50,7 +50,7 @@
                         </Grid.RowDefinitions>
                     <StackPanel x:Name="FAccount" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="user" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="user" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock x:Name="LblAccount" Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <DockPanel>
@@ -71,7 +71,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel x:Name="FPhone" Grid.Column="1" Margin="0,0,8,0">
                                 <DockPanel FlowDirection="RightToLeft">
-                                    <c:Icon Kind="user" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                    <c:Icon Kind="phone" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                                     <TextBlock Text="{x:Static l:Lang.Lbl_Phone}" Style="{StaticResource Text.Label}" />
                                 </DockPanel>
                                 <TextBox x:Name="TxtCustomerPhone" Style="{StaticResource Input.Ltr}" MaxLength="40"
@@ -79,7 +79,7 @@
                             </StackPanel>
                             <StackPanel x:Name="FAddress" Grid.Column="0">
                                 <DockPanel FlowDirection="RightToLeft">
-                                    <c:Icon Kind="building" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                    <c:Icon Kind="building" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                                     <TextBlock Text="{x:Static l:Lang.Lbl_Address}" Style="{StaticResource Text.Label}" />
                                 </DockPanel>
                                 <TextBox x:Name="TxtCustomerAddress" MaxLength="400" TextChanged="CustomerDetails_Changed" />
@@ -91,49 +91,49 @@
                     </StackPanel>
                     <StackPanel x:Name="FWarehouse" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="warehouse" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="warehouse" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock x:Name="LblWarehouse" Text="{x:Static l:Lang.Lbl_Warehouse}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <ComboBox x:Name="CmbWarehouse" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Warehouse_Changed" />
                     </StackPanel>
                     <StackPanel x:Name="FTarget" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="warehouse" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="warehouse" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_TargetWarehouse}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <ComboBox x:Name="CmbTarget" DisplayMemberPath="Name" SelectedValuePath="Id" />
                     </StackPanel>
                     <StackPanel x:Name="FSource" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="layers" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="layers" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock x:Name="LblSource" Text="{x:Static l:Lang.Lbl_SourceDocument}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <ComboBox x:Name="CmbSource" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Source_Changed" />
                     </StackPanel>
                     <StackPanel x:Name="FCurrency" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="currency" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <ComboBox x:Name="CmbCurrency" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Pricing_Changed" />
                     </StackPanel>
                     <StackPanel x:Name="FLevel" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="tag" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="tag" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_PriceLevel}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <ComboBox x:Name="CmbLevel" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Pricing_Changed" />
                     </StackPanel>
                     <StackPanel x:Name="FDate" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="calendar" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="calendar" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_Date}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <DatePicker x:Name="DpDate" />
                     </StackPanel>
                     <StackPanel x:Name="FNumber" Margin="2" Visibility="Collapsed">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="receipt" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="receipt" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Col_Number}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <DockPanel>
@@ -144,7 +144,7 @@
                     </StackPanel>
                     <StackPanel x:Name="FSaleBarcode" Margin="2" Visibility="Collapsed">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="barcode" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="barcode" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_Barcode}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <TextBox x:Name="TxtSaleBarcode" Style="{StaticResource Input.Ltr}" MaxLength="64"
@@ -152,7 +152,7 @@
                     </StackPanel>
                     <StackPanel x:Name="FNotes" Margin="2">
                         <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="edit" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <c:Icon Kind="edit" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <TextBox x:Name="TxtNotes" MaxLength="1000" />
@@ -163,7 +163,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid x:Name="SaleHeaderTop">
+                        <Grid x:Name="SaleHeaderTop" Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
@@ -213,22 +213,34 @@
                                 Width="24" Height="24" MinWidth="24"
                                 ToolTip="{x:Static l:Lang.Doc_Previous}" Click="ToggleHelper_Click" Visibility="Collapsed" />
                         <StackPanel x:Name="FEntryUnit" Grid.Column="2" Width="104" Margin="6,0,0,0" Visibility="Collapsed">
-                            <TextBlock Text="{x:Static l:Lang.Lbl_UnitName}" Style="{StaticResource Text.Label}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="box" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Lbl_UnitName}" Style="{StaticResource Text.Label}" />
+                            </DockPanel>
                             <ComboBox x:Name="CmbEntryUnit" DisplayMemberPath="Name" SelectedValuePath="Id"
                                       SelectionChanged="SaleEntryUnit_Changed" />
                         </StackPanel>
                         <StackPanel x:Name="FEntryQuantity" Grid.Column="3" Width="72" Margin="6,0,0,0" Visibility="Collapsed">
-                            <TextBlock Text="{x:Static l:Lang.Doc_Quantity}" Style="{StaticResource Text.Label}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="box" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Doc_Quantity}" Style="{StaticResource Text.Label}" />
+                            </DockPanel>
                             <TextBox x:Name="TxtEntryQuantity" Style="{StaticResource Input.Ltr}" TextChanged="SaleEntry_Changed"
                                      KeyDown="SaleEntry_KeyDown" />
                         </StackPanel>
                         <StackPanel x:Name="FEntryPrice" Grid.Column="4" Width="88" Margin="6,0,0,0" Visibility="Collapsed">
-                            <TextBlock Text="{x:Static l:Lang.Lbl_Price}" Style="{StaticResource Text.Label}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="currency" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Lbl_Price}" Style="{StaticResource Text.Label}" />
+                            </DockPanel>
                             <TextBox x:Name="TxtEntryPrice" Style="{StaticResource Input.Ltr}" TextChanged="SaleEntry_Changed"
                                      KeyDown="SaleEntry_KeyDown" />
                         </StackPanel>
                         <StackPanel x:Name="FEntryDiscount" Grid.Column="5" Width="166" Margin="6,0,0,0" Visibility="Collapsed">
-                            <TextBlock x:Name="LblEntryDiscount" Text="{x:Static l:Lang.Doc_UnitDiscount}" Style="{StaticResource Text.Label}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="percent" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock x:Name="LblEntryDiscount" Text="{x:Static l:Lang.Doc_UnitDiscount}" Style="{StaticResource Text.Label}" />
+                            </DockPanel>
                             <DockPanel>
                                 <ComboBox x:Name="CmbEntryDiscountKind" DockPanel.Dock="Right" Width="72"
                                           DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="SaleEntry_Changed" />
@@ -237,7 +249,10 @@
                             </DockPanel>
                         </StackPanel>
                         <StackPanel x:Name="FEntryTotal" Grid.Column="6" Width="90" Margin="6,0,0,0" Visibility="Collapsed">
-                            <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Label}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="calculator" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Label}" />
+                            </DockPanel>
                             <TextBlock x:Name="TxtEntryTotal" Style="{StaticResource Text.Body}" FontWeight="Bold"
                                        FlowDirection="LeftToRight" VerticalAlignment="Center" />
                         </StackPanel>
@@ -299,7 +314,8 @@
 
         <!-- Amounts bar fixed at the bottom -->
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,4,0,0" Padding="6,4">
-            <Grid x:Name="AmountsFooterLayout">
+            <Grid>
+                <Grid x:Name="AmountsFooterLayout">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -311,7 +327,10 @@
                 <WrapPanel x:Name="FooterFields" Grid.Row="0" Grid.ColumnSpan="2"
                            FlowDirection="RightToLeft" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <StackPanel x:Name="FDiscount" Margin="0,0,16,0" Width="110">
-                        <TextBlock x:Name="LblHeaderDiscount" Text="{x:Static l:Lang.Doc_HeaderDiscount}" Style="{StaticResource Text.Caption}" />
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="percent" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock x:Name="LblHeaderDiscount" Text="{x:Static l:Lang.Doc_HeaderDiscount}" Style="{StaticResource Text.Caption}" />
+                        </DockPanel>
                         <DockPanel>
                             <ComboBox x:Name="CmbHeaderDiscountKind" DockPanel.Dock="Right" Width="92"
                                       DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="HeaderDiscountKind_Changed"
@@ -321,25 +340,40 @@
                     </StackPanel>
                     <StackPanel x:Name="FPaid" Orientation="Horizontal" Margin="0,0,16,0">
                         <StackPanel Width="110" Margin="0,0,8,0">
-                            <TextBlock x:Name="LblPaid" Text="{x:Static l:Lang.Doc_Paid}" Style="{StaticResource Text.Caption}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="currency" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock x:Name="LblPaid" Text="{x:Static l:Lang.Doc_Paid}" Style="{StaticResource Text.Caption}" />
+                            </DockPanel>
                             <TextBox x:Name="TxtPaid" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amounts_Changed" />
                         </StackPanel>
                         <StackPanel Width="150">
-                            <TextBlock Text="{x:Static l:Lang.Lbl_CashBox}" Style="{StaticResource Text.Caption}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="wallet" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Lbl_CashBox}" Style="{StaticResource Text.Caption}" />
+                            </DockPanel>
                             <ComboBox x:Name="CmbCashBox" DisplayMemberPath="Name" SelectedValuePath="Id" />
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="FRemaining" Margin="0,0,16,0">
-                        <TextBlock Text="{x:Static l:Lang.Doc_Remaining}" Style="{StaticResource Text.Caption}" />
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="wallet" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Doc_Remaining}" Style="{StaticResource Text.Caption}" />
+                        </DockPanel>
                         <TextBlock x:Name="TxtRemaining" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                     </StackPanel>
                     <StackPanel x:Name="FAccountBalance" Orientation="Horizontal" Margin="0,0,16,0" Visibility="Collapsed">
                         <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="{x:Static l:Lang.Lbl_PreviousBalance}" Style="{StaticResource Text.Caption}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="database" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Lbl_PreviousBalance}" Style="{StaticResource Text.Caption}" />
+                            </DockPanel>
                             <TextBlock x:Name="TxtPreviousBalance" Style="{StaticResource Text.Body}" FlowDirection="LeftToRight" />
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="{x:Static l:Lang.Lbl_CurrentBalance}" Style="{StaticResource Text.Caption}" />
+                            <DockPanel FlowDirection="RightToLeft">
+                                <c:Icon Kind="database" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static l:Lang.Lbl_CurrentBalance}" Style="{StaticResource Text.Caption}" />
+                            </DockPanel>
                             <TextBlock x:Name="TxtCurrentBalance" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" />
                         </StackPanel>
                     </StackPanel>
@@ -354,11 +388,17 @@
                             FlowDirection="RightToLeft">
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,24,0">
-                                <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Caption}" />
+                                <DockPanel FlowDirection="RightToLeft">
+                                    <c:Icon Kind="database" Size="16" Foreground="{DynamicResource Section.Sales}" Margin="0,0,6,0" />
+                                    <TextBlock Text="{x:Static l:Lang.Doc_Total}" Style="{StaticResource Text.Caption}" />
+                                </DockPanel>
                                 <TextBlock x:Name="TxtTotal" Style="{StaticResource Text.Display}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="{x:Static l:Lang.Doc_Net}" Style="{StaticResource Text.Caption}" />
+                                <DockPanel FlowDirection="RightToLeft">
+                                    <c:Icon Kind="database" Size="16" Foreground="{DynamicResource Section.Sales}" Margin="0,0,6,0" />
+                                    <TextBlock Text="{x:Static l:Lang.Doc_Net}" Style="{StaticResource Text.Caption}" />
+                                </DockPanel>
                                 <TextBlock x:Name="TxtNet" Style="{StaticResource Text.Display}" Foreground="{DynamicResource Primary}"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             </StackPanel>
@@ -375,6 +415,23 @@
                         <Button x:Name="BtnReverse" Content="{x:Static l:Lang.Doc_Reverse}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="refresh" Click="Reverse_Click" />
                         <Button x:Name="BtnDelete" Content="{x:Static l:Lang.Doc_DeleteDraft}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash" Click="Delete_Click" Margin="0" />
                     </WrapPanel>
+                </Grid>
+                </Grid>
+                <Grid x:Name="SaleFooterLayout" Visibility="Collapsed" FlowDirection="LeftToRight">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <WrapPanel x:Name="SaleFooterStats" Grid.Row="0" Grid.Column="0" FlowDirection="RightToLeft"
+                           VerticalAlignment="Center" />
+                <WrapPanel x:Name="SaleFooterToolbar" Grid.Row="0" Grid.Column="1" FlowDirection="RightToLeft"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <WrapPanel x:Name="SaleFooterPrimaryActions" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0"
+                           FlowDirection="RightToLeft" HorizontalAlignment="Left" />
                 </Grid>
             </Grid>
         </Border>

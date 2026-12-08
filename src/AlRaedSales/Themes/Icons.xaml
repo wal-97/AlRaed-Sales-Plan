@@ -32,6 +32,7 @@
     <Geometry x:Key="Icon.chevrons-right">M11.5,6 L17.5,12 L11.5,18 M6,6 L12,12 L6,18</Geometry>
     <Geometry x:Key="Icon.check">M5,12.5 L9.5,17 L19,7.5</Geometry>
     <Geometry x:Key="Icon.user">M12,4 A4,4 0 1 0 12.01,4 M4.5,20.5 C4.5,16.4 7.9,14 12,14 C16.1,14 19.5,16.4 19.5,20.5</Geometry>
+    <Geometry x:Key="Icon.phone">M6,3 H9 L11,8 L8.8,9.5 C10,12 12,14 14.5,15.2 L16,13 L21,15 V18 C21,19.1 20.1,20 19,20 C10.2,19.6 4.4,13.8 4,5 C4,3.9 4.9,3 6,3 Z</Geometry>
     <Geometry x:Key="Icon.users">M9,5 A3.5,3.5 0 1 0 9.01,5 M2.5,20 C2.5,16.5 5.4,14.5 9,14.5 C12.6,14.5 15.5,16.5 15.5,20 M16,5.2 A3,3 0 0 1 16,11 M18,14.8 C20.2,15.4 21.5,17.2 21.5,20</Geometry>
     <Geometry x:Key="Icon.settings">M12,9 A3,3 0 1 0 12.01,9 M12,2.5 V5 M12,19 V21.5 M2.5,12 H5 M19,12 H21.5 M5.3,5.3 L7.1,7.1 M16.9,16.9 L18.7,18.7 M5.3,18.7 L7.1,16.9 M16.9,7.1 L18.7,5.3</Geometry>
     <Geometry x:Key="Icon.moon">M19.5,14.5 A8,8 0 1 1 9.5,4.5 A6.5,6.5 0 0 0 19.5,14.5 Z</Geometry>
@@ -44,6 +45,8 @@
     <Geometry x:Key="Icon.warehouse">M3,20 V9 L12,4 L21,9 V20 M6.5,20 V12 H17.5 V20 M6.5,15 H17.5 M6.5,17.5 H17.5</Geometry>
     <Geometry x:Key="Icon.key">M8,10.5 A4.5,4.5 0 1 0 8.01,10.5 M11.6,12 H21 V15 M17.5,12 V14.5</Geometry>
     <Geometry x:Key="Icon.currency">M12,3 A9,9 0 1 0 12.01,3 M14.8,8.8 C14.2,8 13.2,7.6 12,7.6 C10.3,7.6 9.2,8.5 9.2,9.8 C9.2,12.8 15,11.2 15,14.3 C15,15.6 13.8,16.5 12,16.5 C10.7,16.5 9.6,16 9,15.1 M12,6 V7.6 M12,16.5 V18</Geometry>
+    <Geometry x:Key="Icon.percent">M7.25,8 A1.75,1.75 0 1 0 7.26,8 M16.75,16 A1.75,1.75 0 1 0 16.76,16 M7,17 L17,7</Geometry>
+    <Geometry x:Key="Icon.calculator">M5,3 H19 V21 H5 Z M8,6 H16 V10 H8 Z M8,14 H8.2 M12,14 H12.2 M16,14 H16.2 M8,18 H8.2 M12,18 H12.2 M16,18 H16.2</Geometry>
     <Geometry x:Key="Icon.info">M12,3 A9,9 0 1 0 12.01,3 M12,11 V16.5 M12,7.5 V7.7</Geometry>
     <Geometry x:Key="Icon.alert">M12,3.5 L21.5,20 H2.5 Z M12,9.5 V14 M12,17 V17.2</Geometry>
     <Geometry x:Key="Icon.error">M12,3 A9,9 0 1 0 12.01,3 M9,9 L15,15 M15,9 L9,15</Geometry>
