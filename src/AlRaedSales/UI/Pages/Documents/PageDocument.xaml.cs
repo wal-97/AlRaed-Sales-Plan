@@ -152,8 +152,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             HelperGap.Width = HelperColumn.Width = new GridLength(0);
             AmountsFooterLayout.Visibility = Visibility.Collapsed;
             SaleFooterLayout.Visibility = Visibility.Visible;
-            MoveToPanel(AmountsSummaryPanel, SaleFooterStats);
-            foreach (var field in new UIElement[] { FDiscount, FPaid, FRemaining })
+            foreach (var field in new UIElement[] { FDiscount, FPaid, FRemaining, AmountsSummaryPanel })
                 MoveToPanel(field, SaleFooterStats);
             foreach (var button in new UIElement[] { BtnSave, BtnNew, BtnDelete, BtnPrint })
                 MoveToPanel(button, SaleFooterToolbar);
@@ -168,6 +167,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             AmountsSummaryPanel.SetResourceReference(Border.BackgroundProperty, "Success.Subtle");
             AmountsSummaryPanel.SetResourceReference(Border.BorderBrushProperty, "Section.Sales");
             AmountsSummaryPanel.BorderThickness = new Thickness(1);
+            EmptyLinesPlaceholder.Margin = new Thickness(0, 40, 0, 0);
         }
         LblAccount.Text = IsSaleSide ? Lang.Lbl_Customer : type is DocumentType.Purchase or DocumentType.PurchaseReturn ? Lang.Lbl_Supplier : Lang.Lbl_CounterAccount;
         FTarget.Visibility = type == DocumentType.Transfer ? Visibility.Visible : Visibility.Collapsed;
@@ -217,7 +217,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (type == DocumentType.Sale)
         {
             PageHeader.Visibility = Visibility.Collapsed;
-            FDiscount.Width = 150;
+            FDiscount.Width = 240;
             LblHeaderDiscount.Text = Lang.Doc_DiscountType;
             CmbHeaderDiscountKind.ItemsSource = new[]
             {
@@ -245,14 +245,14 @@ public partial class PageDocument : UserControl, IDirtyAware
                 GenericHeaderFields.Children.Remove(field);
                 SaleHeaderTop.Children.Add(field);
             }
-            ArrangeHeaderFields(SaleHeaderTop, topFields, singleRow: true);
+            ArrangeHeaderFields(SaleHeaderTop, topFields, wideField: FAccount, singleRow: true);
             var bottomFields = new UIElement[] { FSaleBarcode, FNumber };
             foreach (var field in bottomFields)
             {
                 GenericHeaderFields.Children.Remove(field);
                 SaleHeaderBottom.Children.Add(field);
             }
-            ArrangeHeaderFields(SaleHeaderBottom, bottomFields, singleRow: true);
+            ArrangeHeaderFields(SaleHeaderBottom, bottomFields, singleRow: true, minimumColumns: 6);
             FTarget.Visibility = FSource.Visibility = Visibility.Collapsed;
         }
 
@@ -403,11 +403,14 @@ public partial class PageDocument : UserControl, IDirtyAware
         Grid grid,
         IEnumerable<UIElement> fields,
         UIElement? wideField = null,
-        bool singleRow = false)
+        bool singleRow = false,
+        int? minimumColumns = null)
     {
         var visibleFields = fields.Where(field => field.Visibility != Visibility.Collapsed).ToList();
         var totalColumns = visibleFields.Sum(field => ReferenceEquals(field, wideField) ? 2 : 1);
-        var columnsPerRow = singleRow ? totalColumns : Math.Min(5, Math.Max(2, (totalColumns + 1) / 2));
+        var columnsPerRow = singleRow
+            ? Math.Max(totalColumns, minimumColumns ?? totalColumns)
+            : Math.Min(5, Math.Max(2, (totalColumns + 1) / 2));
         grid.ColumnDefinitions.Clear();
         for (var i = 0; i < columnsPerRow; i++)
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -1045,7 +1048,8 @@ public partial class PageDocument : UserControl, IDirtyAware
     private void ArrangeCurrentHeader()
     {
         if (_type == DocumentType.Sale)
-            ArrangeHeaderFields(SaleHeaderTop, [FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency], singleRow: true);
+            ArrangeHeaderFields(SaleHeaderTop, [FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency],
+                wideField: FAccount, singleRow: true);
         else
             ArrangeHeaderFields(GenericHeaderFields, GenericHeaderFields.Children.OfType<UIElement>(), CustomerDetails);
     }

@@ -29,17 +29,17 @@
                             <ColumnDefinition Width="2*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
+                                   TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="1" Text="{x:Static l:Lang.Doc_Quantity}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextAlignment="Right" />
+                                   VerticalAlignment="Center" TextAlignment="Right" Margin="4,0" />
                         <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_PurchasePrice}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="3" Text="{x:Static l:Lang.Lbl_SalePrice}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="4" Text="{x:Static l:Lang.Lbl_Warehouse}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="5" Text="{x:Static l:Lang.Lbl_Notes}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0" />
                     </Grid>
                     <ListBox x:Name="ResultsList" Grid.Row="1" MaxHeight="320" ScrollViewer.VerticalScrollBarVisibility="Auto"
                              KeyDown="ResultsList_KeyDown" MouseUp="ResultsList_MouseUp">
@@ -81,17 +81,17 @@
                                         <ColumnDefinition Width="2*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Product.Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding Product.Name}" />
+                                               ToolTip="{Binding Product.Name}" Margin="4,0" />
                                     <TextBlock Grid.Column="1" Text="{Binding Quantity, StringFormat={}{0:#,0.####}}"
-                                               FlowDirection="LeftToRight" TextAlignment="Right" VerticalAlignment="Center" />
+                                               FlowDirection="LeftToRight" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0" />
                                     <TextBlock Grid.Column="2" Text="{Binding PurchasePrice, StringFormat={}{0:#,0.####}}"
-                                               FlowDirection="LeftToRight" TextAlignment="Right" VerticalAlignment="Center" />
+                                               FlowDirection="LeftToRight" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0" />
                                     <TextBlock Grid.Column="3" Text="{Binding SalePrice, StringFormat={}{0:#,0.####}}"
-                                               FlowDirection="LeftToRight" TextAlignment="Right" VerticalAlignment="Center" />
+                                               FlowDirection="LeftToRight" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0" />
                                     <TextBlock Grid.Column="4" Text="{Binding WarehouseName}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding WarehouseName}" />
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding WarehouseName}" Margin="4,0" />
                                     <TextBlock Grid.Column="5" Text="{Binding Product.Notes}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Product.Notes}" />
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Product.Notes}" Margin="4,0" />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

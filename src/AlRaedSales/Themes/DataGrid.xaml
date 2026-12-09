@@ -27,20 +27,34 @@
                 <ControlTemplate TargetType="DataGridColumnHeader">
                     <Grid Background="{DynamicResource Surface.Alt}">
                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" />
-                        <DockPanel Margin="12,0">
-                            <c:Icon x:Name="columnIcon" DockPanel.Dock="Right" Kind="{TemplateBinding c:Ui.Icon}" Size="16"
-                                    Margin="0,0,6,0" Foreground="{DynamicResource Section.Sales}" />
-                            <c:Icon x:Name="sort" DockPanel.Dock="Right" Kind="chevron-down" Size="12" Margin="4,0,0,0"
-                                    Foreground="{DynamicResource Text.Muted}" Visibility="Collapsed" />
-                            <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap"
+                        <Grid Margin="12,0" FlowDirection="RightToLeft">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="headerTitle" Text="{TemplateBinding Content}" TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
                                        ToolTip="{TemplateBinding Content}" VerticalAlignment="Center"
                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                        </DockPanel>
+                            <c:Icon x:Name="columnIcon" Grid.Column="1" Kind="{TemplateBinding c:Ui.Icon}" Size="16"
+                                    Margin="0,0,6,0" Foreground="{DynamicResource Section.Sales}" />
+                            <c:Icon x:Name="sort" Grid.Column="2" Kind="chevron-down" Size="12" Margin="4,0,0,0"
+                                    Foreground="{DynamicResource Text.Muted}" Visibility="Collapsed" />
+                        </Grid>
                         <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Style="{StaticResource GridGripper}" />
                         <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Style="{StaticResource GridGripper}" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="c:Ui.Icon" Value="{x:Null}">
+                            <Setter TargetName="columnIcon" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="headerTitle" Property="TextWrapping" Value="Wrap" />
+                            <Setter TargetName="headerTitle" Property="TextTrimming" Value="None" />
+                        </Trigger>
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="columnIcon" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Content" Value="">
                             <Setter TargetName="columnIcon" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="SortDirection" Value="Ascending">

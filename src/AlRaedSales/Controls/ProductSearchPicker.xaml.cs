@@ -64,8 +64,7 @@ public partial class ProductSearchPicker : UserControl
         var transform = GetScreenTransform();
         var targetPoint = transform.Transform(target);
         var targetWidth = SearchBox.ActualWidth;
-        var desiredWidth = Math.Max(targetWidth, 900);
-        ResultsPopup.Width = Math.Min(desiredWidth, workArea.Width);
+        ResultsPopup.Width = Math.Min(targetWidth, workArea.Width);
         var availableHeight = Math.Max(
             workArea.Bottom - targetPoint.Y - SearchBox.ActualHeight,
             targetPoint.Y - workArea.Top);

@@ -58,7 +58,7 @@
                                     Content="{x:Static l:Lang.Btn_AddCustomer}" c:Ui.Icon="plus" Click="AddCustomer_Click" Visibility="Collapsed" />
                             <Grid>
                                 <ComboBox x:Name="CmbAccount" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
-                                <c:AccountPicker x:Name="CustomerPicker" Visibility="Collapsed" />
+                                <c:AccountPicker x:Name="CustomerPicker" MinWidth="140" Visibility="Collapsed" />
                             </Grid>
                         </DockPanel>
                     </StackPanel>
@@ -261,7 +261,8 @@
                 <Border x:Name="LinesPanel" Style="{StaticResource Card}" Padding="4">
                     <Grid>
                         <DataGrid x:Name="LinesGrid" IsReadOnly="False" CanUserSortColumns="False" />
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <StackPanel x:Name="EmptyLinesPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -272,8 +273,6 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <c:Icon Kind="box" Size="40" Foreground="{DynamicResource Text.Muted}"
-                                    HorizontalAlignment="Center" Margin="0,0,0,8" />
                             <TextBlock Text="{x:Static l:Lang.Doc_EmptyLines}" Style="{StaticResource Text.Body}"
                                        FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}" HorizontalAlignment="Center" />
                         </StackPanel>
@@ -332,7 +331,7 @@
                             <TextBlock x:Name="LblHeaderDiscount" Text="{x:Static l:Lang.Doc_HeaderDiscount}" Style="{StaticResource Text.Caption}" />
                         </DockPanel>
                         <DockPanel>
-                            <ComboBox x:Name="CmbHeaderDiscountKind" DockPanel.Dock="Right" Width="92"
+                            <ComboBox x:Name="CmbHeaderDiscountKind" DockPanel.Dock="Right" Width="140"
                                       DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="HeaderDiscountKind_Changed"
                                       Visibility="Collapsed" />
                             <TextBox x:Name="TxtDiscount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amounts_Changed" />
@@ -426,11 +425,11 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <WrapPanel x:Name="SaleFooterStats" Grid.Row="0" Grid.Column="0" FlowDirection="RightToLeft"
+                <WrapPanel x:Name="SaleFooterStats" Grid.Row="0" Grid.ColumnSpan="2" FlowDirection="RightToLeft"
                            VerticalAlignment="Center" />
-                <WrapPanel x:Name="SaleFooterToolbar" Grid.Row="0" Grid.Column="1" FlowDirection="RightToLeft"
+                <WrapPanel x:Name="SaleFooterToolbar" Grid.Row="1" Grid.Column="1" FlowDirection="RightToLeft"
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
-                <WrapPanel x:Name="SaleFooterPrimaryActions" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0"
+                <WrapPanel x:Name="SaleFooterPrimaryActions" Grid.Row="1" Grid.Column="0" Margin="0,6,0,0"
                            FlowDirection="RightToLeft" HorizontalAlignment="Left" />
                 </Grid>
             </Grid>
