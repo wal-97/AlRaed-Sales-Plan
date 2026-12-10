@@ -85,6 +85,7 @@ public static class SM
             new("cashboxes", Lang.Nav_CashBoxes, Permissions.AccountsManage, () => new PageAccounts(AccountKind.CashBox)),
             new("expenses", Lang.Nav_Expenses, Permissions.AccountsManage, () => new PageAccounts(AccountKind.Expense)),
             new("system-accounts", Lang.Nav_SystemAccounts, Permissions.AccountsManage, () => new PageAccounts(AccountKind.System)),
+            new("cashbox-balances", Lang.Nav_CashBoxBalances, Permissions.ReportsView, () => new PageCashBoxBalances()),
             new("statement", Lang.Nav_Statement, Permissions.ReportsView, () => new PageReports("accounts")),
         ]),
         Section("reports", Lang.Sec_Reports, "chart", "Section.Reports",

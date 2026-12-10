@@ -27,6 +27,7 @@ public static class ServiceRegistration
         s.AddSingleton<ServicesFolder.Posting.DocumentService>();
         s.AddSingleton<ServicesFolder.Posting.InstallmentService>();
         s.AddSingleton<ServicesFolder.Posting.ReportService>();
+        s.AddSingleton<ServicesFolder.Posting.CashBoxSalesDataServices>();
         s.AddSingleton<ServicesFolder.BackupService>();
         return s;
     }

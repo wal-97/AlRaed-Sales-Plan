@@ -917,6 +917,27 @@ F9  الدفع في القوائم</value>
   <data name="Nav_Statement" xml:space="preserve">
     <value>كشف حساب</value>
   </data>
+  <data name="Nav_CashBoxBalances" xml:space="preserve">
+    <value>أرصدة الحسابات</value>
+  </data>
+  <data name="CashBoxBalances_Title" xml:space="preserve">
+    <value>أرصدة الصناديق</value>
+  </data>
+  <data name="CashBoxBalances_Back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
+  <data name="CashBoxBalances_Box" xml:space="preserve">
+    <value>الصندوق</value>
+  </data>
+  <data name="CashBoxBalances_Total" xml:space="preserve">
+    <value>المجموع</value>
+  </data>
+  <data name="CashBoxBalances_IqdSales" xml:space="preserve">
+    <value>مبيعات الدينار</value>
+  </data>
+  <data name="CashBoxBalances_UsdSales" xml:space="preserve">
+    <value>مبيعات الدولار</value>
+  </data>
   <data name="Nav_StockIn" xml:space="preserve">
     <value>إدخال مخزني</value>
   </data>

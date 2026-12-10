@@ -7,7 +7,7 @@
         <TextBox x:Name="SearchBox" Style="{StaticResource Input.Search}"
                  c:Ui.Placeholder="{x:Static l:Lang.Hint_ProductPick}"
                  TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown" />
-        <Popup x:Name="ResultsPopup" Placement="Custom" PlacementTarget="{Binding ElementName=SearchBox}"
+        <Popup x:Name="ResultsPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=SearchBox}"
                StaysOpen="False" AllowsTransparency="True" FlowDirection="RightToLeft">
             <Border x:Name="PopupBorder" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}"
                     BorderThickness="1" CornerRadius="{StaticResource Radius.Control}" Padding="4">
