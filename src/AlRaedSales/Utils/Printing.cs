@@ -17,12 +17,34 @@ public static class Printing
 {
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
-    private const string Css = """
+    /// <summary>The shop at the top of every printout; loaded at sign-in and after it is edited in the settings.</summary>
+    public static StoreProfile Store { get; set; } = new();
+
+    /// <summary>The style for this device's paper: A4 pages, or an 80 mm receipt roll.</summary>
+    private static string Css => SD.Prefs.PaperSize == PaperSize.Receipt80
+        ? BaseCss + "@page{size:80mm auto;margin:3mm} body{margin:0;font-size:11px;width:74mm} h1{font-size:15px}"
+          + " th,td{padding:3px 2px} .totals{width:100%} @media print{body{margin:0}}"
+        : BaseCss;
+
+    /// <summary>The shop's name (or the program's, until it is set), with its phone and address under it.</summary>
+    private static string StoreHeader()
+    {
+        var sb = new StringBuilder($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
+        var contact = string.Join(" · ", new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (contact.Length > 0) sb.Append($"<div class=\"muted\">{E(contact)}</div>");
+        return sb.ToString();
+    }
+
+    private static string StoreFooter() => string.IsNullOrWhiteSpace(Store.InvoiceFooter) ? ""
+        : $"<p class=\"footer\">{E(Store.InvoiceFooter)}</p>";
+
+    private const string BaseCss = """
         body{font-family:'Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:24px;font-size:13px}
         h1{font-size:20px;margin:0 0 4px} .muted{opacity:.7} table{width:100%;border-collapse:collapse;margin-top:16px}
         th,td{border-bottom:1px solid silver;padding:6px 8px;text-align:right} th{background:whitesmoke}
         .num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums} .totals{margin-top:16px;width:320px;margin-right:auto}
-        .totals td{border:none;padding:3px 8px} .big{font-size:16px;font-weight:700} @media print{body{margin:8mm}}
+        .totals td{border:none;padding:3px 8px} .big{font-size:16px;font-weight:700} .footer{margin-top:20px;text-align:center;opacity:.8}
+        .doc{margin-top:6px} @media print{body{margin:8mm}}
         """;
 
     public static string DocumentHtml(Document d)
@@ -32,7 +54,7 @@ public static class Printing
         var sb = new StringBuilder();
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(EnumText.For(d.Type))} {d.Number}</title><style>{Css}</style></head>");
         sb.Append("<body onload=\"window.print()\">");
-        sb.Append($"<h1>{E(Lang.AppTitle)}</h1><div class=\"muted\">{E(EnumText.For(d.Type))} &nbsp; <b class=\"num\">#{d.Number}</b> &nbsp; {d.Date:yyyy/MM/dd}</div>");
+        sb.Append(StoreHeader()).Append($"<div class=\"muted doc\">{E(EnumText.For(d.Type))} &nbsp; <b class=\"num\">#{d.Number}</b> &nbsp; {d.Date:yyyy/MM/dd}</div>");
         var transfer = d.Type == DocumentType.AccountTransfer;
         var accountName = d.CustomerName ?? d.Account?.Name;
         if (accountName is not null)
@@ -71,7 +93,7 @@ public static class Printing
             sb.Append($"<table class=\"totals\"><tr class=\"big\"><td>{E(Lang.Lbl_Amount)}</td><td class=\"num\">{M(d.Amount)}</td></tr></table>");
         }
         if (!string.IsNullOrWhiteSpace(d.Notes)) sb.Append($"<p>{E(Lang.Lbl_Notes)}: {E(d.Notes)}</p>");
-        sb.Append("</body></html>");
+        sb.Append(StoreFooter()).Append("</body></html>");
         return sb.ToString();
     }
 
@@ -81,7 +103,8 @@ public static class Printing
     {
         var sb = new StringBuilder();
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(title)}</title><style>{Css}</style></head>");
-        sb.Append($"<body onload=\"window.print()\"><h1>{E(title)}</h1><div class=\"muted\">{E(subtitle)}</div><table><tr>");
+        sb.Append("<body onload=\"window.print()\">").Append(StoreHeader())
+          .Append($"<h2>{E(title)}</h2><div class=\"muted\">{E(subtitle)}</div><table><tr>");
         foreach (var h in headers) sb.Append($"<th>{E(h)}</th>");
         sb.Append("</tr>");
         foreach (var r in rows)

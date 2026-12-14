@@ -165,6 +165,17 @@ public class Account
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>The shop printed at the top of every printout. One row (Id 1); empty until the administrator fills it.</summary>
+public class StoreProfile
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string? Phone { get; set; }
+    public string? Address { get; set; }
+    /// <summary>A short line printed under every document, such as a return policy or a thank-you note.</summary>
+    public string? InvoiceFooter { get; set; }
+}
+
 public class ExchangeRate
 {
     public int Id { get; set; }

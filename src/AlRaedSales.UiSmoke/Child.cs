@@ -109,7 +109,14 @@ internal sealed class Child(string desktop, string connection, string outDir, in
                 await Screen($"{theme}/admin-{item.Key}", () => { SD.Main!.OpenPage(item); return Task.CompletedTask; });
             await Screen($"{theme}/admin-doc-sale", () => SD.Main!.OpenDocument(DocumentType.Sale, data.PostedSale));
             await Screen($"{theme}/admin-doc-receipt", () => SD.Main!.OpenDocument(DocumentType.Receipt, data.PostedReceipt));
-            await Screen($"{theme}/admin-statement-main-box", ShowMainBoxStatement);
+            await Screen($"{theme}/admin-statement-main-box", () => ShowMainBoxStatement(false));
+            await Screen($"{theme}/admin-statement-type-summary", () => ShowMainBoxStatement(true));
+            await Screen($"{theme}/admin-report-stock-alerts", () => ShowReport("rep-stock", AlRaedSales.UI.Pages.Reports.ReportKind.StockAlerts));
+            await Screen($"{theme}/admin-report-cashbox-day", () => ShowReport("rep-accounts", AlRaedSales.UI.Pages.Reports.ReportKind.CashBoxDay));
+            await Screen($"{theme}/admin-report-audit", () => ShowReport("audit", AlRaedSales.UI.Pages.Reports.ReportKind.Audit));
+            await Screen($"{theme}/admin-report-sales-detailed", ShowDetailedSales);
+            foreach (var (tab, index) in new[] { ("expiry", 2), ("alerts", 3), ("other", 4) })
+                await Screen($"{theme}/admin-product-{tab}", () => ShowProductTab(index));
         }
 
         await Screen("light/admin-product-search", async () =>
@@ -138,8 +145,44 @@ internal sealed class Child(string desktop, string connection, string outDir, in
         await Screen("light/cashier-cashier", () => { SD.Main!.OpenPage(SM.Find("cashier")!); return Task.CompletedTask; });
     }
 
+    /// <summary>A tab of the product card that the plain page shot does not show.</summary>
+    private static async Task ShowProductTab(int index)
+    {
+        SD.Main!.OpenPage(SM.Find("products")!);
+        var page = SD.Main.CurrentPage as FrameworkElement ?? throw new InvalidOperationException("products page did not open");
+        var tabs = page.FindName("ProductTabs") as TabControl ?? throw new InvalidOperationException("product tabs were not found");
+        if (!await Until(() => page.IsLoaded, 10_000)) throw new InvalidOperationException("products page did not load");
+        await Settle(800); // the page shows a new product (first tab) once its lists load
+        tabs.SelectedIndex = index;
+        if (!await Until(() => tabs.SelectedIndex == index, 5_000)) throw new InvalidOperationException("product tab did not open");
+    }
+
+    /// <summary>Opens a report menu on one report and waits for its rows (the seeded data fills each of them).</summary>
+    private static async Task ShowReport(string menu, AlRaedSales.UI.Pages.Reports.ReportKind kind)
+    {
+        SD.Main!.OpenPage(SM.Find(menu)!);
+        var page = SD.Main.CurrentPage as AlRaedSales.UI.Pages.Reports.PageReports
+            ?? throw new InvalidOperationException($"{menu} did not open");
+        await page.ShowReport(kind);
+        var grid = page.FindName("ResultGrid") as DataGrid ?? throw new InvalidOperationException("result grid was not found");
+        if (!await Until(() => grid.Items.Count > 0, 10_000)) throw new InvalidOperationException($"{kind} showed no rows");
+    }
+
+    /// <summary>The sales log switched to detailed: the switch alone shows the lines, with their product column.</summary>
+    private static async Task ShowDetailedSales()
+    {
+        await ShowReport("sales-log", AlRaedSales.UI.Pages.Reports.ReportKind.Sales);
+        var page = (AlRaedSales.UI.Pages.Reports.PageReports)SD.Main!.CurrentPage!;
+        var grid = (DataGrid)page.FindName("ResultGrid");
+        string[] Headers() => grid.Columns.Select(c => c.Header?.ToString() ?? "").ToArray();
+        if (Headers().Contains(Lang.Col_Product)) throw new InvalidOperationException("the general list shows a product column");
+        ((CheckBox)page.FindName("ChkDetailed")).IsChecked = true;
+        if (!await Until(() => Headers().Contains(Lang.Col_Product), 10_000))
+            throw new InvalidOperationException("the detailed switch did not show the lines");
+    }
+
     /// <summary>The accounts report with a real statement of the seeded main cash box: header, counterparty and balances.</summary>
-    private static async Task ShowMainBoxStatement()
+    private static async Task ShowMainBoxStatement(bool typeSummary)
     {
         SD.Main!.OpenPage(SM.Find("rep-accounts")!);
         var page = SD.Main.CurrentPage as AlRaedSales.UI.Pages.Reports.PageReports
@@ -153,6 +196,15 @@ internal sealed class Child(string desktop, string connection, string outDir, in
         all.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         var header = page.FindName("StatementHeader") as FrameworkElement ?? throw new InvalidOperationException("statement header was not found");
         if (!await Until(() => header.IsVisible, 10_000)) throw new InvalidOperationException("the statement did not show");
+        if (!typeSummary) return;
+        // The summary switch must stay reachable while the summary shows, so it can be turned off again.
+        var toggle = page.FindName("ChkTypeSummary") as CheckBox ?? throw new InvalidOperationException("summary switch was not found");
+        toggle.IsChecked = true;
+        await Settle(300);
+        var summary = page.FindName("StatementSummaryGrid") as FrameworkElement ?? throw new InvalidOperationException("summary was not found");
+        if (!summary.IsVisible || toggle.ActualHeight == 0 || !toggle.IsVisible) throw new InvalidOperationException("the summary hid its own switch");
+        var top = toggle.TranslatePoint(new Point(0, 0), header).Y;
+        if (top < 0 || top + toggle.ActualHeight > header.ActualHeight + 1) throw new InvalidOperationException("the summary switch is clipped");
     }
 
     private async Task ExerciseCustomerInput(SmokeData data)
@@ -262,11 +314,21 @@ internal sealed class Child(string desktop, string connection, string outDir, in
     private static readonly System.Text.RegularExpressions.Regex TypeName =
         new(@"\b(?:Domain|EntityDB|Utility|AlRaedSales|System)\.[A-Za-z_.]*[A-Z]\w*\b|\w+\.(?:Models|Posting)\.\w+");
 
+    /// <summary>Enum values that have a text in Lang different from their name: showing the bare name is a missing converter.</summary>
+    private static readonly HashSet<string> EnumNames = typeof(Utility.Currency).Assembly.GetTypes()
+        .Concat(typeof(AlRaedSales.UI.Pages.Reports.ReportKind).Assembly.GetTypes())
+        .Concat(typeof(ReportService).Assembly.GetTypes())
+        .Where(t => t.IsEnum && t.IsPublic)
+        .SelectMany(t => Enum.GetNames(t).Where(n =>
+            Lang.ResourceManager.GetString($"Enum_{t.Name}_{n}", Lang.Culture) is { } text && text != n))
+        .ToHashSet();
+
     private void Shot(FrameworkElement element, string name)
     {
         // A shown text that is a .NET type name means an object was displayed without its display member.
         foreach (var text in Texts(element).Distinct())
             if (TypeName.IsMatch(text)) Fail("type-name", $"shown text is a type name: {text}");
+            else if (EnumNames.Contains(text)) Fail("enum-name", $"shown text is an untranslated enum value: {text}");
 
         var path = Path.Combine(outDir, name.Replace('/', Path.DirectorySeparatorChar) + ".png");
         if (Capture.Save(element, path)) _shots.Add(name);

@@ -4,7 +4,9 @@ using AlRaedSales.Controls;
 using AlRaedSales.Themes;
 using AlRaedSales.Utils;
 using Domain.Security;
+using Domain.Models;
 using EntityDB.ServicesFolder;
+using EntityDB.ServicesFolder.MasterFolder;
 using Utility;
 using Utility.Properties.Langs;
 using ThemeMode = Utility.ThemeMode;
@@ -30,14 +32,48 @@ public partial class PageSettings : UserControl
             swatch.Checked += (_, _) => { if (!_loading) Apply((string)swatch.Tag); };
             Swatches.Children.Add(swatch);
         }
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
             Show();
-            BackupCard.Visibility = SD.User.Has(Permissions.SettingsManage) ? Visibility.Visible : Visibility.Collapsed;
+            var admin = SD.User.Has(Permissions.SettingsManage);
+            BackupCard.Visibility = StoreCard.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
+            if (admin) await ShowStore();
         };
     }
 
     private string? _lastBackup;
+
+    private async Task ShowStore()
+    {
+        var store = await SD.Get<StoreProfileDataServices>().Get();
+        TxtStoreName.Text = store.Name;
+        TxtStorePhone.Text = store.Phone ?? "";
+        TxtStoreAddress.Text = store.Address ?? "";
+        TxtStoreFooter.Text = store.InvoiceFooter ?? "";
+    }
+
+    private async void SaveStore_Click(object sender, RoutedEventArgs e)
+    {
+        BtnSaveStore.IsEnabled = false;
+        try
+        {
+            var r = await SD.Get<StoreProfileDataServices>().Save(new StoreProfile
+            {
+                Name = TxtStoreName.Text, Phone = TxtStorePhone.Text, Address = TxtStoreAddress.Text, InvoiceFooter = TxtStoreFooter.Text,
+            });
+            if (!SD.Report(r)) return;
+            SD.Main?.RefreshStore();
+            SD.Notify(Lang.Msg_Saved, NotifyKind.Success);
+        }
+        finally { BtnSaveStore.IsEnabled = true; }
+    }
+
+    private void Paper_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SD.Prefs.PaperSize = sender == PaperReceipt ? PaperSize.Receipt80 : PaperSize.A4;
+        SD.SavePrefs();
+    }
 
     private async void Backup_Click(object sender, RoutedEventArgs e)
     {
@@ -81,6 +117,7 @@ public partial class PageSettings : UserControl
         HexPreview.Background = ThemeManager.SwatchBrush(p.PrimaryColor);
         (p.ThemeMode switch { ThemeMode.Dark => ModeDark, ThemeMode.System => ModeSystem, _ => ModeLight }).IsChecked = true;
         ChkAutoNav.IsChecked = p.NavCollapsed is null;
+        (p.PaperSize == PaperSize.Receipt80 ? PaperReceipt : PaperA4).IsChecked = true;
         _loading = false;
     }
 

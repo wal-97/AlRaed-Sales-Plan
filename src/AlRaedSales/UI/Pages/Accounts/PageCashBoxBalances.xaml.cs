@@ -42,7 +42,8 @@ public partial class PageCashBoxBalances : UserControl
         if (version != _requestVersion) return;
 
         CashBoxesGrid.ItemsSource = balances.Select(r => new CashBoxBalanceView(r.CashBoxId, r.CashBoxName,
-            Money(r.TotalIqd, Currency.IQD), Money(r.TotalUsd, Currency.USD))).ToList();
+            Money(r.TotalIqd, Currency.IQD), Money(r.TotalUsd, Currency.USD),
+            Money(r.BalanceIqd, Currency.IQD), Money(r.BalanceUsd, Currency.USD))).ToList();
         _summaryIqd = balances.Sum(r => r.TotalIqd);
         _summaryUsd = balances.Sum(r => r.TotalUsd);
         if (DetailsView.Visibility != Visibility.Visible) TxtTotals.Text = TotalsText(_summaryIqd, _summaryUsd);
@@ -96,7 +97,7 @@ public partial class PageCashBoxBalances : UserControl
     private static string TotalsText(decimal iqd, decimal usd) =>
         $"{Lang.CashBoxBalances_Total}: {Money(iqd, Currency.IQD)}    {Money(usd, Currency.USD)}";
 
-    private sealed record CashBoxBalanceView(int Id, string Name, string Iqd, string Usd);
+    private sealed record CashBoxBalanceView(int Id, string Name, string Iqd, string Usd, string BalanceIqd, string BalanceUsd);
     private sealed record CashBoxDetailView(string ProductName, string Quantity, string CurrencyName,
         string SalePrice, string Total, string WarehouseName);
 }

@@ -49,8 +49,18 @@ public partial class App : Application
             new FrameworkPropertyMetadata(cairo));
 
         InputCommands.Register();
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TabControl), System.Windows.Controls.Primitives.Selector.SelectionChangedEvent,
+            new System.Windows.Controls.SelectionChangedEventHandler(BringSelectedTabIntoView));
         SD.Prefs = prefs;
         ThemeManager.ApplySaved(SD.Prefs);
+    }
+
+    /// <summary>A tab strip that overflows scrolls the newly selected tab fully into view, so its title is never cut off.</summary>
+    private static void BringSelectedTabIntoView(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, sender) || sender is not System.Windows.Controls.TabControl tabs) return;
+        if (tabs.ItemContainerGenerator.ContainerFromItem(tabs.SelectedItem) is System.Windows.Controls.TabItem tab)
+            tab.Dispatcher.BeginInvoke(() => tab.BringIntoView(), DispatcherPriority.Loaded);
     }
 
     /// <summary>"Follow the system" mode re-reads the Windows light/dark preference when it changes.</summary>

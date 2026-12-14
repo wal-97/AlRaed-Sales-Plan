@@ -19,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<StoreProfile> StoreProfiles => Set<StoreProfile>();
     public DbSet<Sequence> Sequences => Set<Sequence>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentLine> DocumentLines => Set<DocumentLine>();
@@ -161,6 +162,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Notes).HasMaxLength(1000);
         });
 
+        m.Entity<StoreProfile>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Address).HasMaxLength(400);
+            e.Property(x => x.InvoiceFooter).HasMaxLength(500);
+        });
         m.Entity<ExchangeRate>(e =>
         {
             e.Property(x => x.Date).HasColumnType("date");

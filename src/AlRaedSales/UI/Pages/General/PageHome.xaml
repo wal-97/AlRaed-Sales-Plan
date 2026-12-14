@@ -29,9 +29,21 @@
                 </StackPanel>
             </DockPanel>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                <WrapPanel x:Name="QuickCards" />
-            </ScrollViewer>
+            <DockPanel Grid.Row="1">
+                <!-- Stock alerts from the product cards: shown only when there is something to act on. -->
+                <Border x:Name="AlertsStrip" DockPanel.Dock="Top" Style="{StaticResource Panel.Tint}" Margin="0,0,0,14" Padding="12,8"
+                        Visibility="Collapsed">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{x:Static l:Lang.Home_ShowAlerts}" Style="{StaticResource Btn.Ghost}"
+                                c:Ui.Icon="chevron-left" Click="ShowAlerts_Click" Margin="0" />
+                        <c:Icon Kind="alert" Size="18" Foreground="{DynamicResource Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock x:Name="TxtAlerts" Style="{StaticResource Text.Body}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <WrapPanel x:Name="QuickCards" />
+                </ScrollViewer>
+            </DockPanel>
 
             <DockPanel Grid.Row="2">
                 <TextBlock x:Name="TxtWelcome" DockPanel.Dock="Left" FontSize="{StaticResource Size.Body}" FontWeight="SemiBold"

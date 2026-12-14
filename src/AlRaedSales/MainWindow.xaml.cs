@@ -45,6 +45,7 @@ public partial class MainWindow : AppWindow
             UpdateThemeButton();
             OpenPage(SM.Home);
             RefreshRate();
+            RefreshStore();
         };
     }
 
@@ -218,6 +219,13 @@ public partial class MainWindow : AppWindow
         if (request != _rateRequest) return;
         BtnRate.Content = rate is { } r ? string.Format(Lang.Top_Rate, AppCulture.FormatQuantity(r)) : "";
         BtnRate.Visibility = rate is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Reads the shop printed on every printout (after sign-in and after the settings save it).</summary>
+    public async void RefreshStore()
+    {
+        try { Printing.Store = await SD.Get<StoreProfileDataServices>().Get(); }
+        catch (Exception ex) { ErrorLog.Write(ex); }
     }
 
     private void Rate_Click(object sender, RoutedEventArgs e)

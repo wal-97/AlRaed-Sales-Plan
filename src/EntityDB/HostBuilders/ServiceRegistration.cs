@@ -23,6 +23,7 @@ public static class ServiceRegistration
         s.AddSingleton<WarehouseDataServices>();
         s.AddSingleton<AccountDataServices>();
         s.AddSingleton<ExchangeRateDataServices>();
+        s.AddSingleton<StoreProfileDataServices>();
         s.AddSingleton<ProductDataServices>();
         s.AddSingleton<ServicesFolder.Posting.DocumentService>();
         s.AddSingleton<ServicesFolder.Posting.InstallmentService>();

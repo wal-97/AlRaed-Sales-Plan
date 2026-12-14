@@ -288,7 +288,7 @@
                     <Border DockPanel.Dock="Top" Background="{DynamicResource Surface.Hover}" CornerRadius="{StaticResource Radius.Control}" Padding="2"
                             Margin="0,0,0,10">
                         <UniformGrid Rows="1">
-                            <RadioButton x:Name="TabPrevious" Style="{StaticResource Segment}" GroupName="helper" Content="{x:Static l:Lang.Doc_Previous}"
+                            <RadioButton x:Name="TabPrevious" Style="{StaticResource Segment}" GroupName="helper" Content="{x:Static l:Lang.Doc_PreviousShort}" ToolTip="{x:Static l:Lang.Doc_Previous}"
                                          IsChecked="True" Checked="Helper_Checked" />
                             <RadioButton x:Name="TabDrafts" Style="{StaticResource Segment}" GroupName="helper" Content="{x:Static l:Lang.Doc_Drafts}"
                                          Checked="Helper_Checked" />

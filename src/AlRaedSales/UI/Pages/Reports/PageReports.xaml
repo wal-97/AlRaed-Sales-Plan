@@ -72,12 +72,12 @@
                     <TextBlock Text="{x:Static l:Lang.Rep_To}" Style="{StaticResource Text.Label}" />
                     <DatePicker x:Name="DpTo" />
                 </StackPanel>
-                <StackPanel x:Name="FAccount" Width="280" Margin="0,0,12,0">
+                <StackPanel x:Name="FAccount" Width="250" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
                     <ComboBox x:Name="CmbAccount" ItemTemplate="{StaticResource AccountItem}" SelectedValuePath="Value"
                               IsTextSearchEnabled="True" TextSearch.TextPath="Text" MaxDropDownHeight="420" />
                 </StackPanel>
-                <StackPanel x:Name="FStatementNote" Width="300" Margin="0,0,12,0">
+                <StackPanel x:Name="FStatementNote" Width="180" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Rep_Note}" Style="{StaticResource Text.Label}" />
                     <TextBox x:Name="TxtStatementNote" />
                 </StackPanel>
@@ -97,15 +97,20 @@
                     <TextBlock Text="{x:Static l:Lang.Rep_GroupBy}" Style="{StaticResource Text.Label}" />
                     <ComboBox x:Name="CmbBy" DisplayMemberPath="Text" SelectedValuePath="Value" />
                 </StackPanel>
+                <StackPanel x:Name="FUser" Width="200" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_User}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbUser" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
                 <StackPanel x:Name="FDetailed" VerticalAlignment="Bottom" Margin="0,0,12,8">
-                    <CheckBox x:Name="ChkDetailed" Style="{StaticResource Toggle}" Content="{x:Static l:Lang.Rep_Detailed}" />
+                    <CheckBox x:Name="ChkDetailed" Style="{StaticResource Toggle}" Content="{x:Static l:Lang.Rep_Detailed}"
+                              Checked="Detailed_Changed" Unchecked="Detailed_Changed" />
                 </StackPanel>
             </WrapPanel>
         </Border>
 
-        <DockPanel Grid.Row="2" MinHeight="220">
+        <DockPanel Grid.Row="2" MinHeight="200">
         <!-- Statement header: whose statement, for which period, and its balances at a glance. -->
-        <Border x:Name="StatementHeader" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10"
+        <Border x:Name="StatementHeader" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8"
                 Visibility="Collapsed">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0" MinWidth="220">
@@ -116,38 +121,47 @@
                             <TextBlock Text="{Binding KindText}" FontSize="12" FontWeight="SemiBold" />
                         </Border>
                     </StackPanel>
-                    <TextBlock x:Name="TxtStatementPeriod" Style="{StaticResource Text.Caption}" Margin="0,4,0,0" />
-                    <TextBlock x:Name="TxtStatementCount" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,2,0,0">
+                        <Run x:Name="TxtStatementPeriod" /><Run Text="  ·  " /><Run x:Name="TxtStatementCount" />
+                    </TextBlock>
                     <CheckBox x:Name="ChkTypeSummary" Style="{StaticResource Toggle}" Content="{x:Static l:Lang.Rep_ShowTypeSummary}"
-                              Margin="0,6,0,0" Checked="TypeSummary_Changed" Unchecked="TypeSummary_Changed" />
+                              Margin="0,4,0,0" Checked="TypeSummary_Changed" Unchecked="TypeSummary_Changed" />
                 </StackPanel>
                 <UniformGrid Columns="4" Rows="1" VerticalAlignment="Center">
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,5">
                         <StackPanel>
                             <TextBlock Text="{x:Static l:Lang.Rep_OpeningIqd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtOpeningIqd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                            <TextBlock x:Name="TxtOpeningIqdStatus" Style="{StaticResource Text.Caption}" />
+                            <DockPanel>
+                                <TextBlock x:Name="TxtOpeningIqdStatus" DockPanel.Dock="Left" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="TxtOpeningIqd" Style="{StaticResource Text.H3}" Margin="0,2,0,0" FlowDirection="LeftToRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,5">
                         <StackPanel>
                             <TextBlock Text="{x:Static l:Lang.Rep_OpeningUsd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtOpeningUsd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                            <TextBlock x:Name="TxtOpeningUsdStatus" Style="{StaticResource Text.Caption}" />
+                            <DockPanel>
+                                <TextBlock x:Name="TxtOpeningUsdStatus" DockPanel.Dock="Left" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="TxtOpeningUsd" Style="{StaticResource Text.H3}" Margin="0,2,0,0" FlowDirection="LeftToRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,5">
                         <StackPanel>
                             <TextBlock Text="{x:Static l:Lang.Rep_ClosingIqd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtClosingIqd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                            <TextBlock x:Name="TxtClosingIqdStatus" Style="{StaticResource Text.Caption}" />
+                            <DockPanel>
+                                <TextBlock x:Name="TxtClosingIqdStatus" DockPanel.Dock="Left" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="TxtClosingIqd" Style="{StaticResource Text.H3}" Margin="0,2,0,0" FlowDirection="LeftToRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,5">
                         <StackPanel>
                             <TextBlock Text="{x:Static l:Lang.Rep_ClosingUsd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtClosingUsd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                            <TextBlock x:Name="TxtClosingUsdStatus" Style="{StaticResource Text.Caption}" />
+                            <DockPanel>
+                                <TextBlock x:Name="TxtClosingUsdStatus" DockPanel.Dock="Left" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="TxtClosingUsd" Style="{StaticResource Text.H3}" Margin="0,2,0,0" FlowDirection="LeftToRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -155,6 +169,16 @@
         </Border>
         <Grid>
             <DataGrid x:Name="ResultGrid" AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn" />
+            <!-- The per-type summary takes the movements' place while its switch is on, so it never squeezes the header. -->
+            <DataGrid x:Name="StatementSummaryGrid" Visibility="Collapsed"
+                      AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_Type}" Binding="{Binding Type}" Width="2*" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_Count}" Binding="{Binding Count}" Width="90" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalIqd}" Binding="{Binding Iqd, StringFormat={}{0:#,0.####}}" Width="*" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalUsd}" Binding="{Binding Usd, StringFormat={}{0:#,0.####}}" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
             <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <c:Icon Kind="inbox" Size="40" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Center" />
                 <TextBlock x:Name="TxtEmpty" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Text.Muted}" Margin="0,10,0,0"
@@ -162,19 +186,6 @@
             </StackPanel>
         </Grid>
         </DockPanel>
-
-        <Border x:Name="StatementSummary" Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="10"
-                Visibility="Collapsed">
-            <DataGrid x:Name="StatementSummaryGrid" MaxHeight="160"
-                      AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="{x:Static l:Lang.Col_Type}" Binding="{Binding Type}" Width="2*" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Col_Count}" Binding="{Binding Count}" Width="70" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalIqd}" Binding="{Binding Iqd, StringFormat={}{0:#,0.####}}" Width="*" />
-                    <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalUsd}" Binding="{Binding Usd, StringFormat={}{0:#,0.####}}" Width="*" />
-                </DataGrid.Columns>
-            </DataGrid>
-        </Border>
 
         <Border Grid.Row="4" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
             <DockPanel>

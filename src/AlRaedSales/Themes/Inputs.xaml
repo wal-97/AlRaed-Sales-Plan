@@ -19,7 +19,7 @@
                 <Grid>
                     <ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                   Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Auto" />
-                    <TextBlock x:Name="placeholder" Text="{TemplateBinding c:Ui.Placeholder}" Margin="12,0" IsHitTestVisible="False"
+                    <TextBlock x:Name="placeholder" Text="{TemplateBinding c:Ui.Placeholder}" FlowDirection="RightToLeft" Margin="12,0" IsHitTestVisible="False"
                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Foreground="{DynamicResource Text.Muted}"
                                Visibility="Collapsed" />
                 </Grid>
@@ -107,7 +107,7 @@
                                 <Grid>
                                     <ScrollViewer x:Name="PART_ContentHost" Margin="8,0" VerticalAlignment="Center" Focusable="False"
                                                   HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
-                                    <TextBlock x:Name="placeholder" Text="{TemplateBinding c:Ui.Placeholder}" Margin="10,0" IsHitTestVisible="False"
+                                    <TextBlock x:Name="placeholder" Text="{TemplateBinding c:Ui.Placeholder}" FlowDirection="RightToLeft" Margin="10,0" IsHitTestVisible="False"
                                                VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}" Visibility="Collapsed" />
                                 </Grid>
                             </DockPanel>

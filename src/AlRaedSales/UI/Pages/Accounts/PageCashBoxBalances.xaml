@@ -28,6 +28,8 @@
                         <DataGridTextColumn Header="{x:Static l:Lang.CashBoxBalances_Box}" Binding="{Binding Name}" Width="2*" />
                         <DataGridTextColumn Header="{x:Static l:Lang.CashBoxBalances_IqdSales}" Binding="{Binding Iqd}" Width="*" />
                         <DataGridTextColumn Header="{x:Static l:Lang.CashBoxBalances_UsdSales}" Binding="{Binding Usd}" Width="*" />
+                        <DataGridTextColumn Header="{x:Static l:Lang.CashBoxBalances_IqdBalance}" Binding="{Binding BalanceIqd}" Width="*" />
+                        <DataGridTextColumn Header="{x:Static l:Lang.CashBoxBalances_UsdBalance}" Binding="{Binding BalanceUsd}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>

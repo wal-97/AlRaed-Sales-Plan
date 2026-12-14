@@ -6,7 +6,9 @@ using Utility;
 
 namespace EntityDB.ServicesFolder.Posting;
 
-public sealed record CashBoxSalesTotalRow(int CashBoxId, string CashBoxName, decimal TotalIqd, decimal TotalUsd);
+/// <summary>A cash box's sales on the day, and its actual balance (cash on hand) at the end of that day.</summary>
+public sealed record CashBoxSalesTotalRow(int CashBoxId, string CashBoxName, decimal TotalIqd, decimal TotalUsd,
+    decimal BalanceIqd = 0, decimal BalanceUsd = 0);
 public sealed record CashBoxSalesDetailRow(string ProductName, decimal Quantity, Currency Currency, decimal SalePrice,
     decimal Total, string WarehouseName);
 
@@ -25,10 +27,20 @@ public sealed class CashBoxSalesDataServices(AppDbContextFactory factory, UserCo
                 g.Where(d => d.Currency == Currency.IQD).Sum(d => SignedAmount(d, d.LinesNet)),
                 g.Where(d => d.Currency == Currency.USD).Sum(d => SignedAmount(d, d.LinesNet))));
 
+        var boxIds = boxes.Select(b => b.Id).ToList();
+        var balances = (await (from l in db.JournalLines
+                               join e in db.JournalEntries on l.EntryId equals e.Id
+                               where boxIds.Contains(l.AccountId) && e.Date <= date
+                               group l by new { l.AccountId, l.Currency } into g
+                               select new { g.Key.AccountId, g.Key.Currency, Balance = g.Sum(x => x.Debit - x.Credit) })
+                .ToListAsync())
+            .ToDictionary(x => (x.AccountId, x.Currency), x => x.Balance);
+
         return boxes.Select(box =>
         {
             var amount = totals.GetValueOrDefault(box.Id);
-            return new CashBoxSalesTotalRow(box.Id, box.Name, amount?.Iqd ?? 0, amount?.Usd ?? 0);
+            return new CashBoxSalesTotalRow(box.Id, box.Name, amount?.Iqd ?? 0, amount?.Usd ?? 0,
+                balances.GetValueOrDefault((box.Id, Currency.IQD)), balances.GetValueOrDefault((box.Id, Currency.USD)));
         }).ToList();
     }
 

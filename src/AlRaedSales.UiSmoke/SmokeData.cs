@@ -53,6 +53,7 @@ internal sealed class SmokeData
         var milk = Ok(await products.Save(new Product
         {
             Name = "حليب طويل الأجل", GroupId = group, TrackBatches = true,
+            MinimumQuantityAlertEnabled = true, MinimumQuantityAlertValue = 1_000,
             Units = [new ProductUnit { Name = "علبة", Factor = 1, IsBase = true,
                 Prices = [new ProductPrice { PriceLevel = PriceLevel.Retail, Currency = Currency.IQD, Value = 1_500 }] }],
         }), "batch product");

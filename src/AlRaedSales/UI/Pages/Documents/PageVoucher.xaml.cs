@@ -211,7 +211,7 @@ public partial class PageVoucher : UserControl, IDirtyAware
         ApplyState();
         IsDirty = false;
         ShowAllocated();
-        if (IsTransfer) await ShowTransferBalances();
+        await ShowBalance();
     }
 
     private void ApplyState()

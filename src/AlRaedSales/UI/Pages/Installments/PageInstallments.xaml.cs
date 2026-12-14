@@ -27,9 +27,11 @@ public partial class PageInstallments : UserControl
     private int? _pendingSaleId;
     private int? _formSaleId;
 
-    public PageInstallments()
+    /// <param name="dueMode">Opens on the due list (the "due installments" menu) instead of a new plan.</param>
+    public PageInstallments(bool dueMode = false)
     {
         InitializeComponent();
+        if (dueMode) ModeDue.IsChecked = true;
         DpFirst.SelectedDate = DateTime.Today.AddMonths(1);
         DpUntil.SelectedDate = DateTime.Today;
         BtnDiscount.Visibility = SD.User.Has(Permissions.InstallmentsDiscount) ? Visibility.Visible : Visibility.Collapsed;

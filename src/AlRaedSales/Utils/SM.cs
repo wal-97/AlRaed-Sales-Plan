@@ -48,7 +48,7 @@ public static class SM
             new("damage", Lang.Nav_Damage, Permissions.StockPost, Doc(DocumentType.Damage)),
             new("adjustment", Lang.Nav_Adjustment, Permissions.StockPost, Doc(DocumentType.StockAdjustment)),
             new("opening-stock", Lang.Nav_OpeningStock, Permissions.StockPost, Doc(DocumentType.OpeningStock)),
-            new("stock-log", Lang.Nav_StockLog, Permissions.ReportsView, () => new PageReports("stock")),
+            new("stock-log", Lang.Nav_StockLog, Permissions.ReportsView, () => new PageReports("stock-log")),
         ]),
         Section("sales", Lang.Sec_Sales, "cart", "Section.Sales",
         [
@@ -56,19 +56,19 @@ public static class SM
             new("cashier", Lang.Nav_Cashier, Permissions.SalesPost, Doc(DocumentType.Sale, cashier: true)),
             new("sale-return", Lang.Nav_SaleReturn, Permissions.SalesPost, Doc(DocumentType.SaleReturn)),
             new("quotation", Lang.Nav_Quotation, Permissions.SalesPost, Doc(DocumentType.Quotation)),
-            new("sales-log", Lang.Nav_PreviousLists, Permissions.ReportsView, () => new PageReports("lists")),
+            new("sales-log", Lang.Nav_PreviousLists, Permissions.ReportsView, () => new PageReports("sales-log")),
         ]),
         Section("purchases", Lang.Sec_Purchases, "truck", "Section.Purchases",
         [
             new("purchase", Lang.Nav_Purchase, Permissions.PurchasesPost, Doc(DocumentType.Purchase)),
             new("purchase-return", Lang.Nav_PurchaseReturn, Permissions.PurchasesPost, Doc(DocumentType.PurchaseReturn)),
-            new("purchases-log", Lang.Nav_PreviousLists, Permissions.ReportsView, () => new PageReports("lists")),
+            new("purchases-log", Lang.Nav_PreviousLists, Permissions.ReportsView, () => new PageReports("purchases-log")),
         ]),
         Section("installments", Lang.Sec_Installments, "calendar", "Section.Installments",
         [
             new("plan", Lang.Nav_PlanNew, Permissions.InstallmentsManage, () => new PageInstallments()),
             new("plan-pay", Lang.Nav_PlanPay, Permissions.ReceiptPost, Voucher(DocumentType.Receipt)),
-            new("plan-due", Lang.Nav_PlanDue, Permissions.InstallmentsManage, () => new PageInstallments()),
+            new("plan-due", Lang.Nav_PlanDue, Permissions.InstallmentsManage, () => new PageInstallments(dueMode: true)),
         ]),
         Section("vouchers", Lang.Sec_Vouchers, "receipt", "Section.Vouchers",
         [
@@ -77,7 +77,7 @@ public static class SM
             new("expense", Lang.Nav_Expense, Permissions.VouchersPost, Voucher(DocumentType.Expense)),
             new("account-opening", Lang.Nav_AccountOpening, Permissions.VouchersPost, Voucher(DocumentType.AccountOpening)),
             new("account-transfer", Lang.Nav_AccountTransfer, Permissions.AccountTransferPost, Voucher(DocumentType.AccountTransfer)),
-            new("vouchers-log", Lang.Nav_VouchersLog, Permissions.ReportsView, () => new PageReports("lists")),
+            new("vouchers-log", Lang.Nav_VouchersLog, Permissions.ReportsView, () => new PageReports("vouchers-log")),
         ]),
         Section("accounts", Lang.Sec_Accounts, "wallet", "Section.Accounts",
         [
@@ -95,7 +95,7 @@ public static class SM
             new("rep-profit", Lang.Nav_RepProfit, Permissions.CostProfitView, () => new PageReports("profit")),
             new("rep-stock", Lang.Nav_RepStock, Permissions.ReportsView, () => new PageReports("stock")),
             new("rep-accounts", Lang.Nav_RepAccounts, Permissions.ReportsView, () => new PageReports("accounts")),
-            new("rep-installments", Lang.Nav_RepInstallments, Permissions.InstallmentsManage, () => new PageInstallments()),
+            new("rep-installments", Lang.Nav_RepInstallments, Permissions.InstallmentsManage, () => new PageReports("installments")),
         ]),
         Section("admin", Lang.Sec_Admin, "shield", "Section.Admin",
         [

@@ -14,6 +14,8 @@ public sealed class UiPreferences
     public ThemeMode ThemeMode { get; set; } = ThemeMode.Light;
     /// <summary>null = collapse automatically below 1280 px; true/false = pinned by the user.</summary>
     public bool? NavCollapsed { get; set; }
+    /// <summary>Printing paper of this device (A4 or an 80 mm receipt printer).</summary>
+    public PaperSize PaperSize { get; set; } = PaperSize.A4;
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
@@ -34,6 +36,7 @@ public sealed class UiPreferences
         }
         if (!Rgb.TryParse(p.PrimaryColor, out _)) p.PrimaryColor = PrimaryShades.DefaultHex;
         if (!Enum.IsDefined(p.ThemeMode)) p.ThemeMode = ThemeMode.Light;
+        if (!Enum.IsDefined(p.PaperSize)) p.PaperSize = PaperSize.A4;
         return p;
     }
 
