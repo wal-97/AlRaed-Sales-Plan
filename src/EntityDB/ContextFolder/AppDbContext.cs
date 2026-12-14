@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProductGroup> ProductGroups => Set<ProductGroup>();
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductExpiryBatch> ProductExpiryBatches => Set<ProductExpiryBatch>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<ProductUnitName> ProductUnitNames => Set<ProductUnitName>();
     public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();
     public DbSet<ProductPrice> ProductPrices => Set<ProductPrice>();
@@ -91,6 +93,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Group).WithMany().HasForeignKey(x => x.GroupId);
             e.HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId);
             e.HasMany(x => x.Units).WithOne(x => x.Product).HasForeignKey(x => x.ProductId);
+            e.HasMany(x => x.ExpiryBatches).WithOne(x => x.Product).HasForeignKey(x => x.ProductId);
+            e.HasOne(x => x.Image).WithOne(x => x.Product).HasForeignKey<ProductImage>(x => x.ProductId);
+            e.ToTable(t => t.HasCheckConstraint("CK_Products_AlertSettings",
+                "[MinimumQuantityAlertValue] >= 0 AND [MaximumQuantityAlertValue] >= 0 AND "
+                + "[SafetyStockAlertValue] >= 0 AND [StagnationAlertDays] >= 0 AND [MonthlySalesTargetValue] >= 0 AND "
+                + "([MinimumQuantityAlertEnabled] = 0 OR [MaximumQuantityAlertEnabled] = 0 "
+                + "OR [MaximumQuantityAlertValue] > [MinimumQuantityAlertValue]) AND "
+                + "([MinimumQuantityAlertEnabled] = 0 OR [SafetyStockAlertEnabled] = 0 "
+                + "OR [SafetyStockAlertValue] <= [MinimumQuantityAlertValue])"));
+        });
+
+        m.Entity<ProductImage>(e =>
+        {
+            e.HasKey(x => x.ProductId);
+            e.Property(x => x.ProductId).ValueGeneratedNever();
+            e.Property(x => x.Data).HasColumnType("varbinary(max)");
+        });
+
+        m.Entity<ProductExpiryBatch>(e =>
+        {
+            e.Property(x => x.BatchNo).HasMaxLength(60);
+            e.Property(x => x.ExpiryDate).HasColumnType("date");
+            e.HasIndex(x => new { x.ProductId, x.BatchNo }).IsUnique().HasFilter("[BatchNo] IS NOT NULL");
         });
 
         m.Entity<ProductUnitName>(e =>
@@ -169,6 +194,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId);
             e.HasOne(x => x.TargetWarehouse).WithMany().HasForeignKey(x => x.TargetWarehouseId);
             e.HasOne(x => x.CashBox).WithMany().HasForeignKey(x => x.CashBoxId);
+            e.HasOne(x => x.TargetAccount).WithMany().HasForeignKey(x => x.TargetAccountId);
             e.HasOne<Document>().WithMany().HasForeignKey(x => x.SourceDocumentId);
             e.HasOne<Document>().WithMany().HasForeignKey(x => x.ReversalOfId);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.DocumentId);

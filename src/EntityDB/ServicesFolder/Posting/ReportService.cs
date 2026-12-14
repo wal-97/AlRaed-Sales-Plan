@@ -13,7 +13,8 @@ public sealed record DocReportRow(int DocumentId, DocumentType Type, long? Numbe
     decimal Gross, decimal Discount, decimal Net, decimal Paid, bool IsReversal, string? Product = null, decimal Quantity = 0, decimal Price = 0);
 public sealed record ProfitRow(string Key, decimal Sales, decimal Returns, decimal NetSales, decimal Cost, decimal Profit, decimal? MarginPercent);
 public sealed record StatementRow(DateOnly Date, int DocumentId, DocumentType? Type, long? Number, string? Note, decimal Debit, decimal Credit, decimal Balance);
-public sealed record StatementReportRow(DateOnly Date, int DocumentId, DocumentType? Type, long? Number, string? Note, string? Description,
+/// <summary>A statement line; Counterparty names the account on the other side of the movement (the cash box, the party, the target).</summary>
+public sealed record StatementReportRow(DateOnly Date, int DocumentId, DocumentType? Type, long? Number, string? Counterparty, string? Note, string? Description,
     decimal DebitIqd, decimal CreditIqd, decimal BalanceIqd, decimal DebitUsd, decimal CreditUsd, decimal BalanceUsd);
 public sealed record StockRow(int ProductId, string Product, string Warehouse, decimal Quantity, decimal? AverageCost, decimal? Value);
 public sealed record MovementRow(DateOnly Date, int DocumentId, DocumentType Type, long? Number, string Warehouse, decimal In, decimal Out, decimal Balance, decimal? UnitCost);
@@ -188,7 +189,8 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
                     join e in db.JournalEntries on l.EntryId equals e.Id
                     join d in db.Documents on e.DocumentId equals d.Id
                     where l.AccountId == accountId
-                    select new { e.Date, l.Currency, l.Debit, l.Credit, d.Id, d.Type, d.Number, d.ReversalOfId, d.Notes, LineId = l.Id };
+                    select new { e.Date, l.Currency, l.Debit, l.Credit, d.Id, d.Type, d.Number, d.ReversalOfId, d.Notes, LineId = l.Id,
+                                 l.EntryId, d.AccountId, d.CashBoxId, d.TargetAccountId };
 
         var openingIqd = from is null ? 0 : await lines.Where(x => x.Date < from.Value && x.Currency == Currency.IQD)
             .SumAsync(x => (decimal?)(x.Debit - x.Credit)) ?? 0;
@@ -199,11 +201,31 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
         if (to is not null) movementQuery = movementQuery.Where(x => x.Date <= to.Value);
         var movements = await movementQuery.OrderBy(x => x.Date).ThenBy(x => x.LineId).ToListAsync();
 
+        var entryIds = movements.Select(m => m.EntryId).Distinct().ToList();
+        var others = (await (from l in db.JournalLines
+                             join a in db.Accounts on l.AccountId equals a.Id
+                             where entryIds.Contains(l.EntryId) && l.AccountId != accountId
+                             select new { l.EntryId, l.AccountId, l.Currency, l.Debit, l.Credit, a.Name, a.IsSystem, l.Id })
+                .ToListAsync())
+            .ToLookup(x => x.EntryId);
+
+        // The other side of a line: a line of the same entry on the opposite side with the same currency and amount,
+        // preferring the document's own accounts (party, cash box, target), then ordinary accounts, then system ones.
+        string? Counterparty(int entryId, Currency currency, decimal debit, decimal credit, int? party, int? box, int? target)
+        {
+            var opposite = others[entryId].Where(o => o.Currency == currency && (debit > 0 ? o.Credit == debit : o.Debit == credit)).ToList();
+            if (opposite.Count == 0) opposite = others[entryId].Where(o => o.Currency == currency && (debit > 0 ? o.Credit > 0 : o.Debit > 0)).ToList();
+            return opposite
+                .OrderBy(o => o.AccountId == party || o.AccountId == box || o.AccountId == target ? 0 : o.IsSystem ? 2 : 1)
+                .ThenBy(o => o.Id)
+                .FirstOrDefault()?.Name;
+        }
+
         var balanceIqd = openingIqd;
         var balanceUsd = openingUsd;
         var result = new List<StatementReportRow>
         {
-            new(from ?? movements.FirstOrDefault()?.Date ?? DateOnly.FromDateTime(DateTime.Today), 0, null, null, "opening", null,
+            new(from ?? movements.FirstOrDefault()?.Date ?? DateOnly.FromDateTime(DateTime.Today), 0, null, null, null, "opening", null,
                 0, 0, openingIqd, 0, 0, openingUsd),
         };
         foreach (var movement in movements)
@@ -215,6 +237,8 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
             balanceIqd += debitIqd - creditIqd;
             balanceUsd += debitUsd - creditUsd;
             result.Add(new StatementReportRow(movement.Date, movement.Id, movement.Type, movement.Number,
+                Counterparty(movement.EntryId, movement.Currency, movement.Debit, movement.Credit,
+                    movement.AccountId, movement.CashBoxId, movement.TargetAccountId),
                 movement.ReversalOfId is null ? null : "reversal", movement.Notes,
                 debitIqd, creditIqd, balanceIqd, debitUsd, creditUsd, balanceUsd));
         }

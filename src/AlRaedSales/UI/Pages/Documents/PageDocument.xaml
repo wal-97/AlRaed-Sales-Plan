@@ -209,6 +209,8 @@
                         <TextBox x:Name="TxtBarcode" Style="{StaticResource Input.Ltr}" c:Ui.Placeholder="{x:Static l:Lang.Hint_Barcode}" MaxLength="64"
                                  KeyDown="Barcode_KeyDown" />
                         <c:ProductSearchPicker x:Name="ProductPicker" Grid.Column="1" Margin="6,0,0,0" />
+                        <TextBlock x:Name="TxtEntryHint" Grid.Column="1" Style="{StaticResource Text.Caption}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed" />
                         <Button x:Name="BtnToggleHelper" Grid.Column="7" Style="{StaticResource Btn.Icon}" c:Ui.Icon="chevrons-left"
                                 Width="24" Height="24" MinWidth="24"
                                 ToolTip="{x:Static l:Lang.Doc_Previous}" Click="ToggleHelper_Click" Visibility="Collapsed" />

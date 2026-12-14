@@ -35,6 +35,11 @@ public class Document
     public decimal Paid { get; set; }
     /// <summary>Voucher amount; for account opening: signed (+ debit / − credit).</summary>
     public decimal Amount { get; set; }
+    /// <summary>Account transfer only: the account that receives (debited); <see cref="AccountId"/> gives (credited).</summary>
+    public int? TargetAccountId { get; set; }
+    public Account? TargetAccount { get; set; }
+    /// <summary>Account transfer only: dollars moved alongside <see cref="Amount"/> (dinars); 0 elsewhere.</summary>
+    public decimal UsdAmount { get; set; }
     public string? Notes { get; set; }
     public string? Reason { get; set; }
     public int? SourceDocumentId { get; set; }

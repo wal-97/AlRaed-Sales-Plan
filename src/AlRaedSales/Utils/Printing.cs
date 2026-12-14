@@ -33,8 +33,12 @@ public static class Printing
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(EnumText.For(d.Type))} {d.Number}</title><style>{Css}</style></head>");
         sb.Append("<body onload=\"window.print()\">");
         sb.Append($"<h1>{E(Lang.AppTitle)}</h1><div class=\"muted\">{E(EnumText.For(d.Type))} &nbsp; <b class=\"num\">#{d.Number}</b> &nbsp; {d.Date:yyyy/MM/dd}</div>");
+        var transfer = d.Type == DocumentType.AccountTransfer;
         var accountName = d.CustomerName ?? d.Account?.Name;
-        if (accountName is not null) sb.Append($"<div>{E(Lang.Lbl_Account)}: <b>{E(accountName)}</b></div>");
+        if (accountName is not null)
+            sb.Append($"<div>{E(transfer ? Lang.Vch_FromAccount : Lang.Lbl_Account)}: <b>{E(accountName)}</b></div>");
+        if (transfer && d.TargetAccount is not null)
+            sb.Append($"<div>{E(Lang.Vch_ToAccount)}: <b>{E(d.TargetAccount.Name)}</b></div>");
         if (!string.IsNullOrWhiteSpace(d.CustomerPhone))
             sb.Append($"<div>{E(Lang.Lbl_Phone)}: <b>{E(d.CustomerPhone)}</b></div>");
         if (d.ReversalOfId is not null) sb.Append($"<div><b>{E(Lang.Doc_StatusReversed)}</b></div>");
@@ -54,6 +58,13 @@ public static class Printing
               .Append($"<tr class=\"big\"><td>{E(Lang.Doc_Net)}</td><td class=\"num\">{M(d.LinesNet)}</td></tr>")
               .Append($"<tr><td>{E(Lang.Doc_Paid)}</td><td class=\"num\">{M(d.Paid)}</td></tr>")
               .Append($"<tr><td>{E(Lang.Doc_Remaining)}</td><td class=\"num\">{M(d.LinesNet - d.Paid)}</td></tr></table>");
+        }
+        else if (transfer)
+        {
+            sb.Append("<table class=\"totals\">")
+              .Append($"<tr class=\"big\"><td>{E(Lang.Lbl_AmountIqd)}</td><td class=\"num\">{AppCulture.FormatMoney(d.Amount, Currency.IQD)}</td></tr>")
+              .Append($"<tr class=\"big\"><td>{E(Lang.Lbl_AmountUsd)}</td><td class=\"num\">{AppCulture.FormatMoney(d.UsdAmount, Currency.USD)}</td></tr>")
+              .Append("</table>");
         }
         else
         {

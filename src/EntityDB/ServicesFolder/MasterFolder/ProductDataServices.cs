@@ -89,6 +89,8 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
         using var db = factory.Create();
         return await db.Products.AsNoTracking()
             .Include(p => p.Units.OrderByDescending(u => u.IsBase).ThenBy(u => u.Factor)).ThenInclude(u => u.Prices)
+            .Include(p => p.ExpiryBatches.OrderBy(b => b.Id))
+            .Include(p => p.Image)
             .SingleOrDefaultAsync(p => p.Id == id);
     }
 
@@ -147,7 +149,8 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             }
             else
             {
-                var found = await db.Products.Include(x => x.Units).ThenInclude(u => u.Prices).SingleOrDefaultAsync(x => x.Id == input.Id);
+                var found = await db.Products.Include(x => x.Units).ThenInclude(u => u.Prices)
+                    .Include(x => x.ExpiryBatches).Include(x => x.Image).SingleOrDefaultAsync(x => x.Id == input.Id);
                 if (found is null) return Result<int>.Fail(ResultCode.NotFound);
                 if (input.Kind == ProductKind.Service && await db.StockMovements.AnyAsync(m => m.ProductId == found.Id))
                     return Result<int>.Fail(ResultCode.Rejected, "Err_ServiceHasStock");
@@ -198,6 +201,31 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
             p.ShowInCashier = input.ShowInCashier;
             p.IsActive = input.IsActive;
             p.Notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim();
+            p.ExpiryEnabled = input.ExpiryEnabled;
+            p.ExpiryAlertDays = input.ExpiryAlertDays;
+            p.ExpiryMode = input.ExpiryMode;
+            p.ExpiryBatchType = input.ExpiryBatchType;
+            p.ExpiryDateFormat = input.ExpiryDateFormat;
+            p.ExpiryWithdrawalMethod = input.ExpiryWithdrawalMethod;
+            p.SingleExpiryDate = input.SingleExpiryDate;
+            p.MinimumQuantityAlertEnabled = input.MinimumQuantityAlertEnabled;
+            p.MinimumQuantityAlertValue = input.MinimumQuantityAlertValue;
+            p.MaximumQuantityAlertEnabled = input.MaximumQuantityAlertEnabled;
+            p.MaximumQuantityAlertValue = input.MaximumQuantityAlertValue;
+            p.SafetyStockAlertEnabled = input.SafetyStockAlertEnabled;
+            p.SafetyStockAlertValue = input.SafetyStockAlertValue;
+            p.StagnationAlertEnabled = input.StagnationAlertEnabled;
+            p.StagnationAlertDays = input.StagnationAlertDays;
+            p.MonthlySalesTargetEnabled = input.MonthlySalesTargetEnabled;
+            p.MonthlySalesTargetValue = input.MonthlySalesTargetValue;
+
+            // The card always sends its picture: none means removed. Unchanged bytes produce no UPDATE.
+            if (input.Image is null)
+            {
+                if (p.Image is not null) db.ProductImages.Remove(p.Image);
+            }
+            else if (p.Image is null) p.Image = new ProductImage { Data = input.Image.Data };
+            else p.Image.Data = input.Image.Data;
 
             // Packagings removed from the card.
             var keepIds = input.Units.Where(u => u.Id != 0).Select(u => u.Id).ToHashSet();
@@ -243,6 +271,40 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
                 }
             }
 
+            var expiryBatchPreClear = false;
+            foreach (var stored in p.ExpiryBatches.Where(b => b.BatchNo is not null))
+            {
+                var incoming = input.ExpiryBatches.FirstOrDefault(b => b.Id == stored.Id);
+                if (incoming is null || !string.Equals(stored.BatchNo, incoming.BatchNo, StringComparison.Ordinal))
+                {
+                    stored.BatchNo = null;
+                    expiryBatchPreClear = true;
+                }
+            }
+            if (expiryBatchPreClear) await db.SaveChangesAsync();
+
+            var keepExpiryBatchIds = input.ExpiryBatches.Where(b => b.Id != 0).Select(b => b.Id).ToHashSet();
+            foreach (var gone in p.ExpiryBatches.Where(b => !keepExpiryBatchIds.Contains(b.Id)).ToList())
+                db.ProductExpiryBatches.Remove(gone);
+            foreach (var incoming in input.ExpiryBatches)
+            {
+                ProductExpiryBatch batch;
+                if (incoming.Id == 0)
+                {
+                    batch = new ProductExpiryBatch();
+                    p.ExpiryBatches.Add(batch);
+                }
+                else
+                {
+                    var existing = p.ExpiryBatches.SingleOrDefault(b => b.Id == incoming.Id);
+                    if (existing is null) return Result<int>.Fail(ResultCode.NotFound);
+                    batch = existing;
+                }
+                batch.BatchNo = incoming.BatchNo;
+                batch.ExpiryDate = incoming.ExpiryDate;
+                batch.AllocatedQuantity = incoming.AllocatedQuantity;
+            }
+
             var r = await Persist.Save(db, "Err_BarcodeDuplicate");
             if (!r.IsOk) return Result<int>.From(r);
             await tx.CommitAsync();
@@ -250,7 +312,9 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
         }
         catch (Exception ex) when (SqlErrors.IsUnique(ex))
         {
-            return Result<int>.Fail(ResultCode.Duplicate, "Err_BarcodeDuplicate");
+            var detail = SqlErrors.IsUniqueIndex(ex, "IX_ProductExpiryBatches_ProductId_BatchNo")
+                ? "Err_ExpiryBatchNoDuplicate" : "Err_BarcodeDuplicate";
+            return Result<int>.Fail(ResultCode.Duplicate, detail);
         }
         catch (Exception ex) when (SqlErrors.IsDeadlock(ex))
         {
@@ -269,15 +333,21 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
         ctx.Require(Permissions.ProductsManage);
         using var db = factory.Create();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var p = await db.Products.Include(x => x.Units).ThenInclude(u => u.Prices).SingleOrDefaultAsync(x => x.Id == id);
+        var p = await db.Products.Include(x => x.Units).ThenInclude(u => u.Prices)
+            .Include(x => x.ExpiryBatches).Include(x => x.Image).SingleOrDefaultAsync(x => x.Id == id);
         if (p is null) return Result.Fail(ResultCode.NotFound);
+        if (p.Image is not null) db.ProductImages.Remove(p.Image);
         db.ProductPrices.RemoveRange(p.Units.SelectMany(u => u.Prices));
         db.ProductUnits.RemoveRange(p.Units);
+        db.ProductExpiryBatches.RemoveRange(p.ExpiryBatches);
         db.Products.Remove(p);
         var r = await Persist.Save(db);
         if (r.IsOk) await tx.CommitAsync();
         return r;
     }
+
+    /// <summary>Upper bound for a stored picture; the card scales pictures well below it.</summary>
+    public const int MaxImageBytes = 2 * 1024 * 1024;
 
     private static Result? Validate(Product? p)
     {
@@ -285,6 +355,62 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
         if (!Enum.IsDefined(p.Kind) || !Enum.IsDefined(p.CostCurrency)
             || !Enum.IsDefined(p.SaleCurrency) || !Enum.IsDefined(p.CostMethod))
             return Result.Fail(ResultCode.Invalid);
+        if (p.Image is not null && (p.Image.Data is not { Length: > 0 } || p.Image.Data.Length > MaxImageBytes))
+            return Result.Fail(ResultCode.Invalid, "Err_ProductImageInvalid");
+        if (p.MinimumQuantityAlertValue < 0 || p.MaximumQuantityAlertValue < 0
+            || p.SafetyStockAlertValue < 0 || p.StagnationAlertDays < 0 || p.MonthlySalesTargetValue < 0)
+            return Result.Fail(ResultCode.Invalid, "Err_AlertValueInvalid");
+        if (p.MinimumQuantityAlertEnabled && p.MaximumQuantityAlertEnabled
+            && p.MaximumQuantityAlertValue <= p.MinimumQuantityAlertValue)
+            return Result.Fail(ResultCode.Invalid, "Err_AlertMaximumGreaterThanMinimum");
+        if (p.MinimumQuantityAlertEnabled && p.SafetyStockAlertEnabled
+            && p.SafetyStockAlertValue > p.MinimumQuantityAlertValue)
+            return Result.Fail(ResultCode.Invalid, "Err_AlertSafetyAtMostMinimum");
+        p.ExpiryBatches ??= [];
+        if (!p.ExpiryEnabled)
+        {
+            p.ExpiryAlertDays = 0;
+            p.ExpiryMode = ExpiryMode.Single;
+            p.ExpiryBatchType = ExpiryBatchType.ExpiryAndBatchNumber;
+            p.ExpiryDateFormat = ExpiryDateFormat.YearMonthDay;
+            p.ExpiryWithdrawalMethod = ExpiryWithdrawalMethod.ManualSelection;
+            p.SingleExpiryDate = null;
+            p.ExpiryBatches.Clear();
+        }
+        else
+        {
+            if (p.ExpiryAlertDays < 0) return Result.Fail(ResultCode.Invalid, "Err_ExpiryAlertDays");
+            if (!Enum.IsDefined(p.ExpiryMode) || !Enum.IsDefined(p.ExpiryBatchType)
+                || !Enum.IsDefined(p.ExpiryDateFormat) || !Enum.IsDefined(p.ExpiryWithdrawalMethod))
+                return Result.Fail(ResultCode.Invalid);
+            if (p.ExpiryMode == ExpiryMode.Single)
+            {
+                if (p.SingleExpiryDate is null) return Result.Fail(ResultCode.Invalid, "Err_ExpiryDateRequired");
+                p.ExpiryBatches.Clear();
+            }
+            else
+            {
+                p.SingleExpiryDate = null;
+                var needsBatchNo = p.ExpiryBatchType is ExpiryBatchType.BatchNumberOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+                var needsExpiryDate = p.ExpiryBatchType is ExpiryBatchType.ExpiryDateOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+                foreach (var batch in p.ExpiryBatches)
+                {
+                    batch.BatchNo = string.IsNullOrWhiteSpace(batch.BatchNo) ? null : batch.BatchNo.Trim();
+                    if (batch.AllocatedQuantity <= 0) return Result.Fail(ResultCode.Invalid, "Err_ExpiryQuantityPositive");
+                    if (needsBatchNo != (batch.BatchNo is not null))
+                        return Result.Fail(ResultCode.Invalid, "Err_ExpiryBatchNoRequired");
+                    if (needsExpiryDate != (batch.ExpiryDate is not null))
+                        return Result.Fail(ResultCode.Invalid, "Err_ExpiryDateRequired");
+                    if (batch.ExpiryDate is DateOnly date
+                        && (p.ExpiryDateFormat == ExpiryDateFormat.Year && (date.Month != 1 || date.Day != 1)
+                            || p.ExpiryDateFormat == ExpiryDateFormat.YearMonth && date.Day != 1))
+                        return Result.Fail(ResultCode.Invalid, "Err_ExpiryDateFormat");
+                }
+                if (p.ExpiryBatches.Where(b => b.BatchNo is not null)
+                    .GroupBy(b => b.BatchNo!, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
+                    return Result.Fail(ResultCode.Duplicate, "Err_ExpiryBatchNoDuplicate");
+            }
+        }
         p.Units ??= [];
         if (p.Units.Count == 0 || p.Units.Count(u => u.IsBase) != 1) return Result.Fail(ResultCode.Invalid, "Err_OneBaseUnit");
 

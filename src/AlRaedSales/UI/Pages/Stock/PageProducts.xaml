@@ -214,9 +214,233 @@
                         </StackPanel>
                     </StackPanel>
                 </TabItem>
-                <TabItem Header="{x:Static l:Lang.Tab_ProductExpiry}" c:Ui.Closable="False" />
-                <TabItem Header="{x:Static l:Lang.Tab_ProductAlerts}" c:Ui.Closable="False" />
-                <TabItem Header="{x:Static l:Lang.Tab_ProductOther}" c:Ui.Closable="False" />
+                <TabItem Header="{x:Static l:Lang.Tab_ProductExpiry}" c:Ui.Closable="False">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="12">
+                            <CheckBox x:Name="ChkExpiryEnabled" Content="{x:Static l:Lang.Lbl_ExpiryEnabled}"
+                                      Checked="ExpiryEnabled_Changed" Unchecked="ExpiryEnabled_Changed" />
+                            <StackPanel x:Name="ExpirySettings" IsEnabled="False">
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryAlertDays}" Style="{StaticResource Text.Label}"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="TxtExpiryAlertDays" Grid.Column="1" Style="{StaticResource Input.Ltr}"
+                                             MaxLength="6" Text="0" TextChanged="ExpiryAlertDays_Changed" />
+                                    <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_Days}" Style="{StaticResource Text.Label}"
+                                               Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryMode}" Style="{StaticResource Text.Label}"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox x:Name="CmbExpiryMode" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                              SelectionChanged="ExpiryMode_Changed" />
+                                </Grid>
+                                <StackPanel x:Name="SingleExpiryPanel" Margin="0,8,0,0">
+                                    <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryDate}" Style="{StaticResource Text.Label}" />
+                                    <DatePicker x:Name="DpSingleExpiry" SelectedDateChanged="ExpiryDate_Changed" />
+                                </StackPanel>
+                                <StackPanel x:Name="MultipleExpiryPanel" Visibility="Collapsed">
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryBatchType}" Style="{StaticResource Text.Label}"
+                                                   VerticalAlignment="Center" />
+                                        <ComboBox x:Name="CmbExpiryBatchType" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                                  SelectionChanged="ExpiryBatchType_Changed" />
+                                    </Grid>
+                                    <Grid x:Name="ExpiryDateFormatPanel" Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryDateFormat}" Style="{StaticResource Text.Label}"
+                                                   VerticalAlignment="Center" />
+                                        <ComboBox x:Name="CmbExpiryDateFormat" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                                  SelectionChanged="ExpiryDateFormat_Changed" />
+                                    </Grid>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryWithdrawalMethod}" Style="{StaticResource Text.Label}"
+                                                   VerticalAlignment="Center" />
+                                        <ComboBox x:Name="CmbExpiryWithdrawalMethod" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                                  SelectionChanged="ExpiryWithdrawalMethod_Changed" />
+                                    </Grid>
+                                    <WrapPanel Margin="0,8,0,4">
+                                        <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryRemaining}" Style="{StaticResource Text.Label}"
+                                                   Margin="0,0,8,0" />
+                                        <TextBlock x:Name="TxtExpiryRemaining" Style="{StaticResource Text.Label}" />
+                                    </WrapPanel>
+                                    <Border Style="{StaticResource Panel.Tint}" Padding="8" Margin="0,2,0,8">
+                                        <Grid x:Name="ExpiryBatchEntryGrid" FlowDirection="RightToLeft">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="36" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel x:Name="ExpiryBatchNoEntry">
+                                                <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryBatchNo}" Style="{StaticResource Text.Label}" />
+                                                <TextBox x:Name="TxtExpiryBatchNo" MaxLength="60" TextChanged="ExpiryBatchInput_Changed" />
+                                            </StackPanel>
+                                            <StackPanel x:Name="ExpiryBatchDateEntry" Grid.Column="1" Margin="6,0,0,0">
+                                                <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryDate}" Style="{StaticResource Text.Label}" />
+                                                <DatePicker x:Name="DpExpiryBatchDate" SelectedDateChanged="ExpiryBatchDate_Changed" />
+                                                <TextBox x:Name="TxtExpiryBatchYearMonth" Style="{StaticResource Input.Ltr}" MaxLength="7"
+                                                         c:Ui.Placeholder="{x:Static l:Lang.Hint_ExpiryYearMonth}"
+                                                         Visibility="Collapsed" TextChanged="ExpiryBatchInput_Changed" />
+                                                <TextBox x:Name="TxtExpiryBatchYear" Style="{StaticResource Input.Ltr}" MaxLength="4"
+                                                         c:Ui.Placeholder="{x:Static l:Lang.Hint_ExpiryYear}"
+                                                         Visibility="Collapsed" TextChanged="ExpiryBatchInput_Changed" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Margin="6,0,0,0">
+                                                <TextBlock Text="{x:Static l:Lang.Lbl_ExpiryQuantity}" Style="{StaticResource Text.Label}" />
+                                                <TextBox x:Name="TxtExpiryBatchQuantity" Style="{StaticResource Input.Ltr}" MaxLength="18"
+                                                         TextChanged="ExpiryBatchInput_Changed" />
+                                            </StackPanel>
+                                            <Button Grid.Column="3" Style="{StaticResource Btn.Icon}" c:Ui.Icon="plus"
+                                                    ToolTip="{x:Static l:Lang.Btn_Add}" VerticalAlignment="Bottom"
+                                                    Click="AddExpiryBatch_Click" />
+                                        </Grid>
+                                    </Border>
+                                    <DataGrid x:Name="ExpiryBatchesGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                              IsReadOnly="True" FlowDirection="RightToLeft" MinHeight="130">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ExpiryBatchNoColumn" Header="{x:Static l:Lang.Lbl_ExpiryBatchNo}"
+                                                                Binding="{Binding BatchNo}" Width="*" />
+                                            <DataGridTextColumn x:Name="ExpiryBatchDateColumn" Header="{x:Static l:Lang.Lbl_ExpiryDate}"
+                                                                Binding="{Binding ExpiryText}" Width="*" />
+                                            <DataGridTextColumn Header="{x:Static l:Lang.Lbl_ExpiryQuantity}" Binding="{Binding QuantityText}"
+                                                                Width="*" ElementStyle="{StaticResource Grid.Text.Ltr}" />
+                                            <DataGridTemplateColumn Header="{x:Static l:Lang.Btn_Print}" Width="52">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Button Style="{StaticResource Btn.Icon}" c:Ui.Icon="printer"
+                                                                ToolTip="{x:Static l:Lang.Btn_Print}" Tag="{Binding}"
+                                                                Click="PrintExpiryBatch_Click" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{x:Static l:Lang.Btn_Delete}" Width="52">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Button Style="{StaticResource Btn.Icon}" c:Ui.Icon="trash"
+                                                                Foreground="{DynamicResource Danger}"
+                                                                ToolTip="{x:Static l:Lang.Btn_Delete}" Tag="{Binding}"
+                                                                Click="DeleteExpiryBatch_Click" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{x:Static l:Lang.Tab_ProductAlerts}" c:Ui.Closable="False">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="12">
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="ChkAlertMinimum" Content="{x:Static l:Lang.Lbl_AlertMinimum}" VerticalAlignment="Center"
+                                          Checked="AlertEnabled_Changed" Unchecked="AlertEnabled_Changed" />
+                                <TextBox x:Name="TxtAlertMinimum" Grid.Column="1" Style="{StaticResource Input.Ltr}" MaxLength="18"
+                                         Text="0" IsEnabled="False" TextChanged="AlertValue_Changed" />
+                                <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_AlertUnitCount}" Style="{StaticResource Text.Label}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="ChkAlertMaximum" Content="{x:Static l:Lang.Lbl_AlertMaximum}" VerticalAlignment="Center"
+                                          Checked="AlertEnabled_Changed" Unchecked="AlertEnabled_Changed" />
+                                <TextBox x:Name="TxtAlertMaximum" Grid.Column="1" Style="{StaticResource Input.Ltr}" MaxLength="18"
+                                         Text="0" IsEnabled="False" TextChanged="AlertValue_Changed" />
+                                <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_AlertUnitCount}" Style="{StaticResource Text.Label}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="ChkAlertSafety" Content="{x:Static l:Lang.Lbl_AlertSafety}" VerticalAlignment="Center"
+                                          Checked="AlertEnabled_Changed" Unchecked="AlertEnabled_Changed" />
+                                <TextBox x:Name="TxtAlertSafety" Grid.Column="1" Style="{StaticResource Input.Ltr}" MaxLength="18"
+                                         Text="0" IsEnabled="False" TextChanged="AlertValue_Changed" />
+                                <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_AlertUnitCount}" Style="{StaticResource Text.Label}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="ChkAlertStagnation" Content="{x:Static l:Lang.Lbl_AlertStagnation}" VerticalAlignment="Center"
+                                          Checked="AlertEnabled_Changed" Unchecked="AlertEnabled_Changed" />
+                                <TextBox x:Name="TxtAlertStagnation" Grid.Column="1" Style="{StaticResource Input.Ltr}" MaxLength="6"
+                                         Text="0" IsEnabled="False" TextChanged="AlertValue_Changed" />
+                                <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_Days}" Style="{StaticResource Text.Label}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="ChkAlertSalesTarget" Content="{x:Static l:Lang.Lbl_AlertSalesTarget}" VerticalAlignment="Center"
+                                          Checked="AlertEnabled_Changed" Unchecked="AlertEnabled_Changed" />
+                                <TextBox x:Name="TxtAlertSalesTarget" Grid.Column="1" Style="{StaticResource Input.Ltr}" MaxLength="18"
+                                         Text="0" IsEnabled="False" TextChanged="AlertValue_Changed" />
+                                <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_AlertPerMonth}" Style="{StaticResource Text.Label}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{x:Static l:Lang.Tab_ProductOther}" c:Ui.Closable="False">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="12">
+                            <TextBlock Text="{x:Static l:Lang.Lbl_ProductImage}" Style="{StaticResource Text.Label}" />
+                            <Border Style="{StaticResource Panel.Tint}" Height="240" Margin="0,4,0,0" Padding="8">
+                                <Grid>
+                                    <TextBlock x:Name="TxtNoProductImage" Text="{x:Static l:Lang.Lbl_NoProductImage}"
+                                               Style="{StaticResource Text.Caption}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image x:Name="ImgProduct" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="{x:Static l:Lang.Btn_ChooseImage}" c:Ui.Icon="plus" Click="ChooseImage_Click" />
+                                <Button x:Name="BtnRemoveImage" Content="{x:Static l:Lang.Btn_RemoveImage}" c:Ui.Icon="trash"
+                                        Click="RemoveImage_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
         </c:DefinitionLayout.Form>
         <c:DefinitionLayout.Toolbar>

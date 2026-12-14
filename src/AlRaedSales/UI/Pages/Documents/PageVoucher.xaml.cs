@@ -26,7 +26,7 @@ public partial class AllocVm : ObservableObject
     [ObservableProperty] private string _amount = "";
 }
 
-/// <summary>Receipt, payment, expense, account opening and installment discount vouchers.</summary>
+/// <summary>Receipt, payment, expense, account opening, installment discount and account transfer vouchers.</summary>
 public partial class PageVoucher : UserControl, IDirtyAware
 {
     private readonly DocumentType _type;
@@ -39,6 +39,14 @@ public partial class PageVoucher : UserControl, IDirtyAware
     public bool IsDirty { get; private set; }
     private bool Editable => _doc is null || _doc.Status == DocumentStatus.Draft;
     private bool Allocates => _type is DocumentType.Receipt or DocumentType.Payment;
+    private bool IsTransfer => _type == DocumentType.AccountTransfer;
+
+    // Account transfer balances: [account (0 = from, 1 = to), row (IQD before, IQD after, USD before, USD after)].
+    private readonly TextBlock[,] _balanceCells = new TextBlock[2, 4];
+    private readonly TextBlock[] _balanceNames = new TextBlock[2];
+    private readonly Dictionary<Currency, decimal>?[] _liveBalances = new Dictionary<Currency, decimal>?[2];
+    private readonly Dictionary<Currency, (decimal Before, decimal After)>?[] _postedBalances =
+        new Dictionary<Currency, (decimal Before, decimal After)>?[2];
 
     public PageVoucher(DocumentType type)
     {
@@ -56,10 +64,24 @@ public partial class PageVoucher : UserControl, IDirtyAware
         LblAmount.Text = type == DocumentType.AccountOpening ? Lang.Vch_OpeningAmount : Lang.Lbl_Amount;
         FCashBox.Visibility = type is DocumentType.AccountOpening or DocumentType.InstallmentDiscount ? Visibility.Collapsed : Visibility.Visible;
         FSource.Visibility = type == DocumentType.InstallmentDiscount ? Visibility.Visible : Visibility.Collapsed;
+        if (IsTransfer)
+        {
+            LblAccount.Text = Lang.Vch_FromAccount;
+            LblAmount.Text = Lang.Lbl_AmountIqd;
+            FCashBox.Visibility = FCurrency.Visibility = Visibility.Collapsed;
+            FTarget.Visibility = FUsdAmount.Visibility = Visibility.Visible;
+            BalanceFooter.Visibility = Visibility.Collapsed;
+            BuildTransferBalances();
+        }
         ArrangeVoucherHeaderFields();
         if (Allocates)
         {
             AllocationPanel.Visibility = Visibility.Visible;
+        }
+        else if (IsTransfer)
+        {
+            AllocationPanel.Visibility = Visibility.Collapsed;
+            TransferBalancesPanel.Visibility = Visibility.Visible;
         }
         else
         {
@@ -88,6 +110,15 @@ public partial class PageVoucher : UserControl, IDirtyAware
             if (_initialized) return;
             _initialized = true;
             var all = await SD.Get<AccountDataServices>().List(includeInactive: false);
+            if (IsTransfer)
+            {
+                // Any non-system customer, supplier, cash box or expense account; a bound cashier gives only from their own box.
+                var transferable = all.Where(a => !a.IsSystem
+                    && a.Kind is AccountKind.Customer or AccountKind.Supplier or AccountKind.CashBox or AccountKind.Expense).ToList();
+                CmbAccount.ItemsSource = SD.User.CashBoxId is int own && !SD.User.IsAdmin
+                    ? transferable.Where(a => a.Id == own).ToList() : transferable;
+                CmbTarget.ItemsSource = transferable;
+            }
             AccountKind[] kinds = _type switch
             {
                 DocumentType.Expense => [AccountKind.Expense],
@@ -95,7 +126,7 @@ public partial class PageVoucher : UserControl, IDirtyAware
                 DocumentType.AccountOpening => [AccountKind.Customer, AccountKind.Supplier, AccountKind.CashBox, AccountKind.Expense],
                 _ => [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense],
             };
-            CmbAccount.ItemsSource = all.Where(a => kinds.Contains(a.Kind)).ToList();
+            if (!IsTransfer) CmbAccount.ItemsSource = all.Where(a => kinds.Contains(a.Kind)).ToList();
             CmbCashBox.ItemsSource = all.Where(a => a.Kind == AccountKind.CashBox && (SD.User.CashBoxId is null || a.Id == SD.User.CashBoxId)).ToList();
             await NewVoucher();
             await LoadHelper();
@@ -143,9 +174,10 @@ public partial class PageVoucher : UserControl, IDirtyAware
         _postKey = null;
         DpDate.SelectedDate = DateTime.Today;
         CmbCurrency.SelectedValue = Currency.IQD;
-        CmbAccount.SelectedIndex = -1;
+        CmbAccount.SelectedIndex = IsTransfer && (CmbAccount.ItemsSource as List<Account>)?.Count == 1 ? 0 : -1;
+        CmbTarget.SelectedIndex = -1;
         CmbCashBox.SelectedIndex = (CmbCashBox.ItemsSource as List<Account>)?.Count == 1 ? 0 : -1;
-        TxtAmount.Text = TxtNotes.Text = "";
+        TxtAmount.Text = TxtUsdAmount.Text = TxtNotes.Text = "";
         _allocs.Clear();
         _loading = false;
         ApplyState();
@@ -162,10 +194,12 @@ public partial class PageVoucher : UserControl, IDirtyAware
         _doc = d;
         _postKey = null;
         CmbAccount.SelectedValue = d.AccountId;
+        CmbTarget.SelectedValue = d.TargetAccountId;
         CmbCashBox.SelectedValue = d.CashBoxId;
         CmbCurrency.SelectedValue = d.Currency;
         DpDate.SelectedDate = d.Date.ToDateTime(TimeOnly.MinValue);
         TxtAmount.Text = AppCulture.FormatInput(d.Amount);
+        TxtUsdAmount.Text = IsTransfer ? AppCulture.FormatInput(d.UsdAmount) : "";
         TxtNotes.Text = d.Notes ?? "";
         _loading = false;
         await FillOpenInvoices();
@@ -177,12 +211,14 @@ public partial class PageVoucher : UserControl, IDirtyAware
         ApplyState();
         IsDirty = false;
         ShowAllocated();
+        if (IsTransfer) await ShowTransferBalances();
     }
 
     private void ApplyState()
     {
         var editable = Editable;
-        foreach (var c in new Control[] { CmbAccount, CmbCashBox, CmbCurrency, CmbSource, DpDate, TxtAmount, TxtNotes }) c.IsEnabled = editable;
+        foreach (var c in new Control[] { CmbAccount, CmbTarget, CmbCashBox, CmbCurrency, CmbSource, DpDate, TxtAmount, TxtUsdAmount, TxtNotes })
+            c.IsEnabled = editable;
         AllocGrid.IsReadOnly = !editable;
         BtnPost.IsEnabled = BtnSave.IsEnabled = editable;
         BtnDelete.Visibility = editable && _doc is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -230,6 +266,11 @@ public partial class PageVoucher : UserControl, IDirtyAware
 
     private async Task ShowBalance()
     {
+        if (IsTransfer)
+        {
+            await ShowTransferBalances();
+            return;
+        }
         TxtBalance.Text = "—";
         if (CmbAccount.SelectedValue is not int acc || !SD.User.Has(Permissions.ReportsView)) return;
         var currency = (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD);
@@ -240,8 +281,106 @@ public partial class PageVoucher : UserControl, IDirtyAware
 
     private void Amount_Changed(object sender, TextChangedEventArgs e)
     {
-        if (!_loading) IsDirty = true;
+        if (_loading) return;
+        IsDirty = true;
+        if (IsTransfer) RenderTransferBalances();
     }
+
+    // ── account transfer balances ────────────────────────────────
+
+    private void BuildTransferBalances()
+    {
+        var g = TransferBalancesGrid;
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var i = 0; i < 5; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        TextBlock Cell(int row, int column, string? text, string style)
+        {
+            var t = new TextBlock { Text = text ?? "", Margin = new Thickness(0, 4, 12, 4), VerticalAlignment = VerticalAlignment.Center };
+            t.SetResourceReference(StyleProperty, style);
+            Grid.SetRow(t, row);
+            Grid.SetColumn(t, column);
+            g.Children.Add(t);
+            return t;
+        }
+        for (var a = 0; a < 2; a++)
+        {
+            var header = new StackPanel { Margin = new Thickness(0, 0, 12, 6) };
+            var caption = new TextBlock { Text = a == 0 ? Lang.Vch_FromAccount : Lang.Vch_ToAccount };
+            caption.SetResourceReference(StyleProperty, "Text.Caption");
+            _balanceNames[a] = new TextBlock { Text = "—", FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            _balanceNames[a].SetResourceReference(StyleProperty, "Text.Body");
+            header.Children.Add(caption);
+            header.Children.Add(_balanceNames[a]);
+            Grid.SetColumn(header, a + 1);
+            g.Children.Add(header);
+        }
+        string[] labels =
+        [
+            $"{Lang.Vch_BalanceBefore} — {EnumText.For(Currency.IQD)}", $"{Lang.Vch_BalanceAfter} — {EnumText.For(Currency.IQD)}",
+            $"{Lang.Vch_BalanceBefore} — {EnumText.For(Currency.USD)}", $"{Lang.Vch_BalanceAfter} — {EnumText.For(Currency.USD)}",
+        ];
+        for (var r = 0; r < 4; r++)
+        {
+            Cell(r + 1, 0, labels[r], "Text.Label");
+            for (var a = 0; a < 2; a++)
+            {
+                _balanceCells[a, r] = Cell(r + 1, a + 1, "—", "Text.Body");
+                _balanceCells[a, r].FontWeight = r % 2 == 1 ? FontWeights.Bold : FontWeights.Normal;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Loads both accounts' balances: for a posted (or reversed) voucher, the balances around its own entry;
+    /// otherwise the live balances, with the typed amounts applied as the balance after.
+    /// </summary>
+    private async Task ShowTransferBalances()
+    {
+        var posted = _doc?.Status is DocumentStatus.Posted or DocumentStatus.Reversed;
+        var ids = new[] { CmbAccount.SelectedValue as int?, CmbTarget.SelectedValue as int? };
+        for (var a = 0; a < 2; a++)
+        {
+            _liveBalances[a] = null;
+            _postedBalances[a] = null;
+            if (ids[a] is not int id) continue;
+            if (!posted) _liveBalances[a] = await _docs.AccountBalances(id);
+            else if (SD.User.Has(Permissions.ReportsView)) _postedBalances[a] = await _docs.BalancesAround(id, _doc!.Id);
+        }
+        RenderTransferBalances();
+    }
+
+    private void RenderTransferBalances()
+    {
+        if (!IsTransfer) return;
+        static decimal Typed(TextBox box) => AppCulture.TryParseInput(box.Text, out var v) && v > 0 ? v : 0;
+        var moved = new Dictionary<Currency, decimal> { [Currency.IQD] = Typed(TxtAmount), [Currency.USD] = Typed(TxtUsdAmount) };
+        var accounts = new[] { CmbAccount.SelectedItem as Account, CmbTarget.SelectedItem as Account };
+        Currency[] currencies = [Currency.IQD, Currency.USD];
+        for (var a = 0; a < 2; a++)
+        {
+            _balanceNames[a].Text = accounts[a]?.Name ?? "—";
+            for (var k = 0; k < 2; k++)
+            {
+                var c = currencies[k];
+                (decimal Before, decimal After)? values = null;
+                if (_postedBalances[a] is { } around) values = around[c];
+                else if (_liveBalances[a] is { } live)
+                {
+                    var before = live.GetValueOrDefault(c);
+                    // The giving account is credited, the receiving account debited.
+                    values = (before, a == 0 ? before - moved[c] : before + moved[c]);
+                }
+                _balanceCells[a, k * 2].Text = values is { } v1 ? BalanceText(v1.Before, c) : "—";
+                _balanceCells[a, k * 2 + 1].Text = values is { } v2 ? BalanceText(v2.After, c) : "—";
+            }
+        }
+    }
+
+    private static string BalanceText(decimal balance, Currency c) =>
+        $"{AppCulture.FormatMoney(Math.Abs(balance), c)}  {(balance >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance)}";
 
     /// <summary>Spreads the voucher amount over the open invoices, oldest first (docs/01 §3).</summary>
     private void Auto_Click(object sender, RoutedEventArgs e)
@@ -262,12 +401,28 @@ public partial class PageVoucher : UserControl, IDirtyAware
     private Document? ReadForm()
     {
         AllocGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        if (!AppCulture.TryParseInput(TxtAmount.Text, out var amount)) { SD.Notify(Lang.Err_AmountRequired, NotifyKind.Error); return null; }
+        decimal amount, usdAmount = 0;
+        if (IsTransfer)
+        {
+            // Either amount may stay empty (zero); the service needs at least one above zero.
+            static bool Optional(string text, out decimal value)
+            {
+                value = 0;
+                return string.IsNullOrWhiteSpace(text) || AppCulture.TryParseInput(text, out value);
+            }
+            if (!Optional(TxtAmount.Text, out amount) || !Optional(TxtUsdAmount.Text, out usdAmount))
+            {
+                SD.Notify(Lang.Err_NumberFormat, NotifyKind.Error);
+                return null;
+            }
+        }
+        else if (!AppCulture.TryParseInput(TxtAmount.Text, out amount)) { SD.Notify(Lang.Err_AmountRequired, NotifyKind.Error); return null; }
         var d = new Document
         {
             Id = _doc?.Id ?? 0, Type = _type, Date = DateOnly.FromDateTime(DpDate.SelectedDate ?? DateTime.Today),
             AccountId = CmbAccount.SelectedValue as int?, CashBoxId = CmbCashBox.SelectedValue as int?,
-            Currency = (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), Amount = amount, Notes = TxtNotes.Text,
+            Currency = IsTransfer ? Currency.IQD : (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), Amount = amount, Notes = TxtNotes.Text,
+            TargetAccountId = IsTransfer ? CmbTarget.SelectedValue as int? : null, UsdAmount = usdAmount,
             SourceDocumentId = CmbSource.SelectedValue as int?,
         };
         foreach (var a in _allocs.Where(a => !string.IsNullOrWhiteSpace(a.Amount)))

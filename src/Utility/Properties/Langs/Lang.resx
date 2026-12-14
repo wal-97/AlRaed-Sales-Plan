@@ -513,6 +513,9 @@
   <data name="SysAcc_CashCustomer" xml:space="preserve">
     <value>زبون نقدي</value>
   </data>
+  <data name="SysAcc_MainCashBox" xml:space="preserve">
+    <value>الصندوق الرئيسي</value>
+  </data>
   <data name="SysAcc_CostOfSales" xml:space="preserve">
     <value>كلفة المبيعات</value>
   </data>
@@ -1511,6 +1514,9 @@ F9  الدفع في القوائم</value>
   <data name="Rep_ChooseFilter" xml:space="preserve">
     <value>اختر الحساب أو المادة أولاً.</value>
   </data>
+  <data name="Hint_PurchaseReturnLines" xml:space="preserve">
+    <value>اختر المستند الأصلي لتظهر مواده في الجدول، ثم عدّل الكميات المرتجعة.</value>
+  </data>
   <data name="Lbl_SourceOptional" xml:space="preserve">
     <value>الفاتورة الأصلية (اختياري)</value>
   </data>
@@ -1519,6 +1525,192 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Lbl_ExpiryDate" xml:space="preserve">
     <value>تاريخ الصلاحية</value>
+  </data>
+  <data name="Lbl_ExpiryEnabled" xml:space="preserve">
+    <value>تفعيل تاريخ الصلاحية</value>
+  </data>
+  <data name="Lbl_ExpiryAlertDays" xml:space="preserve">
+    <value>فترة التنبيه</value>
+  </data>
+  <data name="Lbl_Days" xml:space="preserve">
+    <value>يوم</value>
+  </data>
+  <data name="Lbl_ExpiryMode" xml:space="preserve">
+    <value>حالة التاريخ</value>
+  </data>
+  <data name="Lbl_ExpiryBatchType" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Lbl_ExpiryDateFormat" xml:space="preserve">
+    <value>صيغة التاريخ</value>
+  </data>
+  <data name="Lbl_ExpiryWithdrawalMethod" xml:space="preserve">
+    <value>نوع السحب</value>
+  </data>
+  <data name="Lbl_ExpiryRemaining" xml:space="preserve">
+    <value>مجموع الأرصدة</value>
+  </data>
+  <data name="Lbl_ExpiryBatchNo" xml:space="preserve">
+    <value>رقم الدفعة</value>
+  </data>
+  <data name="Lbl_ExpiryQuantity" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
+  <data name="Btn_Add" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="Lbl_ExpiryLabel" xml:space="preserve">
+    <value>ملصق الدفعة</value>
+  </data>
+  <data name="Hint_ExpiryYearMonth" xml:space="preserve">
+    <value>سنة-شهر</value>
+  </data>
+  <data name="Hint_ExpiryYear" xml:space="preserve">
+    <value>السنة</value>
+  </data>
+  <data name="Err_ExpiryAlertDays" xml:space="preserve">
+    <value>أدخل فترة تنبيه صحيحة تساوي صفراً أو أكبر.</value>
+  </data>
+  <data name="Lbl_ProductImage" xml:space="preserve">
+    <value>صورة المادة</value>
+  </data>
+  <data name="Lbl_NoProductImage" xml:space="preserve">
+    <value>لا توجد صورة</value>
+  </data>
+  <data name="Btn_ChooseImage" xml:space="preserve">
+    <value>اختيار صورة</value>
+  </data>
+  <data name="Btn_RemoveImage" xml:space="preserve">
+    <value>إزالة الصورة</value>
+  </data>
+  <data name="Dlg_ImageFilter" xml:space="preserve">
+    <value>الصور|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff</value>
+  </data>
+  <data name="Err_ProductImageInvalid" xml:space="preserve">
+    <value>تعذّر قراءة الصورة. اختر ملف صورة صالحاً.</value>
+  </data>
+  <data name="Lbl_AlertMinimum" xml:space="preserve">
+    <value>الحد الأدنى</value>
+  </data>
+  <data name="Lbl_AlertMaximum" xml:space="preserve">
+    <value>الحد الأعلى</value>
+  </data>
+  <data name="Lbl_AlertSafety" xml:space="preserve">
+    <value>حد الأمان</value>
+  </data>
+  <data name="Lbl_AlertStagnation" xml:space="preserve">
+    <value>فترة الركود</value>
+  </data>
+  <data name="Lbl_AlertSalesTarget" xml:space="preserve">
+    <value>هدف البيع</value>
+  </data>
+  <data name="Lbl_AlertUnitCount" xml:space="preserve">
+    <value>عدد</value>
+  </data>
+  <data name="Lbl_AlertPerMonth" xml:space="preserve">
+    <value>خلال الشهر</value>
+  </data>
+  <data name="Err_AlertValueInvalid" xml:space="preserve">
+    <value>أدخل قيم تنبيه صحيحة تساوي صفراً أو أكبر.</value>
+  </data>
+  <data name="Err_AlertMaximumGreaterThanMinimum" xml:space="preserve">
+    <value>الحد الأعلى يجب أن يكون أكبر من الحد الأدنى.</value>
+  </data>
+  <data name="Err_AlertSafetyAtMostMinimum" xml:space="preserve">
+    <value>حد الأمان يجب أن يكون أصغر من الحد الأدنى أو مساوياً له.</value>
+  </data>
+  <data name="Err_ExpiryDateRequired" xml:space="preserve">
+    <value>أدخل تاريخ الصلاحية وفق الصيغة المحددة.</value>
+  </data>
+  <data name="Err_ExpiryDateFormat" xml:space="preserve">
+    <value>صيغة تاريخ الصلاحية غير صحيحة.</value>
+  </data>
+  <data name="Err_ExpiryBatchNoRequired" xml:space="preserve">
+    <value>أدخل رقم الدفعة.</value>
+  </data>
+  <data name="Err_ExpiryBatchNoDuplicate" xml:space="preserve">
+    <value>رقم الدفعة مستخدم مسبقاً لهذه المادة.</value>
+  </data>
+  <data name="Err_ExpiryQuantityPositive" xml:space="preserve">
+    <value>يجب أن يكون رصيد الدفعة أكبر من صفر.</value>
+  </data>
+  <data name="Err_ExpiryQuantityTooLarge" xml:space="preserve">
+    <value>رصيد الدفعة أكبر من مجموع الأرصدة المتبقي.</value>
+  </data>
+  <data name="Warn_ExpiryUnallocated" xml:space="preserve">
+    <value>تم الحفظ، لكن توجد كمية غير موزعة على الدفعات: {0}.</value>
+  </data>
+  <data name="Ask_DeleteExpiryBatch" xml:space="preserve">
+    <value>حذف الدفعة من بطاقة المادة؟ لا يتغير المخزون الفعلي.</value>
+  </data>
+  <data name="Enum_ExpiryMode_Single" xml:space="preserve">
+    <value>مفرد</value>
+  </data>
+  <data name="Enum_ExpiryMode_Multiple" xml:space="preserve">
+    <value>متعدد</value>
+  </data>
+  <data name="Enum_ExpiryBatchType_ExpiryDateOnly" xml:space="preserve">
+    <value>تاريخ صلاحية فقط</value>
+  </data>
+  <data name="Enum_ExpiryBatchType_BatchNumberOnly" xml:space="preserve">
+    <value>رقم الدفعة فقط</value>
+  </data>
+  <data name="Enum_ExpiryBatchType_ExpiryAndBatchNumber" xml:space="preserve">
+    <value>تاريخ صلاحية + رقم الدفعة</value>
+  </data>
+  <data name="Enum_ExpiryDateFormat_YearMonthDay" xml:space="preserve">
+    <value>سنة-شهر-يوم</value>
+  </data>
+  <data name="Enum_ExpiryDateFormat_YearMonth" xml:space="preserve">
+    <value>سنة-شهر</value>
+  </data>
+  <data name="Enum_ExpiryDateFormat_Year" xml:space="preserve">
+    <value>سنة</value>
+  </data>
+  <data name="Enum_ExpiryWithdrawalMethod_ManualSelection" xml:space="preserve">
+    <value>الاختيار قبل السحب</value>
+  </data>
+  <data name="Enum_ExpiryWithdrawalMethod_EarliestExpiry" xml:space="preserve">
+    <value>الأقرب انتهاءً أولاً</value>
+  </data>
+  <data name="Enum_ExpiryWithdrawalMethod_OldestAdded" xml:space="preserve">
+    <value>الأقدم إدخالاً أولاً</value>
+  </data>
+  <data name="Enum_DocumentType_AccountTransfer" xml:space="preserve">
+    <value>سند تحويل</value>
+  </data>
+  <data name="Nav_AccountTransfer" xml:space="preserve">
+    <value>سند تحويل</value>
+  </data>
+  <data name="Perm_Vouchers_Transfer" xml:space="preserve">
+    <value>سندات التحويل بين الحسابات</value>
+  </data>
+  <data name="Vch_FromAccount" xml:space="preserve">
+    <value>من حساب</value>
+  </data>
+  <data name="Vch_ToAccount" xml:space="preserve">
+    <value>إلى حساب</value>
+  </data>
+  <data name="Lbl_AmountIqd" xml:space="preserve">
+    <value>المبلغ دينار</value>
+  </data>
+  <data name="Lbl_AmountUsd" xml:space="preserve">
+    <value>المبلغ دولار</value>
+  </data>
+  <data name="Vch_TransferBalances" xml:space="preserve">
+    <value>أرصدة الحسابين</value>
+  </data>
+  <data name="Vch_BalanceBefore" xml:space="preserve">
+    <value>الرصيد السابق</value>
+  </data>
+  <data name="Vch_BalanceAfter" xml:space="preserve">
+    <value>الرصيد الحالي</value>
+  </data>
+  <data name="Err_TargetAccountRequired" xml:space="preserve">
+    <value>اختر الحساب المحوَّل إليه.</value>
+  </data>
+  <data name="Err_TransferSameAccount" xml:space="preserve">
+    <value>لا يمكن التحويل إلى الحساب نفسه.</value>
   </data>
   <data name="Lbl_PreviousBalance" xml:space="preserve">
     <value>الرصيد السابق للحساب</value>
@@ -2014,5 +2206,32 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Err_QuickAccessPermission" xml:space="preserve">
     <value>لا تملك صلاحية تعديل الوصول السريع لهذه الشاشة.</value>
+  </data>
+  <data name="Rep_ShowTypeSummary" xml:space="preserve">
+    <value>ملخص حسب نوع المستند</value>
+  </data>
+  <data name="Rep_CashOnHand" xml:space="preserve">
+    <value>موجود بالصندوق</value>
+  </data>
+  <data name="Rep_CashShortage" xml:space="preserve">
+    <value>عجز بالصندوق</value>
+  </data>
+  <data name="Col_LineState" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Col_Counterparty" xml:space="preserve">
+    <value>الطرف المقابل</value>
+  </data>
+  <data name="Col_CashDebitIqd" xml:space="preserve">
+    <value>وارد دينار</value>
+  </data>
+  <data name="Col_CashCreditIqd" xml:space="preserve">
+    <value>صادر دينار</value>
+  </data>
+  <data name="Col_CashDebitUsd" xml:space="preserve">
+    <value>وارد دولار</value>
+  </data>
+  <data name="Col_CashCreditUsd" xml:space="preserve">
+    <value>صادر دولار</value>
   </data>
 </root>

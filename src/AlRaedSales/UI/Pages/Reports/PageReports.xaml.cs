@@ -25,6 +25,9 @@ public enum ReportKind
 
 public sealed record StatementSummaryRow(string Type, int Count, decimal Iqd, decimal Usd);
 
+/// <summary>An account in the account filter: its kind is shown as a tag; Value null is "all".</summary>
+public sealed record AccountChoice(int? Value, string Text, AccountKind? Kind, string? KindText);
+
 /// <summary>All reports on one screen; the group decides which reports are offered first.</summary>
 public partial class PageReports : UserControl
 {
@@ -32,6 +35,13 @@ public partial class PageReports : UserControl
     private IList? _rows;
     private bool _initialized;
     private bool _allStatementMovements;
+    private AccountChoice? _statementAccount;
+
+    /// <summary>Cash boxes first (the main box on top), then customers, suppliers, expenses and system accounts.</summary>
+    private static int KindOrder(AccountKind k) => k switch
+    {
+        AccountKind.CashBox => 0, AccountKind.Customer => 1, AccountKind.Supplier => 2, AccountKind.Expense => 3, _ => 4,
+    };
 
     private static readonly Dictionary<ReportKind, DocumentType> DocTypes = new()
     {
@@ -72,8 +82,10 @@ public partial class PageReports : UserControl
             if (_initialized) return;
             _initialized = true;
             var accounts = await SD.Get<AccountDataServices>().List();
-            var accItems = new List<Choice<int?>> { new(null, Lang.All) };
-            accItems.AddRange(accounts.Select(a => new Choice<int?>(a.Id, a.Name)));
+            var accItems = new List<AccountChoice> { new(null, Lang.All, null, null) };
+            accItems.AddRange(accounts
+                .OrderBy(a => KindOrder(a.Kind)).ThenBy(a => a.SystemCode == SystemAccounts.MainCashBox ? 0 : 1).ThenBy(a => a.Name)
+                .Select(a => new AccountChoice(a.Id, a.Name, a.Kind, EnumText.For(a.Kind))));
             CmbAccount.ItemsSource = accItems;
             CmbAccount.SelectedIndex = 0;
             CmbProduct.ItemsSource = await SD.Get<ProductDataServices>().Search(take: 5000);
@@ -128,6 +140,7 @@ public partial class PageReports : UserControl
         var to = DateOnly.FromDateTime(DpTo.SelectedDate ?? DateTime.Today); // "to" includes the whole day: documents are dated by day
         var account = CmbAccount.SelectedValue as int?;
         var k = Kind;
+        _statementAccount = k == ReportKind.Statement ? CmbAccount.SelectedItem as AccountChoice : null;
         if (k == ReportKind.Statement && !allStatementMovements && from > to)
         {
             SD.Notify(Lang.Rep_InvalidPeriod, NotifyKind.Error);
@@ -164,7 +177,8 @@ public partial class PageReports : UserControl
         var statementRows = rows?.Cast<object>().OfType<StatementReportRow>().ToList();
         if (statementRows is { Count: > 0 })
         {
-            StatementSummary.Visibility = Visibility.Visible;
+            ShowStatementHeader(statementRows);
+            StatementSummary.Visibility = ChkTypeSummary.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             StatementSummaryGrid.ItemsSource = statementRows.Where(r => r.Type is not null)
                 .GroupBy(r => r.Type!.Value)
                 .OrderBy(g => EnumText.For(g.Key))
@@ -182,15 +196,44 @@ public partial class PageReports : UserControl
         else
         {
             StatementSummary.Visibility = Visibility.Collapsed;
+            StatementHeader.Visibility = Visibility.Collapsed;
             StatementSummaryGrid.ItemsSource = null;
             TxtTotals.Text = rows is null ? "" : Totals(rows);
         }
     }
 
-    private static void SetStatementBalance(TextBlock value, TextBlock status, decimal balance, Currency currency)
+    private bool IsCashBoxStatement => _statementAccount?.Kind == AccountKind.CashBox;
+
+    /// <summary>Whose statement it is, its period and the number of movements, above the movements themselves.</summary>
+    private void ShowStatementHeader(List<StatementReportRow> rows)
+    {
+        StatementHeader.Visibility = Visibility.Visible;
+        StatementHeader.DataContext = _statementAccount;
+        TxtStatementAccount.Text = _statementAccount?.Text ?? "";
+        IcoStatementAccount.Kind = IsCashBoxStatement ? "wallet" : "user";
+        TxtStatementPeriod.Text = $"{Lang.Rep_Period}: {PeriodText()}";
+        TxtStatementCount.Text = string.Format(Lang.Fmt_Count, rows.Count(r => r.DocumentId != 0));
+    }
+
+    private string PeriodText() => _allStatementMovements ? Lang.Rep_AllMovements
+        : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}";
+
+    private void TypeSummary_Changed(object sender, RoutedEventArgs e)
+    {
+        StatementSummary.Visibility = ChkTypeSummary.IsChecked == true && StatementHeader.Visibility == Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>A cash box reads as money on hand or a shortage; other accounts as debit (owed to us) or credit (we owe).</summary>
+    private string BalanceStatus(decimal balance) => IsCashBoxStatement
+        ? balance >= 0 ? Lang.Rep_CashOnHand : Lang.Rep_CashShortage
+        : balance >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance;
+
+    private void SetStatementBalance(TextBlock value, TextBlock status, decimal balance, Currency currency)
     {
         value.Text = AppCulture.FormatMoney(Math.Abs(balance), currency);
-        status.Text = balance >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance;
+        status.Text = BalanceStatus(balance);
+        status.Foreground = (System.Windows.Media.Brush)FindResource(balance >= 0 ? "Text.Secondary" : "Danger");
     }
 
     /// <summary>Totals by currency of the main amount column(s).</summary>
@@ -225,6 +268,13 @@ public partial class PageReports : UserControl
             return;
         }
         e.Column.Header = Lang.ResourceManager.GetString("Col_" + name, Lang.Culture) ?? name;
+        if (e.PropertyType == typeof(string) && sender is DataGrid { ItemsSource: List<StatementReportRow> })
+        {
+            // In a statement the note column holds the line state (opening, reversal), beside the document's own text.
+            if (name == "Note") e.Column.Header = Lang.Col_LineState;
+        }
+        if (IsCashBoxStatement && name is "DebitIqd" or "CreditIqd" or "DebitUsd" or "CreditUsd")
+            e.Column.Header = Lang.ResourceManager.GetString("Col_Cash" + name, Lang.Culture) ?? e.Column.Header;
         if (e.Column is not DataGridTextColumn col || col.Binding is not Binding b) return;
         var t = Nullable.GetUnderlyingType(e.PropertyType) ?? e.PropertyType;
         if (t == typeof(decimal))
@@ -280,13 +330,13 @@ public partial class PageReports : UserControl
             var period = _allStatementMovements ? Lang.Rep_AllMovements
                 : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}";
             rows.Add([]);
-            rows.Add([Lang.Lbl_Account, CmbAccount.Text]);
+            rows.Add([Lang.Lbl_Account, _statementAccount?.Text ?? ""]);
             rows.Add([Lang.Rep_Period, period]);
             rows.Add([Lang.Rep_Note, TxtStatementNote.Text]);
-            rows.Add([Lang.Rep_OpeningIqd, AppCulture.FormatMoney(Math.Abs(opening.BalanceIqd), Currency.IQD), opening.BalanceIqd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
-            rows.Add([Lang.Rep_OpeningUsd, AppCulture.FormatMoney(Math.Abs(opening.BalanceUsd), Currency.USD), opening.BalanceUsd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
-            rows.Add([Lang.Rep_ClosingIqd, AppCulture.FormatMoney(Math.Abs(closing.BalanceIqd), Currency.IQD), closing.BalanceIqd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
-            rows.Add([Lang.Rep_ClosingUsd, AppCulture.FormatMoney(Math.Abs(closing.BalanceUsd), Currency.USD), closing.BalanceUsd >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance]);
+            rows.Add([Lang.Rep_OpeningIqd, AppCulture.FormatMoney(Math.Abs(opening.BalanceIqd), Currency.IQD), BalanceStatus(opening.BalanceIqd)]);
+            rows.Add([Lang.Rep_OpeningUsd, AppCulture.FormatMoney(Math.Abs(opening.BalanceUsd), Currency.USD), BalanceStatus(opening.BalanceUsd)]);
+            rows.Add([Lang.Rep_ClosingIqd, AppCulture.FormatMoney(Math.Abs(closing.BalanceIqd), Currency.IQD), BalanceStatus(closing.BalanceIqd)]);
+            rows.Add([Lang.Rep_ClosingUsd, AppCulture.FormatMoney(Math.Abs(closing.BalanceUsd), Currency.USD), BalanceStatus(closing.BalanceUsd)]);
         }
         return (headers, rows);
     }
@@ -299,15 +349,14 @@ public partial class PageReports : UserControl
             ? _allStatementMovements ? Lang.Rep_AllMovements : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}"
             : $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}";
         var details = Kind == ReportKind.Statement
-            ? $"{Lang.Lbl_Account}: {CmbAccount.Text} — {period} — {Lang.Rep_Note}: {TxtStatementNote.Text}"
+            ? $"{Lang.Lbl_Account}: {_statementAccount?.Text} ({_statementAccount?.KindText}) — {period} — {Lang.Rep_Note}: {TxtStatementNote.Text}"
             : period;
         IEnumerable<(string Label, string Value)>? balances = null;
         if (Kind == ReportKind.Statement && _rows is List<StatementReportRow> statementRows && statementRows.Count > 0)
         {
             var opening = statementRows[0];
             var closing = statementRows[^1];
-            static string Balance(decimal value, Currency currency) => $"{AppCulture.FormatMoney(Math.Abs(value), currency)} — "
-                + (value >= 0 ? Lang.Rep_DebitBalance : Lang.Rep_CreditBalance);
+            string Balance(decimal value, Currency currency) => $"{AppCulture.FormatMoney(Math.Abs(value), currency)} — " + BalanceStatus(value);
             balances =
             [
                 (Lang.Rep_OpeningIqd, Balance(opening.BalanceIqd, Currency.IQD)),

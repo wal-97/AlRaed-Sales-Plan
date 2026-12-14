@@ -68,7 +68,46 @@ public class Product
     public bool ShowInCashier { get; set; } = true;
     public bool IsActive { get; set; } = true;
     public string? Notes { get; set; }
+    public bool ExpiryEnabled { get; set; }
+    public int ExpiryAlertDays { get; set; }
+    public ExpiryMode ExpiryMode { get; set; } = ExpiryMode.Single;
+    public ExpiryBatchType ExpiryBatchType { get; set; } = ExpiryBatchType.ExpiryAndBatchNumber;
+    public ExpiryDateFormat ExpiryDateFormat { get; set; } = ExpiryDateFormat.YearMonthDay;
+    public ExpiryWithdrawalMethod ExpiryWithdrawalMethod { get; set; } = ExpiryWithdrawalMethod.ManualSelection;
+    public DateOnly? SingleExpiryDate { get; set; }
+    public bool MinimumQuantityAlertEnabled { get; set; }
+    public decimal MinimumQuantityAlertValue { get; set; }
+    public bool MaximumQuantityAlertEnabled { get; set; }
+    public decimal MaximumQuantityAlertValue { get; set; }
+    public bool SafetyStockAlertEnabled { get; set; }
+    public decimal SafetyStockAlertValue { get; set; }
+    public bool StagnationAlertEnabled { get; set; }
+    public int StagnationAlertDays { get; set; }
+    public bool MonthlySalesTargetEnabled { get; set; }
+    public decimal MonthlySalesTargetValue { get; set; }
     public List<ProductUnit> Units { get; set; } = [];
+    public List<ProductExpiryBatch> ExpiryBatches { get; set; } = [];
+    /// <summary>Optional picture in its own table, so product lists never load it.</summary>
+    public ProductImage? Image { get; set; }
+}
+
+public class ProductImage
+{
+    /// <summary>Also the primary key: one picture per product.</summary>
+    public int ProductId { get; set; }
+    public Product? Product { get; set; }
+    /// <summary>JPEG bytes, already scaled down by the client.</summary>
+    public byte[] Data { get; set; } = [];
+}
+
+public class ProductExpiryBatch
+{
+    public int Id { get; set; }
+    public int ProductId { get; set; }
+    public Product? Product { get; set; }
+    public string? BatchNo { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
+    public decimal AllocatedQuantity { get; set; }
 }
 
 public class ProductUnitName

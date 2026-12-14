@@ -85,6 +85,8 @@ public partial class PageDocument : UserControl, IDirtyAware
     private bool HasMoney => _type is DocumentType.Sale or DocumentType.Purchase or DocumentType.SaleReturn or DocumentType.PurchaseReturn
         or DocumentType.Quotation;
     private bool Editable => _doc is null || _doc.Status == DocumentStatus.Draft;
+    /// <summary>Sale, purchase and purchase-return share the compact layout: one header row, full-width lines, grouped footer.</summary>
+    private bool UsesCompactLayout => _type is DocumentType.Sale or DocumentType.Purchase or DocumentType.PurchaseReturn;
     private bool IsCashCustomer => CmbAccount.SelectedItem is Account { SystemCode: SystemAccounts.CashCustomer };
 
     public PageDocument(DocumentType type, bool cashier = false)
@@ -134,11 +136,9 @@ public partial class PageDocument : UserControl, IDirtyAware
             ? Visibility.Collapsed : Visibility.Visible;
         BtnAddCustomer.Visibility = type == DocumentType.Sale && SD.User.Has(Permissions.AccountsManage)
             ? Visibility.Visible : Visibility.Collapsed;
+        if (UsesCompactLayout) ApplyCompactLayout();
         if (type == DocumentType.Sale)
         {
-            PageRoot.Margin = new Thickness(12);
-            PageHeader.Margin = new Thickness(0, 0, 0, 6);
-            TxtSubtitle.Visibility = Visibility.Collapsed;
             BtnAddCustomer.Content = null;
             BtnAddCustomer.Width = BtnAddCustomer.MinWidth = 32;
             BtnAddCustomer.Padding = new Thickness(0);
@@ -147,27 +147,6 @@ public partial class PageDocument : UserControl, IDirtyAware
             BtnSaveCustomerDetails.Width = BtnSaveCustomerDetails.MinWidth = 32;
             BtnSaveCustomerDetails.Padding = new Thickness(0);
             BtnSaveCustomerDetails.ToolTip = Lang.Btn_SaveCustomerData;
-            BtnToggleHelper.Visibility = Visibility.Visible;
-            HelperPanel.Visibility = Visibility.Collapsed;
-            HelperGap.Width = HelperColumn.Width = new GridLength(0);
-            AmountsFooterLayout.Visibility = Visibility.Collapsed;
-            SaleFooterLayout.Visibility = Visibility.Visible;
-            foreach (var field in new UIElement[] { FDiscount, FPaid, FRemaining, AmountsSummaryPanel })
-                MoveToPanel(field, SaleFooterStats);
-            foreach (var button in new UIElement[] { BtnSave, BtnNew, BtnDelete, BtnPrint })
-                MoveToPanel(button, SaleFooterToolbar);
-            foreach (var button in new UIElement[] { BtnPost, BtnPlan, BtnReverse, BtnConvert })
-                MoveToPanel(button, SaleFooterPrimaryActions);
-            EntryPanel.Padding = new Thickness(8);
-            EntryPanel.Margin = new Thickness(0, 0, 0, 6);
-            EntryPanel.SetResourceReference(Border.BackgroundProperty, "Success.Subtle");
-            EntryPanel.SetResourceReference(Border.BorderBrushProperty, "Section.Sales");
-            LinesPanel.SetResourceReference(Border.BackgroundProperty, "Success.Subtle");
-            LinesPanel.SetResourceReference(Border.BorderBrushProperty, "Section.Sales");
-            AmountsSummaryPanel.SetResourceReference(Border.BackgroundProperty, "Success.Subtle");
-            AmountsSummaryPanel.SetResourceReference(Border.BorderBrushProperty, "Section.Sales");
-            AmountsSummaryPanel.BorderThickness = new Thickness(1);
-            EmptyLinesPlaceholder.Margin = new Thickness(0, 40, 0, 0);
         }
         LblAccount.Text = IsSaleSide ? Lang.Lbl_Customer : type is DocumentType.Purchase or DocumentType.PurchaseReturn ? Lang.Lbl_Supplier : Lang.Lbl_CounterAccount;
         FTarget.Visibility = type == DocumentType.Transfer ? Visibility.Visible : Visibility.Collapsed;
@@ -180,8 +159,15 @@ public partial class PageDocument : UserControl, IDirtyAware
         FPaid.Visibility = HasMoney && type != DocumentType.Quotation ? Visibility.Visible : Visibility.Collapsed;
         FRemaining.Visibility = FPaid.Visibility;
         LblPaid.Text = IsReturn ? Lang.Doc_Refund : Lang.Doc_Paid;
-        EntryBar.Visibility = type == DocumentType.PurchaseReturn ? Visibility.Collapsed : Visibility.Visible;
-        if (type != DocumentType.Sale)
+        if (type == DocumentType.PurchaseReturn)
+        {
+            // Lines come from the source purchase: the strip keeps only a hint and the history toggle.
+            TxtBarcode.Visibility = ProductPicker.Visibility = Visibility.Collapsed;
+            EntryBarcodeColumn.Width = new GridLength(0);
+            TxtEntryHint.Text = Lang.Hint_PurchaseReturnLines;
+            TxtEntryHint.Visibility = Visibility.Visible;
+        }
+        if (!UsesCompactLayout)
             ArrangeHeaderFields(GenericHeaderFields, GenericHeaderFields.Children.OfType<FrameworkElement>(), CustomerDetails);
         if (type == DocumentType.SaleReturn)
         {
@@ -216,7 +202,6 @@ public partial class PageDocument : UserControl, IDirtyAware
         CmbLevel.ItemsSource = EnumText.Items<PriceLevel>();
         if (type == DocumentType.Sale)
         {
-            PageHeader.Visibility = Visibility.Collapsed;
             FDiscount.Width = 240;
             LblHeaderDiscount.Text = Lang.Doc_DiscountType;
             CmbHeaderDiscountKind.ItemsSource = new[]
@@ -226,7 +211,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             };
             CmbHeaderDiscountKind.SelectedValue = false;
             CmbHeaderDiscountKind.Visibility = Visibility.Visible;
-            FNumber.Visibility = FSaleBarcode.Visibility = Visibility.Visible;
+            FSaleBarcode.Visibility = Visibility.Visible;
             FNotes.Visibility = Visibility.Collapsed;
             TxtBarcode.Visibility = Visibility.Collapsed;
             EntryBarcodeColumn.Width = new GridLength(0);
@@ -237,24 +222,8 @@ public partial class PageDocument : UserControl, IDirtyAware
                 new Choice<bool>(true, Lang.Doc_DiscountPercent),
             };
             CmbEntryDiscountKind.SelectedValue = false;
-            GenericHeaderFields.Visibility = Visibility.Collapsed;
-            SaleHeaderFields.Visibility = Visibility.Visible;
-            var topFields = new UIElement[] { FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency };
-            foreach (var field in topFields)
-            {
-                GenericHeaderFields.Children.Remove(field);
-                SaleHeaderTop.Children.Add(field);
-            }
-            ArrangeHeaderFields(SaleHeaderTop, topFields, wideField: FAccount, singleRow: true);
-            var bottomFields = new UIElement[] { FSaleBarcode, FNumber };
-            foreach (var field in bottomFields)
-            {
-                GenericHeaderFields.Children.Remove(field);
-                SaleHeaderBottom.Children.Add(field);
-            }
-            ArrangeHeaderFields(SaleHeaderBottom, bottomFields, singleRow: true, minimumColumns: 6);
-            FTarget.Visibility = FSource.Visibility = Visibility.Collapsed;
         }
+        if (UsesCompactLayout) PlaceCompactHeader();
 
         PageKeys.Attach(this, NewDocument, Save);
         InputBindings.Add(new KeyBinding(new RelayCommand(async () => await Post()), Key.F9, ModifierKeys.None));
@@ -283,7 +252,7 @@ public partial class PageDocument : UserControl, IDirtyAware
                 Binding = new Binding(nameof(LineVm.Sequence)),
                 IsReadOnly = true, Width = new DataGridLength(86), ElementStyle = ltr });
         LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_ProductName,
-            HeaderStyle = _type == DocumentType.Sale ? SaleHeaderStyle("box") : null,
+            HeaderStyle = UsesCompactLayout ? SaleHeaderStyle("box") : null,
             Binding = new Binding(nameof(LineVm.ProductName)),
             IsReadOnly = true, Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
         var unitCol = new DataGridComboBoxColumn
@@ -293,7 +262,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             Width = new DataGridLength(_type == DocumentType.Sale ? 92 : 110), ElementStyle = (Style)FindResource("Grid.ComboBox.UnitDisplay"),
             EditingElementStyle = (Style)FindResource("Grid.ComboBox"), IsReadOnly = IsReturn,
         };
-        if (_type == DocumentType.Sale) unitCol.HeaderStyle = SaleHeaderStyle("box");
+        if (UsesCompactLayout) unitCol.HeaderStyle = SaleHeaderStyle("box");
         var itemsSource = new Style(typeof(ComboBox), unitCol.ElementStyle);
         itemsSource.Setters.Add(new Setter(ItemsControl.ItemsSourceProperty, new Binding(nameof(LineVm.Units))));
         unitCol.ElementStyle = itemsSource;
@@ -302,7 +271,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         unitCol.EditingElementStyle = editSource;
         LinesGrid.Columns.Add(unitCol);
         LinesGrid.Columns.Add(Num(_type == DocumentType.StockAdjustment ? Lang.Doc_Difference : Lang.Doc_Quantity,
-            nameof(LineVm.Quantity), _type == DocumentType.Sale ? 80 : 100, icon: _type == DocumentType.Sale ? "box" : null));
+            nameof(LineVm.Quantity), _type == DocumentType.Sale ? 80 : 100, icon: UsesCompactLayout ? "box" : null));
         if (_type == DocumentType.Sale)
         {
             LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_Warehouse, HeaderStyle = SaleHeaderStyle("warehouse"),
@@ -342,26 +311,30 @@ public partial class PageDocument : UserControl, IDirtyAware
         }
         else if (_type is not (DocumentType.Transfer or DocumentType.Damage or DocumentType.StockOut or DocumentType.StockAdjustment))
         {
-            LinesGrid.Columns.Add(Num(Lang.Lbl_Price, nameof(LineVm.Price), 110, IsReturn));
-            if (HasMoney && !IsReturn) LinesGrid.Columns.Add(Num(Lang.Doc_UnitDiscount, nameof(LineVm.Discount), 100));
+            var icons = UsesCompactLayout;
+            LinesGrid.Columns.Add(Num(Lang.Lbl_Price, nameof(LineVm.Price), 110, IsReturn, icons ? "tag" : null));
+            if (HasMoney && !IsReturn)
+                LinesGrid.Columns.Add(Num(Lang.Doc_UnitDiscount, nameof(LineVm.Discount), 100, icon: icons ? "tag" : null));
             LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_LineTotal, Binding = new Binding(nameof(LineVm.NetText)),
+                HeaderStyle = icons ? SaleHeaderStyle("currency") : null,
                 IsReadOnly = true, Width = new DataGridLength(120), ElementStyle = ltr });
         }
         if (_type is DocumentType.OpeningStock or DocumentType.Purchase or DocumentType.StockIn or DocumentType.StockAdjustment)
             LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_BatchNo, Binding = new Binding(nameof(LineVm.BatchNo)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
+                HeaderStyle = UsesCompactLayout ? SaleHeaderStyle("layers") : null,
                 Width = new DataGridLength(110), EditingElementStyle = (Style)FindResource("Grid.EditBox.Ltr"), ElementStyle = ltr });
         if (_type == DocumentType.SaleReturn)
             LinesGrid.Columns.Add(new DataGridCheckBoxColumn { Header = Lang.Doc_ToDamaged, Binding = new Binding(nameof(LineVm.ToDamaged)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
                 Width = new DataGridLength(70), ElementStyle = (Style)FindResource("Grid.CheckBox"), EditingElementStyle = (Style)FindResource("Grid.CheckBox") });
         var remove = new DataGridTemplateColumn
         {
-            Width = new DataGridLength(_type == DocumentType.Sale ? 32 : 44),
+            Width = new DataGridLength(UsesCompactLayout ? 32 : 44),
             IsReadOnly = true,
         };
         var factory = new FrameworkElementFactory(typeof(Button));
         factory.SetResourceReference(StyleProperty, "Btn.Icon");
         factory.SetValue(Ui.IconProperty, "trash");
-        if (_type == DocumentType.Sale)
+        if (UsesCompactLayout)
         {
             factory.SetValue(FrameworkElement.WidthProperty, 24d);
             factory.SetValue(FrameworkElement.HeightProperty, 24d);
@@ -374,6 +347,82 @@ public partial class PageDocument : UserControl, IDirtyAware
         }));
         remove.CellTemplate = new DataTemplate { VisualTree = factory };
         LinesGrid.Columns.Add(remove);
+    }
+
+    /// <summary>Header fields of the compact layout, top row then (sale only) the barcode row.</summary>
+    private UIElement[] CompactTopFields => _type == DocumentType.Sale
+        ? [FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency]
+        : [FAccount, FDate, FWarehouse, FCurrency, FSource, FNotes, FNumber];
+
+    /// <summary>
+    /// Layout shared by sale and purchase invoices, each in its section colour: no page header (the number
+    /// and dirty mark sit in the header fields), history panel behind the toggle, and the grouped footer.
+    /// </summary>
+    private void ApplyCompactLayout()
+    {
+        var (accent, subtle) = _type switch
+        {
+            DocumentType.Sale => ("Section.Sales", "Success.Subtle"),
+            DocumentType.PurchaseReturn => ("Doc.Return", "Warning.Subtle"),
+            _ => ("Section.Purchases", "Info.Subtle"),
+        };
+        PageRoot.Margin = new Thickness(12);
+        PageHeader.Visibility = Visibility.Collapsed;
+        BtnToggleHelper.Visibility = Visibility.Visible;
+        HelperPanel.Visibility = Visibility.Collapsed;
+        HelperGap.Width = HelperColumn.Width = new GridLength(0);
+        AmountsFooterLayout.Visibility = Visibility.Collapsed;
+        SaleFooterLayout.Visibility = Visibility.Visible;
+        foreach (var field in new UIElement[] { FDiscount, FPaid, FRemaining, AmountsSummaryPanel })
+            MoveToPanel(field, SaleFooterStats);
+        foreach (var button in new UIElement[] { BtnSave, BtnNew, BtnDelete, BtnPrint })
+            MoveToPanel(button, SaleFooterToolbar);
+        foreach (var button in new UIElement[] { BtnPost, BtnPlan, BtnReverse, BtnConvert })
+            MoveToPanel(button, SaleFooterPrimaryActions);
+        EntryPanel.Padding = new Thickness(8);
+        EntryPanel.Margin = new Thickness(0, 0, 0, 6);
+        foreach (var panel in new[] { EntryPanel, LinesPanel, AmountsSummaryPanel })
+        {
+            panel.SetResourceReference(Border.BackgroundProperty, subtle);
+            panel.SetResourceReference(Border.BorderBrushProperty, accent);
+        }
+        AmountsSummaryPanel.BorderThickness = new Thickness(1);
+        EmptyLinesPlaceholder.Margin = new Thickness(0, 40, 0, 0);
+        if (_type != DocumentType.Sale)
+        {
+            // Column-header and total icons are drawn in Section.Sales by their templates; within this page they
+            // take the document's section colour instead (section colours are fixed, so a copy stays correct).
+            if (TryFindResource(accent) is System.Windows.Media.Brush brush)
+            {
+                LinesGrid.Resources["Section.Sales"] = brush;
+                AmountsSummaryPanel.Resources["Section.Sales"] = brush;
+            }
+        }
+    }
+
+    private void PlaceCompactHeader()
+    {
+        FNumber.Visibility = Visibility.Visible;
+        GenericHeaderFields.Visibility = Visibility.Collapsed;
+        SaleHeaderFields.Visibility = Visibility.Visible;
+        foreach (var field in CompactTopFields)
+        {
+            GenericHeaderFields.Children.Remove(field);
+            SaleHeaderTop.Children.Add(field);
+        }
+        if (_type == DocumentType.Sale)
+        {
+            var bottomFields = new UIElement[] { FSaleBarcode, FNumber };
+            foreach (var field in bottomFields)
+            {
+                GenericHeaderFields.Children.Remove(field);
+                SaleHeaderBottom.Children.Add(field);
+            }
+            ArrangeHeaderFields(SaleHeaderBottom, bottomFields, singleRow: true, minimumColumns: 6);
+            FTarget.Visibility = FSource.Visibility = Visibility.Collapsed;
+        }
+        else SaleHeaderBottom.Visibility = Visibility.Collapsed;
+        ArrangeCurrentHeader();
     }
 
     private Style SaleHeaderStyle(string icon)
@@ -589,7 +638,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         BtnPost.IsEnabled = editable;
         BtnSave.IsEnabled = editable;
         BtnDelete.Visibility = editable && _doc is not null ? Visibility.Visible : Visibility.Collapsed;
-        if (_type == DocumentType.Sale)
+        if (UsesCompactLayout)
             BtnReverse.Visibility = _doc?.Status == DocumentStatus.Posted && _doc.ReversalOfId is null
                 ? Visibility.Visible : Visibility.Collapsed;
         BtnReverse.IsEnabled = _doc?.Status == DocumentStatus.Posted && _doc.ReversalOfId is null && _type != DocumentType.Quotation;
@@ -619,8 +668,8 @@ public partial class PageDocument : UserControl, IDirtyAware
     private void UpdateDirtyMark()
     {
         var visibility = IsDirty ? Visibility.Visible : Visibility.Collapsed;
-        TxtDirtyMark.Visibility = _type == DocumentType.Sale ? Visibility.Collapsed : visibility;
-        TxtSaleDirtyMark.Visibility = _type == DocumentType.Sale ? visibility : Visibility.Collapsed;
+        TxtDirtyMark.Visibility = UsesCompactLayout ? Visibility.Collapsed : visibility;
+        TxtSaleDirtyMark.Visibility = UsesCompactLayout ? visibility : Visibility.Collapsed;
     }
 
     private void UpdateTitle()
@@ -1047,9 +1096,8 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private void ArrangeCurrentHeader()
     {
-        if (_type == DocumentType.Sale)
-            ArrangeHeaderFields(SaleHeaderTop, [FAccount, CustomerDetails, FDate, FWarehouse, FLevel, FCurrency],
-                wideField: FAccount, singleRow: true);
+        if (UsesCompactLayout)
+            ArrangeHeaderFields(SaleHeaderTop, CompactTopFields, wideField: FAccount, singleRow: true);
         else
             ArrangeHeaderFields(GenericHeaderFields, GenericHeaderFields.Children.OfType<UIElement>(), CustomerDetails);
     }

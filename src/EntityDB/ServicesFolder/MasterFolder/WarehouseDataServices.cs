@@ -111,7 +111,7 @@ public sealed class AccountDataServices(AppDbContextFactory factory, UserContext
         return await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.SystemCode == code);
     }
 
-    /// <summary>System accounts can be renamed only: never deactivated, re-kinded, or deleted.</summary>
+    /// <summary>System accounts can be renamed only: never deactivated, re-kinded, or deleted. Seeded ordinary accounts (the main cash box) keep their kind and are never deleted.</summary>
     [Requires(Permissions.AccountsManage)]
     public async Task<Result<int>> Save(Account input)
     {
@@ -124,6 +124,8 @@ public sealed class AccountDataServices(AppDbContextFactory factory, UserContext
         var e = input.Id == 0 ? db.Accounts.Add(new Account()).Entity : await db.Accounts.FindAsync(input.Id);
         if (e is null) return Result<int>.Fail(ResultCode.NotFound);
         if (e.IsSystem && (input.Kind != e.Kind || !input.IsActive))
+            return Result<int>.Fail(ResultCode.Rejected, "Err_SystemRecord");
+        if (e.SystemCode is not null && input.Kind != e.Kind)
             return Result<int>.Fail(ResultCode.Rejected, "Err_SystemRecord");
         if (!e.IsSystem && input.Kind == AccountKind.System)
             return Result<int>.Fail(ResultCode.Invalid, "Err_AccountKindRequired");
@@ -145,7 +147,7 @@ public sealed class AccountDataServices(AppDbContextFactory factory, UserContext
         using var db = factory.Create();
         var e = await db.Accounts.FindAsync(id);
         if (e is null) return Result.Fail(ResultCode.NotFound);
-        if (e.IsSystem) return Result.Fail(ResultCode.Rejected, "Err_SystemRecord");
+        if (e.IsSystem || e.SystemCode is not null) return Result.Fail(ResultCode.Rejected, "Err_SystemRecord");
         db.Accounts.Remove(e);
         return await Persist.Save(db);
     }

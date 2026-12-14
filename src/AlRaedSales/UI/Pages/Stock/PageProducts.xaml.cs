@@ -1,9 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using AlRaedSales.Controls;
 using AlRaedSales.Utils;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -62,6 +66,9 @@ public partial class PageProducts : UserControl, IDirtyAware
     private readonly ProductDataServices _svc = SD.Get<ProductDataServices>();
     private readonly DocumentService _docs = SD.Get<DocumentService>();
     private readonly ObservableCollection<UnitVm> _units = [];
+    private readonly List<ProductExpiryBatch> _expiryBatches = [];
+    /// <summary>The card's picture as it will be saved (scaled JPEG), or null for none.</summary>
+    private byte[]? _imageData;
     private IReadOnlyList<string> _unitSuggestions = [];
     private UnitVm? _currentUnit;
     private int _id;
@@ -89,6 +96,11 @@ public partial class PageProducts : UserControl, IDirtyAware
         CmbCurrency.ItemsSource = EnumText.Items<Currency>();
         CmbSaleCurrency.ItemsSource = EnumText.Items<Currency>();
         CmbCostMethod.ItemsSource = EnumText.Items<ProductCostMethod>();
+        CmbExpiryMode.ItemsSource = EnumText.Items<ExpiryMode>();
+        CmbExpiryBatchType.ItemsSource = EnumText.Items<ExpiryBatchType>();
+        CmbExpiryDateFormat.ItemsSource = EnumText.Items<ExpiryDateFormat>();
+        CmbExpiryWithdrawalMethod.ItemsSource = EnumText.Items<ExpiryWithdrawalMethod>();
+        ExpiryBatchesGrid.ItemsSource = Array.Empty<ExpiryBatchView>();
         PageKeys.Attach(this, Clear, Save);
         Loaded += async (_, _) =>
         {
@@ -165,6 +177,20 @@ public partial class PageProducts : UserControl, IDirtyAware
         ChkBatches.IsChecked = false;
         ChkCashier.IsChecked = true;
         ChkActive.IsChecked = true;
+        ChkExpiryEnabled.IsChecked = false;
+        TxtExpiryAlertDays.Text = "0";
+        CmbExpiryMode.SelectedValue = ExpiryMode.Single;
+        CmbExpiryBatchType.SelectedValue = ExpiryBatchType.ExpiryAndBatchNumber;
+        CmbExpiryDateFormat.SelectedValue = ExpiryDateFormat.YearMonthDay;
+        CmbExpiryWithdrawalMethod.SelectedValue = ExpiryWithdrawalMethod.ManualSelection;
+        DpSingleExpiry.SelectedDate = null;
+        TxtExpiryBatchNo.Text = TxtExpiryBatchQuantity.Text = "";
+        DpExpiryBatchDate.SelectedDate = null;
+        TxtExpiryBatchYearMonth.Text = TxtExpiryBatchYear.Text = "";
+        _expiryBatches.Clear();
+        RefreshExpiryBatchGrid();
+        ShowAlertSettings(new Product());
+        ShowImage(null);
         _units.Clear();
         var baseUnit = NewUnit(new UnitVm
         {
@@ -183,6 +209,8 @@ public partial class PageProducts : UserControl, IDirtyAware
         _loadingForm = false;
         UpdateKindView();
         UpdateQuantityTotal();
+        UpdateExpiryView();
+        UpdateExpiryRemaining();
         UpdateProfitFromPrices();
         Layout.MarkClean();
         TxtName.Focus();
@@ -219,6 +247,28 @@ public partial class PageProducts : UserControl, IDirtyAware
         ChkBatches.IsChecked = p.TrackBatches;
         ChkCashier.IsChecked = p.ShowInCashier;
         ChkActive.IsChecked = p.IsActive;
+        ChkExpiryEnabled.IsChecked = p.ExpiryEnabled;
+        TxtExpiryAlertDays.Text = p.ExpiryAlertDays.ToString(CultureInfo.InvariantCulture);
+        CmbExpiryMode.SelectedValue = Enum.IsDefined(p.ExpiryMode) ? p.ExpiryMode : ExpiryMode.Single;
+        CmbExpiryBatchType.SelectedValue = Enum.IsDefined(p.ExpiryBatchType)
+            ? p.ExpiryBatchType : ExpiryBatchType.ExpiryAndBatchNumber;
+        CmbExpiryDateFormat.SelectedValue = Enum.IsDefined(p.ExpiryDateFormat)
+            ? p.ExpiryDateFormat : ExpiryDateFormat.YearMonthDay;
+        CmbExpiryWithdrawalMethod.SelectedValue = Enum.IsDefined(p.ExpiryWithdrawalMethod)
+            ? p.ExpiryWithdrawalMethod : ExpiryWithdrawalMethod.ManualSelection;
+        DpSingleExpiry.SelectedDate = p.SingleExpiryDate?.ToDateTime(TimeOnly.MinValue);
+        _expiryBatches.Clear();
+        _expiryBatches.AddRange(p.ExpiryBatches.OrderBy(b => b.Id).Select(b => new ProductExpiryBatch
+        {
+            Id = b.Id,
+            ProductId = b.ProductId,
+            BatchNo = b.BatchNo,
+            ExpiryDate = b.ExpiryDate,
+            AllocatedQuantity = b.AllocatedQuantity,
+        }));
+        RefreshExpiryBatchGrid();
+        ShowAlertSettings(p);
+        ShowImage(p.Image?.Data);
         TxtNotes.Text = p.Notes ?? "";
         _units.Clear();
 
@@ -261,6 +311,8 @@ public partial class PageProducts : UserControl, IDirtyAware
         _loadingForm = false;
         UpdateKindView();
         UpdateQuantityTotal();
+        UpdateExpiryView();
+        UpdateExpiryRemaining();
         UpdateProfitFromPrices();
         Layout.MarkClean();
     }
@@ -656,15 +708,24 @@ public partial class PageProducts : UserControl, IDirtyAware
     private void UpdateQuantityTotal(UnitVm? edited = null)
     {
         if (_loadingForm || _recalculatingQuantities || _hasStockMovements
-            || CmbKind.SelectedValue is ProductKind.Service) return;
+            || CmbKind.SelectedValue is ProductKind.Service)
+        {
+            UpdateExpiryRemaining();
+            return;
+        }
         if (edited is not null)
         {
             if (!Numbers.TryParse(edited.InitialQuantity, out var quantity)
-                || !Numbers.TryParse(edited.Factor, out var factor) || factor <= 0 || quantity < 0) return;
+                || !Numbers.TryParse(edited.Factor, out var factor) || factor <= 0 || quantity < 0)
+            {
+                UpdateExpiryRemaining();
+                return;
+            }
             SetQuantityRowsFromBase(ProductMath.ToBaseQuantity(quantity, factor));
         }
         TxtStockQuantity.Text = Numbers.Edit(ReadBaseQuantity());
         TxtPackagedStockQuantity.Text = Numbers.Edit(ReadBaseQuantity());
+        UpdateExpiryRemaining();
     }
 
     private decimal ReadBaseQuantity()
@@ -684,6 +745,415 @@ public partial class PageProducts : UserControl, IDirtyAware
         _recalculatingQuantities = false;
         TxtStockQuantity.Text = Numbers.Edit(baseQuantity);
         TxtPackagedStockQuantity.Text = Numbers.Edit(baseQuantity);
+        UpdateExpiryRemaining();
+    }
+
+    /// <summary>Longest side of a stored picture, in pixels.</summary>
+    private const int ImageMaxSide = 1024;
+
+    private void ChooseImage_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Lang.Dlg_ImageFilter, CheckFileExists = true };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        byte[] data;
+        try
+        {
+            data = ScaleToJpeg(dialog.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or ArgumentException
+            or InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            SD.Notify(Lang.Err_ProductImageInvalid, NotifyKind.Error);
+            return;
+        }
+        if (data.Length > ProductDataServices.MaxImageBytes)
+        {
+            SD.Notify(Lang.Err_ProductImageInvalid, NotifyKind.Error);
+            return;
+        }
+        ShowImage(data);
+        Layout.MarkDirty();
+    }
+
+    private void RemoveImage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_imageData is null) return;
+        ShowImage(null);
+        Layout.MarkDirty();
+    }
+
+    private void ShowImage(byte[]? data)
+    {
+        BitmapImage? bitmap = null;
+        if (data is { Length: > 0 })
+        {
+            try
+            {
+                bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = new MemoryStream(data);
+                bitmap.EndInit();
+                bitmap.Freeze();
+            }
+            catch (Exception ex) when (ex is IOException or NotSupportedException or ArgumentException)
+            {
+                bitmap = null;
+            }
+        }
+        _imageData = bitmap is null ? null : data;
+        ImgProduct.Source = bitmap;
+        TxtNoProductImage.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
+        BtnRemoveImage.IsEnabled = bitmap is not null;
+    }
+
+    /// <summary>
+    /// Decodes any picture WPF can read, scales its longest side down to <see cref="ImageMaxSide"/>,
+    /// composites transparency over white and encodes JPEG, so the stored picture stays small.
+    /// </summary>
+    private static byte[] ScaleToJpeg(string path)
+    {
+        var source = new BitmapImage();
+        using (var file = File.OpenRead(path))
+        {
+            source.BeginInit();
+            source.CacheOption = BitmapCacheOption.OnLoad;
+            source.StreamSource = file;
+            source.EndInit();
+        }
+        source.Freeze();
+
+        var scale = Math.Min(1d, (double)ImageMaxSide / Math.Max(source.PixelWidth, source.PixelHeight));
+        var width = Math.Max(1, (int)Math.Round(source.PixelWidth * scale));
+        var height = Math.Max(1, (int)Math.Round(source.PixelHeight * scale));
+        var visual = new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
+        using (var dc = visual.RenderOpen())
+            dc.DrawImage(source, new Rect(0, 0, width, height));
+        var target = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        target.Render(visual);
+
+        // JPEG has no transparency: composite premultiplied pixels over white (c + (255 - a)).
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        target.CopyPixels(pixels, stride, 0);
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var uncovered = 255 - pixels[i + 3];
+            pixels[i] = (byte)(pixels[i] + uncovered);
+            pixels[i + 1] = (byte)(pixels[i + 1] + uncovered);
+            pixels[i + 2] = (byte)(pixels[i + 2] + uncovered);
+            pixels[i + 3] = 255;
+        }
+        var opaque = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, stride);
+
+        var encoder = new JpegBitmapEncoder { QualityLevel = 85 };
+        encoder.Frames.Add(BitmapFrame.Create(opaque));
+        using var output = new MemoryStream();
+        encoder.Save(output);
+        return output.ToArray();
+    }
+
+    private void AlertEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        UpdateAlertView();
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    private void AlertValue_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    /// <summary>Each alert's value box is editable only while its checkbox is ticked.</summary>
+    private void UpdateAlertView()
+    {
+        TxtAlertMinimum.IsEnabled = ChkAlertMinimum.IsChecked == true;
+        TxtAlertMaximum.IsEnabled = ChkAlertMaximum.IsChecked == true;
+        TxtAlertSafety.IsEnabled = ChkAlertSafety.IsChecked == true;
+        TxtAlertStagnation.IsEnabled = ChkAlertStagnation.IsChecked == true;
+        TxtAlertSalesTarget.IsEnabled = ChkAlertSalesTarget.IsChecked == true;
+    }
+
+    private void ShowAlertSettings(Product p)
+    {
+        ChkAlertMinimum.IsChecked = p.MinimumQuantityAlertEnabled;
+        TxtAlertMinimum.Text = Numbers.Edit(p.MinimumQuantityAlertValue);
+        ChkAlertMaximum.IsChecked = p.MaximumQuantityAlertEnabled;
+        TxtAlertMaximum.Text = Numbers.Edit(p.MaximumQuantityAlertValue);
+        ChkAlertSafety.IsChecked = p.SafetyStockAlertEnabled;
+        TxtAlertSafety.Text = Numbers.Edit(p.SafetyStockAlertValue);
+        ChkAlertStagnation.IsChecked = p.StagnationAlertEnabled;
+        TxtAlertStagnation.Text = p.StagnationAlertDays.ToString(CultureInfo.InvariantCulture);
+        ChkAlertSalesTarget.IsChecked = p.MonthlySalesTargetEnabled;
+        TxtAlertSalesTarget.Text = Numbers.Edit(p.MonthlySalesTargetValue);
+        UpdateAlertView();
+    }
+
+    /// <summary>
+    /// Reads the alerts tab. An enabled alert needs a valid value of zero or more; a disabled one keeps
+    /// what was typed if it is valid, otherwise zero. The cross-field rules are checked here for an early
+    /// message and again in the service.
+    /// </summary>
+    private bool ReadAlertSettings(Product product)
+    {
+        static bool Quantity(CheckBox check, TextBox box, out bool enabled, out decimal value)
+        {
+            enabled = check.IsChecked == true;
+            var ok = Numbers.TryParse(box.Text, out value) && value >= 0;
+            if (!ok) value = 0;
+            return ok || !enabled;
+        }
+
+        if (!Quantity(ChkAlertMinimum, TxtAlertMinimum, out var minEnabled, out var min)
+            || !Quantity(ChkAlertMaximum, TxtAlertMaximum, out var maxEnabled, out var max)
+            || !Quantity(ChkAlertSafety, TxtAlertSafety, out var safetyEnabled, out var safety)
+            || !Quantity(ChkAlertSalesTarget, TxtAlertSalesTarget, out var targetEnabled, out var target))
+        {
+            SD.Notify(Lang.Err_AlertValueInvalid, NotifyKind.Error);
+            return false;
+        }
+        var stagnationEnabled = ChkAlertStagnation.IsChecked == true;
+        if (!int.TryParse(TxtAlertStagnation.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var stagnationDays))
+        {
+            if (stagnationEnabled)
+            {
+                SD.Notify(Lang.Err_AlertValueInvalid, NotifyKind.Error);
+                return false;
+            }
+            stagnationDays = 0;
+        }
+        if (minEnabled && maxEnabled && max <= min)
+        {
+            SD.Notify(Lang.Err_AlertMaximumGreaterThanMinimum, NotifyKind.Error);
+            return false;
+        }
+        if (minEnabled && safetyEnabled && safety > min)
+        {
+            SD.Notify(Lang.Err_AlertSafetyAtMostMinimum, NotifyKind.Error);
+            return false;
+        }
+
+        product.MinimumQuantityAlertEnabled = minEnabled;
+        product.MinimumQuantityAlertValue = min;
+        product.MaximumQuantityAlertEnabled = maxEnabled;
+        product.MaximumQuantityAlertValue = max;
+        product.SafetyStockAlertEnabled = safetyEnabled;
+        product.SafetyStockAlertValue = safety;
+        product.StagnationAlertEnabled = stagnationEnabled;
+        product.StagnationAlertDays = stagnationDays;
+        product.MonthlySalesTargetEnabled = targetEnabled;
+        product.MonthlySalesTargetValue = target;
+        return true;
+    }
+
+    private void ExpiryEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingForm) return;
+        UpdateExpiryView();
+        UpdateExpiryRemaining();
+        Layout.MarkDirty();
+    }
+
+    private void ExpiryAlertDays_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    private void ExpiryMode_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingForm) return;
+        UpdateExpiryView();
+        Layout.MarkDirty();
+    }
+
+    private void ExpiryBatchType_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingForm) return;
+        UpdateExpiryView();
+        Layout.MarkDirty();
+    }
+
+    private void ExpiryDateFormat_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingForm) return;
+        UpdateExpiryView();
+        RefreshExpiryBatchGrid();
+        Layout.MarkDirty();
+    }
+
+    private void ExpiryWithdrawalMethod_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    private void ExpiryDate_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    private void ExpiryBatchDate_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    private void ExpiryBatchInput_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_loadingForm) Layout.MarkDirty();
+    }
+
+    private void UpdateExpiryView()
+    {
+        var multi = CmbExpiryMode.SelectedValue is ExpiryMode.Multiple;
+        var batchType = CmbExpiryBatchType.SelectedValue is ExpiryBatchType selected
+            ? selected : ExpiryBatchType.ExpiryAndBatchNumber;
+        var needsBatchNo = batchType is ExpiryBatchType.BatchNumberOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+        var needsExpiryDate = batchType is ExpiryBatchType.ExpiryDateOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+        var dateFormat = CmbExpiryDateFormat.SelectedValue is ExpiryDateFormat format
+            ? format : ExpiryDateFormat.YearMonthDay;
+
+        ExpirySettings.IsEnabled = ChkExpiryEnabled.IsChecked == true;
+        SingleExpiryPanel.Visibility = multi ? Visibility.Collapsed : Visibility.Visible;
+        MultipleExpiryPanel.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
+        ExpiryBatchNoEntry.Visibility = needsBatchNo ? Visibility.Visible : Visibility.Collapsed;
+        ExpiryBatchDateEntry.Visibility = needsExpiryDate ? Visibility.Visible : Visibility.Collapsed;
+        ExpiryBatchNoColumn.Visibility = needsBatchNo ? Visibility.Visible : Visibility.Collapsed;
+        ExpiryBatchDateColumn.Visibility = needsExpiryDate ? Visibility.Visible : Visibility.Collapsed;
+        ExpiryDateFormatPanel.IsEnabled = batchType != ExpiryBatchType.BatchNumberOnly;
+        ExpiryBatchEntryGrid.ColumnDefinitions[0].Width = new GridLength(needsBatchNo ? 1 : 0, GridUnitType.Star);
+        ExpiryBatchEntryGrid.ColumnDefinitions[1].Width = new GridLength(needsExpiryDate ? 1 : 0, GridUnitType.Star);
+        DpExpiryBatchDate.Visibility = dateFormat == ExpiryDateFormat.YearMonthDay ? Visibility.Visible : Visibility.Collapsed;
+        TxtExpiryBatchYearMonth.Visibility = dateFormat == ExpiryDateFormat.YearMonth ? Visibility.Visible : Visibility.Collapsed;
+        TxtExpiryBatchYear.Visibility = dateFormat == ExpiryDateFormat.Year ? Visibility.Visible : Visibility.Collapsed;
+        UpdateExpiryRemaining();
+    }
+
+    private void UpdateExpiryRemaining()
+    {
+        if (TxtExpiryRemaining is null) return;
+        var remaining = ReadBaseQuantity() - _expiryBatches.Sum(b => b.AllocatedQuantity);
+        TxtExpiryRemaining.Text = Numbers.Edit(remaining);
+        TxtExpiryRemaining.SetResourceReference(TextBlock.ForegroundProperty, remaining == 0 ? "Text.Primary" : "Danger");
+    }
+
+    private void RefreshExpiryBatchGrid()
+    {
+        var format = CmbExpiryDateFormat.SelectedValue is ExpiryDateFormat selected
+            ? selected : ExpiryDateFormat.YearMonthDay;
+        ExpiryBatchesGrid.ItemsSource = _expiryBatches.Select(batch => new ExpiryBatchView(
+            batch, batch.BatchNo ?? "", batch.ExpiryDate is DateOnly date ? FormatExpiryDate(date, format) : "",
+            Numbers.Edit(batch.AllocatedQuantity))).ToList();
+        UpdateExpiryRemaining();
+    }
+
+    private static string FormatExpiryDate(DateOnly date, ExpiryDateFormat format) => format switch
+    {
+        ExpiryDateFormat.Year => date.ToString("yyyy", CultureInfo.InvariantCulture),
+        ExpiryDateFormat.YearMonth => date.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+        _ => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+    };
+
+    private bool TryReadExpiryBatchDate(out DateOnly? date)
+    {
+        date = null;
+        var format = CmbExpiryDateFormat.SelectedValue is ExpiryDateFormat selected
+            ? selected : ExpiryDateFormat.YearMonthDay;
+        if (format == ExpiryDateFormat.YearMonthDay)
+        {
+            if (DpExpiryBatchDate.SelectedDate is not DateTime selectedDate) return false;
+            date = DateOnly.FromDateTime(selectedDate);
+            return true;
+        }
+
+        var text = format == ExpiryDateFormat.YearMonth ? TxtExpiryBatchYearMonth.Text : TxtExpiryBatchYear.Text;
+        var pattern = format == ExpiryDateFormat.YearMonth ? "yyyy-MM" : "yyyy";
+        if (!DateOnly.TryParseExact(text, pattern, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            return false;
+        date = new DateOnly(parsed.Year, format == ExpiryDateFormat.YearMonth ? parsed.Month : 1, 1);
+        return true;
+    }
+
+    private void AddExpiryBatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (CmbExpiryBatchType.SelectedValue is not ExpiryBatchType batchType) return;
+        var needsBatchNo = batchType is ExpiryBatchType.BatchNumberOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+        var needsExpiryDate = batchType is ExpiryBatchType.ExpiryDateOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+        var batchNo = needsBatchNo ? TxtExpiryBatchNo.Text.Trim() : null;
+        if (needsBatchNo && string.IsNullOrEmpty(batchNo))
+        {
+            SD.Notify(Lang.Err_ExpiryBatchNoRequired, NotifyKind.Error);
+            return;
+        }
+        if (batchNo is not null && _expiryBatches.Any(b =>
+                string.Equals(b.BatchNo, batchNo, StringComparison.OrdinalIgnoreCase)))
+        {
+            SD.Notify(Lang.Err_ExpiryBatchNoDuplicate, NotifyKind.Error);
+            return;
+        }
+        if (!Numbers.TryParse(TxtExpiryBatchQuantity.Text, out var quantity) || quantity <= 0)
+        {
+            SD.Notify(Lang.Err_ExpiryQuantityPositive, NotifyKind.Error);
+            return;
+        }
+        var remaining = ReadBaseQuantity() - _expiryBatches.Sum(b => b.AllocatedQuantity);
+        if (quantity > remaining)
+        {
+            SD.Notify(Lang.Err_ExpiryQuantityTooLarge, NotifyKind.Error);
+            return;
+        }
+        DateOnly? expiryDate = null;
+        if (needsExpiryDate && !TryReadExpiryBatchDate(out expiryDate))
+        {
+            SD.Notify(Lang.Err_ExpiryDateFormat, NotifyKind.Error);
+            return;
+        }
+
+        _expiryBatches.Add(new ProductExpiryBatch
+        {
+            BatchNo = batchNo,
+            ExpiryDate = expiryDate,
+            AllocatedQuantity = quantity,
+        });
+        TxtExpiryBatchNo.Text = TxtExpiryBatchQuantity.Text = "";
+        DpExpiryBatchDate.SelectedDate = null;
+        TxtExpiryBatchYearMonth.Text = TxtExpiryBatchYear.Text = "";
+        RefreshExpiryBatchGrid();
+        Layout.MarkDirty();
+    }
+
+    private void DeleteExpiryBatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ExpiryBatchView row } || !DialogWindow.Confirm(Lang.Ask_DeleteExpiryBatch)) return;
+        _expiryBatches.Remove(row.Batch);
+        RefreshExpiryBatchGrid();
+        Layout.MarkDirty();
+    }
+
+    private void PrintExpiryBatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ExpiryBatchView row }) return;
+        var dialog = new PrintDialog();
+        if (dialog.ShowDialog() != true) return;
+
+        var document = new FlowDocument
+        {
+            FlowDirection = FlowDirection.RightToLeft,
+            PageWidth = dialog.PrintableAreaWidth,
+            PageHeight = dialog.PrintableAreaHeight,
+            PagePadding = new Thickness(24),
+            ColumnWidth = double.PositiveInfinity,
+        };
+        document.Blocks.Add(new Paragraph(new Run(TxtName.Text.Trim()))
+        {
+            FontSize = 20,
+            FontWeight = FontWeights.Bold,
+        });
+        if (!string.IsNullOrWhiteSpace(row.Batch.BatchNo))
+            document.Blocks.Add(new Paragraph(new Run($"{Lang.Lbl_ExpiryBatchNo}: {row.Batch.BatchNo}")));
+        if (row.Batch.ExpiryDate is DateOnly date)
+            document.Blocks.Add(new Paragraph(new Run($"{Lang.Lbl_ExpiryDate}: {FormatExpiryDate(date, (ExpiryDateFormat)(CmbExpiryDateFormat.SelectedValue ?? ExpiryDateFormat.YearMonthDay))}")));
+
+        dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator, Lang.Lbl_ExpiryLabel);
     }
 
     private Product? ReadForm()
@@ -759,6 +1229,9 @@ public partial class PageProducts : UserControl, IDirtyAware
             IsActive = ChkActive.IsChecked == true,
             Notes = TxtNotes.Text,
         };
+        if (!ReadExpirySettings(product)) return null;
+        if (!ReadAlertSettings(product)) return null;
+        product.Image = _imageData is null ? null : new ProductImage { Data = _imageData };
 
         foreach (var vm in _units)
         {
@@ -798,10 +1271,67 @@ public partial class PageProducts : UserControl, IDirtyAware
         return product;
     }
 
+    private bool ReadExpirySettings(Product product)
+    {
+        product.ExpiryEnabled = ChkExpiryEnabled.IsChecked == true;
+        if (!product.ExpiryEnabled) return true;
+
+        if (!int.TryParse(TxtExpiryAlertDays.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var alertDays))
+        {
+            SD.Notify(Lang.Err_ExpiryAlertDays, NotifyKind.Error);
+            return false;
+        }
+        product.ExpiryAlertDays = alertDays;
+        product.ExpiryMode = CmbExpiryMode.SelectedValue is ExpiryMode mode ? mode : ExpiryMode.Single;
+        product.ExpiryBatchType = CmbExpiryBatchType.SelectedValue is ExpiryBatchType batchType
+            ? batchType : ExpiryBatchType.ExpiryAndBatchNumber;
+        product.ExpiryDateFormat = CmbExpiryDateFormat.SelectedValue is ExpiryDateFormat dateFormat
+            ? dateFormat : ExpiryDateFormat.YearMonthDay;
+        product.ExpiryWithdrawalMethod = CmbExpiryWithdrawalMethod.SelectedValue is ExpiryWithdrawalMethod method
+            ? method : ExpiryWithdrawalMethod.ManualSelection;
+
+        if (product.ExpiryMode == ExpiryMode.Single)
+        {
+            if (DpSingleExpiry.SelectedDate is not DateTime date)
+            {
+                SD.Notify(Lang.Err_ExpiryDateRequired, NotifyKind.Error);
+                return false;
+            }
+            product.SingleExpiryDate = DateOnly.FromDateTime(date);
+            return true;
+        }
+
+        var needsBatchNo = product.ExpiryBatchType is ExpiryBatchType.BatchNumberOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+        var needsExpiryDate = product.ExpiryBatchType is ExpiryBatchType.ExpiryDateOnly or ExpiryBatchType.ExpiryAndBatchNumber;
+        foreach (var batch in _expiryBatches)
+        {
+            if (needsBatchNo && string.IsNullOrWhiteSpace(batch.BatchNo))
+            {
+                SD.Notify(Lang.Err_ExpiryBatchNoRequired, NotifyKind.Error);
+                return false;
+            }
+            if (needsExpiryDate && batch.ExpiryDate is null)
+            {
+                SD.Notify(Lang.Err_ExpiryDateRequired, NotifyKind.Error);
+                return false;
+            }
+            product.ExpiryBatches.Add(new ProductExpiryBatch
+            {
+                Id = batch.Id,
+                BatchNo = needsBatchNo ? batch.BatchNo : null,
+                ExpiryDate = needsExpiryDate ? batch.ExpiryDate : null,
+                AllocatedQuantity = batch.AllocatedQuantity,
+            });
+        }
+        return true;
+    }
+
     private async Task Save()
     {
         var product = ReadForm();
         if (product is null) return;
+        var expiryRemaining = ReadBaseQuantity() - _expiryBatches.Sum(b => b.AllocatedQuantity);
+        var warnExpiryRemaining = product.ExpiryEnabled && product.ExpiryMode == ExpiryMode.Multiple && expiryRemaining != 0;
 
         var openingQuantity = product.Kind == ProductKind.Service || _hasStockMovements ? 0 : ReadBaseQuantity();
         if (openingQuantity > 0 && CmbOpeningWarehouse.SelectedValue is not int)
@@ -865,6 +1395,8 @@ public partial class PageProducts : UserControl, IDirtyAware
         await Reload(result.Value);
         if (belowCost) SD.Notify(Lang.Warn_SaleBelowCost);
         else SD.Notify(Lang.Msg_Saved, NotifyKind.Success);
+        if (warnExpiryRemaining)
+            SD.Notify(string.Format(Lang.Warn_ExpiryUnallocated, Numbers.Edit(expiryRemaining)), NotifyKind.Info);
         Layout.MarkClean();
     }
 
@@ -1186,6 +1718,8 @@ public partial class PageProducts : UserControl, IDirtyAware
         UpdateProfitFromPrices();
         Layout.MarkDirty();
     }
+
+    private sealed record ExpiryBatchView(ProductExpiryBatch Batch, string BatchNo, string ExpiryText, string QuantityText);
 
     private void New_Click(object sender, RoutedEventArgs e) => Clear();
     private async void Save_Click(object sender, RoutedEventArgs e) => await Save();

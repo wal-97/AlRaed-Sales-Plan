@@ -2,7 +2,47 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:AlRaedSales.Controls"
-             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+             xmlns:u="clr-namespace:Utility;assembly=Utility">
+    <UserControl.Resources>
+        <!-- The kind of an account as a small coloured tag, so cash boxes stand apart from customers and suppliers. -->
+        <Style x:Key="AccountKindTag" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Surface.Hover}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Text.Secondary}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static u:AccountKind.CashBox}">
+                    <Setter Property="Background" Value="{DynamicResource Success.Subtle}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Success}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static u:AccountKind.Customer}">
+                    <Setter Property="Background" Value="{DynamicResource Info.Subtle}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Info}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static u:AccountKind.Supplier}">
+                    <Setter Property="Background" Value="{DynamicResource Warning.Subtle}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static u:AccountKind.Expense}">
+                    <Setter Property="Background" Value="{DynamicResource Danger.Subtle}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Danger}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="AccountItem">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="190" />
+                <Border Style="{StaticResource AccountKindTag}" Margin="8,0,0,0">
+                    <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold" />
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <!-- Pattern C, reports (design system §3.4, analysis p.9 and p.11): filters, then refresh, results and totals;
          a clear state before refreshing and when nothing is found. -->
     <Grid Margin="{StaticResource Pad.Workspace}">
@@ -32,10 +72,10 @@
                     <TextBlock Text="{x:Static l:Lang.Rep_To}" Style="{StaticResource Text.Label}" />
                     <DatePicker x:Name="DpTo" />
                 </StackPanel>
-                <StackPanel x:Name="FAccount" Width="220" Margin="0,0,12,0">
+                <StackPanel x:Name="FAccount" Width="280" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
-                    <ComboBox x:Name="CmbAccount" DisplayMemberPath="Text" SelectedValuePath="Value"
-                              IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" />
+                    <ComboBox x:Name="CmbAccount" ItemTemplate="{StaticResource AccountItem}" SelectedValuePath="Value"
+                              IsTextSearchEnabled="True" TextSearch.TextPath="Text" MaxDropDownHeight="420" />
                 </StackPanel>
                 <StackPanel x:Name="FStatementNote" Width="300" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Rep_Note}" Style="{StaticResource Text.Label}" />
@@ -63,7 +103,57 @@
             </WrapPanel>
         </Border>
 
-        <Grid Grid.Row="2">
+        <DockPanel Grid.Row="2" MinHeight="220">
+        <!-- Statement header: whose statement, for which period, and its balances at a glance. -->
+        <Border x:Name="StatementHeader" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10"
+                Visibility="Collapsed">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0" MinWidth="220">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon x:Name="IcoStatementAccount" Kind="user" Size="20" Foreground="{DynamicResource Section.Accounts}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtStatementAccount" Style="{StaticResource Text.H2}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <Border x:Name="StatementKindTag" Style="{StaticResource AccountKindTag}" Margin="10,0,0,0">
+                            <TextBlock Text="{Binding KindText}" FontSize="12" FontWeight="SemiBold" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtStatementPeriod" Style="{StaticResource Text.Caption}" Margin="0,4,0,0" />
+                    <TextBlock x:Name="TxtStatementCount" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+                    <CheckBox x:Name="ChkTypeSummary" Style="{StaticResource Toggle}" Content="{x:Static l:Lang.Rep_ShowTypeSummary}"
+                              Margin="0,6,0,0" Checked="TypeSummary_Changed" Unchecked="TypeSummary_Changed" />
+                </StackPanel>
+                <UniformGrid Columns="4" Rows="1" VerticalAlignment="Center">
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_OpeningIqd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtOpeningIqd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="TxtOpeningIqdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_OpeningUsd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtOpeningUsd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="TxtOpeningUsdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_ClosingIqd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtClosingIqd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="TxtClosingIqdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,6">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static l:Lang.Rep_ClosingUsd}" Style="{StaticResource Text.Caption}" />
+                            <TextBlock x:Name="TxtClosingUsd" Style="{StaticResource Text.H3}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="TxtClosingUsdStatus" Style="{StaticResource Text.Caption}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </DockPanel>
+        </Border>
+        <Grid>
             <DataGrid x:Name="ResultGrid" AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn" />
             <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <c:Icon Kind="inbox" Size="40" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Center" />
@@ -71,50 +161,19 @@
                            HorizontalAlignment="Center" TextAlignment="Center" />
             </StackPanel>
         </Grid>
+        </DockPanel>
 
         <Border x:Name="StatementSummary" Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="10"
                 Visibility="Collapsed">
-            <DockPanel>
-                <DataGrid x:Name="StatementSummaryGrid" DockPanel.Dock="Right" Width="430" MaxHeight="142"
-                          AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="{x:Static l:Lang.Col_Type}" Binding="{Binding Type}" Width="2*" />
-                        <DataGridTextColumn Header="{x:Static l:Lang.Col_Count}" Binding="{Binding Count}" Width="70" />
-                        <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalIqd}" Binding="{Binding Iqd, StringFormat={}{0:#,0.####}}" Width="*" />
-                        <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalUsd}" Binding="{Binding Usd, StringFormat={}{0:#,0.####}}" Width="*" />
-                    </DataGrid.Columns>
-                </DataGrid>
-                <UniformGrid Columns="4" FlowDirection="RightToLeft" Margin="0,0,10,0">
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
-                        <StackPanel>
-                            <TextBlock Text="{x:Static l:Lang.Rep_OpeningIqd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtOpeningIqd" Style="{StaticResource Text.H3}" />
-                            <TextBlock x:Name="TxtOpeningIqdStatus" Style="{StaticResource Text.Caption}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
-                        <StackPanel>
-                            <TextBlock Text="{x:Static l:Lang.Rep_OpeningUsd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtOpeningUsd" Style="{StaticResource Text.H3}" />
-                            <TextBlock x:Name="TxtOpeningUsdStatus" Style="{StaticResource Text.Caption}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
-                        <StackPanel>
-                            <TextBlock Text="{x:Static l:Lang.Rep_ClosingIqd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtClosingIqd" Style="{StaticResource Text.H3}" />
-                            <TextBlock x:Name="TxtClosingIqdStatus" Style="{StaticResource Text.Caption}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="8">
-                        <StackPanel>
-                            <TextBlock Text="{x:Static l:Lang.Rep_ClosingUsd}" Style="{StaticResource Text.Caption}" />
-                            <TextBlock x:Name="TxtClosingUsd" Style="{StaticResource Text.H3}" />
-                            <TextBlock x:Name="TxtClosingUsdStatus" Style="{StaticResource Text.Caption}" />
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-            </DockPanel>
+            <DataGrid x:Name="StatementSummaryGrid" MaxHeight="160"
+                      AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_Type}" Binding="{Binding Type}" Width="2*" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_Count}" Binding="{Binding Count}" Width="70" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalIqd}" Binding="{Binding Iqd, StringFormat={}{0:#,0.####}}" Width="*" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Col_TotalUsd}" Binding="{Binding Usd, StringFormat={}{0:#,0.####}}" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
         </Border>
 
         <Border Grid.Row="4" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">

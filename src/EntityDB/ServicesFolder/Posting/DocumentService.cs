@@ -27,7 +27,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     private static string[] AllDocPermissions => [.. DocumentPermissions.All];
 
     public static bool IsVoucher(DocumentType t) => t is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense
-        or DocumentType.AccountOpening or DocumentType.InstallmentDiscount;
+        or DocumentType.AccountOpening or DocumentType.InstallmentDiscount or DocumentType.AccountTransfer;
 
     private static string? CleanCustomerText(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -44,6 +44,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             .Include(x => x.Lines).ThenInclude(l => l.Unit)
             .Include(x => x.Applications)
             .Include(x => x.Account)
+            .Include(x => x.TargetAccount)
             .SingleOrDefaultAsync(x => x.Id == id);
         if (d is not null && !ctx.Has(Permissions.CostProfitView)) foreach (var l in d.Lines) l.UnitCost = 0;
         return d;
@@ -55,6 +56,28 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         using var db = factory.Create();
         return await db.AccountBalances.AsNoTracking().Where(b => b.AccountId == accountId)
             .ToDictionaryAsync(b => b.Currency, b => b.Balance);
+    }
+
+    /// <summary>
+    /// An account's balance per currency just before a posted document's first entry (posting order) and just
+    /// after it, so a voucher shows the balances of its own moment even when later documents exist.
+    /// </summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<Dictionary<Currency, (decimal Before, decimal After)>> BalancesAround(int accountId, int documentId)
+    {
+        ctx.Require(Permissions.ReportsView);
+        using var db = factory.Create();
+        var first = await db.JournalEntries.Where(e => e.DocumentId == documentId).MinAsync(e => (int?)e.Id);
+        if (first is null) return [];
+        var lines = db.JournalLines.Where(l => l.AccountId == accountId);
+        var before = await lines.Where(l => l.EntryId < first)
+            .GroupBy(l => l.Currency).Select(g => new { g.Key, B = g.Sum(l => l.Debit - l.Credit) })
+            .ToDictionaryAsync(x => x.Key, x => x.B);
+        var own = await lines.Where(l => db.JournalEntries.Any(e => e.Id == l.EntryId && e.DocumentId == documentId))
+            .GroupBy(l => l.Currency).Select(g => new { g.Key, B = g.Sum(l => l.Debit - l.Credit) })
+            .ToDictionaryAsync(x => x.Key, x => x.B);
+        return Enum.GetValues<Currency>().ToDictionary(c => c,
+            c => (before.GetValueOrDefault(c), before.GetValueOrDefault(c) + own.GetValueOrDefault(c)));
     }
 
     [Exempt("read-only purchase history lookup")]
@@ -119,7 +142,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
 
     /// <summary>Creates or updates a draft and recomputes its lines. Posted documents cannot be edited.</summary>
     [RequiresAny(Permissions.SalesPost, Permissions.PurchasesPost, Permissions.StockPost, Permissions.ReceiptPost,
-        Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.InstallmentsDiscount)]
+        Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.InstallmentsDiscount, Permissions.AccountTransferPost)]
     public async Task<Result<int>> SaveDraft(Document input)
     {
         ctx.RequireAny(AllDocPermissions);
@@ -160,7 +183,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     }
 
     [RequiresAny(Permissions.SalesPost, Permissions.PurchasesPost, Permissions.StockPost, Permissions.ReceiptPost,
-        Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.InstallmentsDiscount)]
+        Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.InstallmentsDiscount, Permissions.AccountTransferPost)]
     public async Task<Result> DeleteDraft(int id)
     {
         ctx.RequireAny(AllDocPermissions);
@@ -177,6 +200,10 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             return await Persist.Save(db);
         });
     }
+
+    /// <summary>Accounts an account transfer may give from or receive into (system accounts excluded).</summary>
+    private static readonly AccountKind[] TransferKinds =
+        [AccountKind.Customer, AccountKind.Supplier, AccountKind.CashBox, AccountKind.Expense];
 
     private async Task<Result?> ApplyHeader(AppDbContext db, Document d, Document i)
     {
@@ -195,6 +222,15 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         d.HeaderDiscount = i.HeaderDiscount;
         d.Paid = i.Paid;
         d.Amount = i.Amount;
+        var transfer = d.Type == DocumentType.AccountTransfer;
+        d.TargetAccountId = transfer ? i.TargetAccountId : null;
+        d.UsdAmount = transfer ? i.UsdAmount : 0;
+        if (transfer)
+        {
+            // Dinars in Amount and dollars in UsdAmount, each moved in its own currency: no cash box, no exchange.
+            d.Currency = Currency.IQD;
+            d.CashBoxId = null;
+        }
         d.Notes = string.IsNullOrWhiteSpace(i.Notes) ? null : i.Notes.Trim();
         d.Reason = string.IsNullOrWhiteSpace(i.Reason) ? null : i.Reason.Trim();
         d.SourceDocumentId = i.SourceDocumentId;
@@ -216,6 +252,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             DocumentType.Receipt or DocumentType.Payment or DocumentType.AccountOpening =>
                 [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense, AccountKind.CashBox],
             DocumentType.StockIn or DocumentType.StockOut => [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense],
+            DocumentType.AccountTransfer => TransferKinds,
             _ => null,
         };
         if (kinds is not null)
@@ -223,6 +260,15 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             var acc = d.AccountId is null ? null : await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == d.AccountId);
             if (acc is null || !kinds.Contains(acc.Kind) || !acc.IsActive) return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
             if (d.CashBoxId == acc.Id) return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
+            if (transfer && acc.IsSystem) return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
+        }
+        if (transfer)
+        {
+            var target = d.TargetAccountId is null ? null
+                : await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == d.TargetAccountId);
+            if (target is null || !TransferKinds.Contains(target.Kind) || !target.IsActive || target.IsSystem)
+                return Result.Fail(ResultCode.Invalid, "Err_TargetAccountRequired");
+            if (target.Id == d.AccountId) return Result.Fail(ResultCode.Invalid, "Err_TransferSameAccount");
         }
 
         if (!IsVoucher(d.Type))
@@ -248,7 +294,13 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         {
             if (d.Type is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense && d.CashBoxId is null)
                 return Result.Fail(ResultCode.Invalid, "Err_CashBoxRequired");
-            if (d.Type == DocumentType.AccountOpening ? d.Amount == 0 : d.Amount <= 0) return Result.Fail(ResultCode.Invalid, "Err_AmountRequired");
+            if (transfer)
+            {
+                if (d.Amount < 0 || d.UsdAmount < 0) return Result.Fail(ResultCode.Invalid, "Err_NegativeAmount");
+                if (d.Amount == 0 && d.UsdAmount == 0) return Result.Fail(ResultCode.Invalid, "Err_AmountRequired");
+            }
+            else if (d.Type == DocumentType.AccountOpening ? d.Amount == 0 : d.Amount <= 0)
+                return Result.Fail(ResultCode.Invalid, "Err_AmountRequired");
             d.Paid = 0;
             d.HeaderDiscount = 0;
         }
@@ -355,7 +407,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     /// <summary>Posts a draft. The same <paramref name="key"/> sent again returns the first result instead of
     /// posting twice. Deadlocks are retried internally (up to 3 times), then reported as a conflict.</summary>
     [RequiresAny(Permissions.SalesPost, Permissions.PurchasesPost, Permissions.StockPost, Permissions.ReceiptPost,
-        Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.InstallmentsDiscount)]
+        Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.InstallmentsDiscount, Permissions.AccountTransferPost)]
     public async Task<Result<PostResult>> Post(int id, string? key = null)
     {
         ctx.RequireAny(AllDocPermissions);
@@ -494,10 +546,12 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var ids = new List<int>(sys.Values);
         if (d.AccountId is not null) ids.Add(d.AccountId.Value);
         if (d.CashBoxId is not null) ids.Add(d.CashBoxId.Value);
+        if (d.TargetAccountId is not null) ids.Add(d.TargetAccountId.Value);
         foreach (var a in ids.Distinct())
         {
             yield return (a, Currency.IQD);
             if (d.Currency != Currency.IQD) yield return (a, d.Currency);
+            if (d.UsdAmount != 0 && d.Currency != Currency.USD) yield return (a, Currency.USD);
         }
     }
 
@@ -770,6 +824,13 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
                 gl.Debit(d.AccountId!.Value, c, d.Amount);
                 gl.Credit(Sys(SystemAccounts.OpeningBalances), c, d.Amount);
                 break;
+            case DocumentType.AccountTransfer:
+                // The receiving account is debited, the giving account credited, once per currency (zero sides are skipped).
+                gl.Debit(d.TargetAccountId!.Value, Currency.IQD, d.Amount);
+                gl.Credit(d.AccountId!.Value, Currency.IQD, d.Amount);
+                gl.Debit(d.TargetAccountId.Value, Currency.USD, d.UsdAmount);
+                gl.Credit(d.AccountId.Value, Currency.USD, d.UsdAmount);
+                break;
             case DocumentType.InstallmentDiscount:
                 gl.Debit(Sys(SystemAccounts.InstallmentDiscount), c, d.Amount);
                 gl.Credit(d.AccountId!.Value, c, d.Amount);
@@ -850,6 +911,8 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     private async Task<bool> TouchesOtherCashBox(AppDbContext db, Document d)
     {
         if (ctx.CashBoxId is not { } own || ctx.IsAdmin) return false;
+        // docs/01 §7: a bound cashier transfers only out of their own box, to any account or box.
+        if (d.Type == DocumentType.AccountTransfer) return d.AccountId != own;
         if (d.CashBoxId is not null && d.CashBoxId != own) return true;
         return d.AccountId is { } acc && acc != own
                && await db.Accounts.AnyAsync(a => a.Id == acc && a.Kind == AccountKind.CashBox);
@@ -953,7 +1016,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             Type = d.Type, Status = DocumentStatus.Posted, Date = DateOnly.FromDateTime(DateTime.Today), AccountId = d.AccountId,
             CustomerName = d.CustomerName, CustomerPhone = d.CustomerPhone,
             WarehouseId = d.WarehouseId, TargetWarehouseId = d.TargetWarehouseId, CashBoxId = d.CashBoxId, Currency = d.Currency,
-            ExchangeRate = d.ExchangeRate, Amount = d.Amount, ReversalOfId = d.Id, Reason = reason, IdempotencyKey = key,
+            ExchangeRate = d.ExchangeRate, Amount = d.Amount, TargetAccountId = d.TargetAccountId, UsdAmount = d.UsdAmount, ReversalOfId = d.Id, Reason = reason, IdempotencyKey = key,
             CreatedBy = ctx.UserId, PostedBy = ctx.UserId, PostedAt = DateTime.Now,
         };
         db.Documents.Add(rev);

@@ -12,6 +12,14 @@ public enum ProductKind { Standard = 1, Packaged = 2, Service = 3 }
 
 public enum ProductCostMethod { MovingAverage = 1, LastPurchase = 2 }
 
+public enum ExpiryMode { Single = 1, Multiple = 2 }
+
+public enum ExpiryBatchType { ExpiryDateOnly = 1, BatchNumberOnly = 2, ExpiryAndBatchNumber = 3 }
+
+public enum ExpiryDateFormat { YearMonthDay = 1, YearMonth = 2, Year = 3 }
+
+public enum ExpiryWithdrawalMethod { ManualSelection = 1, EarliestExpiry = 2, OldestAdded = 3 }
+
 public enum WarehouseKind { Sellable = 1, Damaged = 2 }
 
 public enum AccountKind { Customer = 1, Supplier = 2, CashBox = 3, Expense = 4, System = 5 }
@@ -36,6 +44,8 @@ public enum DocumentType
     InstallmentPlan = 15,
     InstallmentDiscount = 16,
     AccountOpening = 17,
+    /// <summary>Moves money from one account to another (cash box to cash box included), dinar and dollar together.</summary>
+    AccountTransfer = 18,
 }
 
 public enum ResultCode

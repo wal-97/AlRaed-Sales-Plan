@@ -46,6 +46,13 @@
                         </DockPanel>
                         <ComboBox x:Name="CmbAccount" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
                     </StackPanel>
+                    <StackPanel x:Name="FTarget" Margin="4" Visibility="Collapsed">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="users" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Vch_ToAccount}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
+                        <ComboBox x:Name="CmbTarget" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
+                    </StackPanel>
                     <StackPanel x:Name="FCashBox" Margin="4">
                         <DockPanel FlowDirection="RightToLeft">
                             <c:Icon Kind="wallet" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
@@ -60,7 +67,7 @@
                         </DockPanel>
                         <ComboBox x:Name="CmbSource" DisplayMemberPath="Text" SelectedValuePath="Value" />
                     </StackPanel>
-                    <StackPanel Margin="4">
+                    <StackPanel x:Name="FCurrency" Margin="4">
                         <DockPanel FlowDirection="RightToLeft">
                             <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
                             <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
@@ -80,6 +87,13 @@
                             <TextBlock x:Name="LblAmount" Text="{x:Static l:Lang.Lbl_Amount}" Style="{StaticResource Text.Label}" />
                         </DockPanel>
                         <TextBox x:Name="TxtAmount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amount_Changed" />
+                    </StackPanel>
+                    <StackPanel x:Name="FUsdAmount" Margin="4" Visibility="Collapsed">
+                        <DockPanel FlowDirection="RightToLeft">
+                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_AmountUsd}" Style="{StaticResource Text.Label}" />
+                        </DockPanel>
+                        <TextBox x:Name="TxtUsdAmount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amount_Changed" />
                     </StackPanel>
                     <StackPanel Margin="4">
                         <DockPanel FlowDirection="RightToLeft">
@@ -125,6 +139,13 @@
                     </StackPanel>
                 </Grid>
             </DockPanel>
+            <!-- Account transfer: balances of both accounts, dinar and dollar, before and after the voucher -->
+            <Border x:Name="TransferBalancesPanel" Style="{StaticResource Card}" Padding="12" Visibility="Collapsed">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{x:Static l:Lang.Vch_TransferBalances}" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
+                    <Grid x:Name="TransferBalancesGrid" VerticalAlignment="Top" />
+                </DockPanel>
+            </Border>
             <Border x:Name="PreviousDocumentsPanel" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{x:Static l:Lang.Doc_Previous}" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
@@ -174,7 +195,7 @@
                     <Button x:Name="BtnReverse" Content="{x:Static l:Lang.Doc_Reverse}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="refresh" Click="Reverse_Click" />
                     <Button x:Name="BtnDelete" Content="{x:Static l:Lang.Doc_DeleteDraft}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash" Click="Delete_Click" Margin="0" />
                 </WrapPanel>
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel x:Name="BalanceFooter" VerticalAlignment="Center">
                     <TextBlock Text="{x:Static l:Lang.Vch_AccountBalance}" Style="{StaticResource Text.Caption}" />
                     <TextBlock x:Name="TxtBalance" Style="{StaticResource Text.Display}" FlowDirection="LeftToRight"
                                HorizontalAlignment="Stretch" TextAlignment="Right" />

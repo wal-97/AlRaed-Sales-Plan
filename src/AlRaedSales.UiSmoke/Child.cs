@@ -109,6 +109,7 @@ internal sealed class Child(string desktop, string connection, string outDir, in
                 await Screen($"{theme}/admin-{item.Key}", () => { SD.Main!.OpenPage(item); return Task.CompletedTask; });
             await Screen($"{theme}/admin-doc-sale", () => SD.Main!.OpenDocument(DocumentType.Sale, data.PostedSale));
             await Screen($"{theme}/admin-doc-receipt", () => SD.Main!.OpenDocument(DocumentType.Receipt, data.PostedReceipt));
+            await Screen($"{theme}/admin-statement-main-box", ShowMainBoxStatement);
         }
 
         await Screen("light/admin-product-search", async () =>
@@ -135,6 +136,23 @@ internal sealed class Child(string desktop, string connection, string outDir, in
         typeof(MainWindow).GetMethod("SignOut", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(SD.Main, null);
         await SignIn(SmokeData.CashierLogName, SmokeData.CashierPassword, "cashier");
         await Screen("light/cashier-cashier", () => { SD.Main!.OpenPage(SM.Find("cashier")!); return Task.CompletedTask; });
+    }
+
+    /// <summary>The accounts report with a real statement of the seeded main cash box: header, counterparty and balances.</summary>
+    private static async Task ShowMainBoxStatement()
+    {
+        SD.Main!.OpenPage(SM.Find("rep-accounts")!);
+        var page = SD.Main.CurrentPage as AlRaedSales.UI.Pages.Reports.PageReports
+            ?? throw new InvalidOperationException("accounts report did not open");
+        var accounts = page.FindName("CmbAccount") as ComboBox ?? throw new InvalidOperationException("account selector was not found");
+        if (!await Until(() => accounts.Items.Count > 1, 10_000)) throw new InvalidOperationException("accounts did not load");
+        var main = (await SD.Get<AccountDataServices>().GetBySystemCode(SystemAccounts.MainCashBox))!.Id;
+        accounts.SelectedValue = main;
+        if (accounts.SelectedIndex != 1) throw new InvalidOperationException("the main cash box is not first in the account list");
+        var all = page.FindName("BtnStatementAll") as Button ?? throw new InvalidOperationException("statement button was not found");
+        all.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        var header = page.FindName("StatementHeader") as FrameworkElement ?? throw new InvalidOperationException("statement header was not found");
+        if (!await Until(() => header.IsVisible, 10_000)) throw new InvalidOperationException("the statement did not show");
     }
 
     private async Task ExerciseCustomerInput(SmokeData data)

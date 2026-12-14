@@ -76,6 +76,7 @@ public static class SM
             new("payment", Lang.Nav_Payment, Permissions.VouchersPost, Voucher(DocumentType.Payment)),
             new("expense", Lang.Nav_Expense, Permissions.VouchersPost, Voucher(DocumentType.Expense)),
             new("account-opening", Lang.Nav_AccountOpening, Permissions.VouchersPost, Voucher(DocumentType.AccountOpening)),
+            new("account-transfer", Lang.Nav_AccountTransfer, Permissions.AccountTransferPost, Voucher(DocumentType.AccountTransfer)),
             new("vouchers-log", Lang.Nav_VouchersLog, Permissions.ReportsView, () => new PageReports("lists")),
         ]),
         Section("accounts", Lang.Sec_Accounts, "wallet", "Section.Accounts",
@@ -139,6 +140,7 @@ public static class SM
         DocumentType.Payment => "payment",
         DocumentType.Expense => "expense",
         DocumentType.AccountOpening => "account-opening",
+        DocumentType.AccountTransfer => "account-transfer",
         _ => "home",
     };
 

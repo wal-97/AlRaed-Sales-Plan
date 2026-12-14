@@ -30,7 +30,8 @@ internal sealed class SmokeData
         var company = Ok(await SD.Get<CompanyDataServices>().Save(new Company { Name = "شركة الرافدين" }), "company");
 
         var acc = SD.Get<AccountDataServices>();
-        var cashBox = Ok(await acc.Save(new Account { Name = "الصندوق الرئيسي", Kind = AccountKind.CashBox }), "cash box");
+        var cashBox = (await acc.GetBySystemCode(SystemAccounts.MainCashBox))?.Id
+            ?? throw new InvalidOperationException("main cash box was not seeded");
         var customer = Ok(await acc.Save(new Account { Name = "أحمد علي", Kind = AccountKind.Customer, Phone = "07701234567" }), "customer");
         CustomerAccount = customer;
         var supplier = Ok(await acc.Save(new Account { Name = "مورد البصرة", Kind = AccountKind.Supplier }), "supplier");

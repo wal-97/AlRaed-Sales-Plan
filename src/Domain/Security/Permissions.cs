@@ -25,12 +25,14 @@ public static class Permissions
     public const string CostProfitView = "CostProfit.View";
     /// <summary>Discount on installment dues: its own permission (docs/01 §3), granted to no role by default.</summary>
     public const string InstallmentsDiscount = "Installments.Discount";
+    /// <summary>Account transfer vouchers; granted to the accountant and the cashier by default (migration AccountTransfer).</summary>
+    public const string AccountTransferPost = "Vouchers.Transfer";
 
     public static readonly IReadOnlyList<string> All =
     [
         UsersManage, SettingsManage, ProductsManage, WarehousesManage, AccountsManage,
         SalesPost, ReceiptPost, StockPost, PurchasesPost, VouchersPost, InstallmentsManage,
-        ReportsView, Print, PriceEdit, PostingCancel, Export, CostProfitView, InstallmentsDiscount,
+        ReportsView, Print, PriceEdit, PostingCancel, Export, CostProfitView, InstallmentsDiscount, AccountTransferPost,
     ];
 }
 
@@ -47,6 +49,7 @@ public static class DocumentPermissions
         Utility.DocumentType.Payment or Utility.DocumentType.Expense or Utility.DocumentType.AccountOpening => Permissions.VouchersPost,
         Utility.DocumentType.InstallmentPlan => Permissions.InstallmentsManage,
         Utility.DocumentType.InstallmentDiscount => Permissions.InstallmentsDiscount,
+        Utility.DocumentType.AccountTransfer => Permissions.AccountTransferPost,
         _ => throw new ArgumentOutOfRangeException(nameof(t), t, "document type without a permission"),
     };
 
@@ -66,13 +69,13 @@ public static class RoleCodes
     /// <summary>Default grants seeded by the migration (admin has everything by code, not rows).</summary>
     public static readonly IReadOnlyDictionary<string, string[]> DefaultGrants = new Dictionary<string, string[]>
     {
-        [Cashier] = [Permissions.SalesPost, Permissions.ReceiptPost, Permissions.Print],
+        [Cashier] = [Permissions.SalesPost, Permissions.ReceiptPost, Permissions.Print, Permissions.AccountTransferPost],
         [Storekeeper] = [Permissions.ProductsManage, Permissions.WarehousesManage, Permissions.StockPost, Permissions.Print],
         [Accountant] =
         [
             Permissions.ProductsManage, Permissions.AccountsManage, Permissions.ReceiptPost, Permissions.PurchasesPost,
             Permissions.VouchersPost, Permissions.InstallmentsManage, Permissions.ReportsView, Permissions.Print,
-            Permissions.PostingCancel, Permissions.Export, Permissions.CostProfitView,
+            Permissions.PostingCancel, Permissions.Export, Permissions.CostProfitView, Permissions.AccountTransferPost,
         ],
     };
 }

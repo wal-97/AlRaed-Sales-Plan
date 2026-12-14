@@ -13,6 +13,8 @@ public static class SystemAccounts
     public const string CashCustomer = "cash_customer";
     /// <summary>Bridges entries whose sides are in different currencies, so every entry balances per currency.</summary>
     public const string CurrencyPosition = "currency_position";
+    /// <summary>The main cash box: an ordinary cash box (not IsSystem) that is seeded and cannot be deleted.</summary>
+    public const string MainCashBox = "main_cash_box";
 }
 
 public static class SystemWarehouses

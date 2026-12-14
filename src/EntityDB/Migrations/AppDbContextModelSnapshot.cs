@@ -272,11 +272,18 @@ namespace EntityDB.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<int?>("TargetAccountId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("TargetWarehouseId")
                         .HasColumnType("int");
 
                     b.Property<int>("Type")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("UsdAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<int?>("WarehouseId")
                         .HasColumnType("int");
@@ -294,6 +301,8 @@ namespace EntityDB.Migrations
                     b.HasIndex("ReversalOfId");
 
                     b.HasIndex("SourceDocumentId");
+
+                    b.HasIndex("TargetAccountId");
 
                     b.HasIndex("TargetWarehouseId");
 
@@ -624,6 +633,24 @@ namespace EntityDB.Migrations
                     b.Property<int>("CostMethod")
                         .HasColumnType("int");
 
+                    b.Property<int>("ExpiryAlertDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExpiryBatchType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExpiryDateFormat")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ExpiryEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ExpiryMode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExpiryWithdrawalMethod")
+                        .HasColumnType("int");
+
                     b.Property<int?>("GroupId")
                         .HasColumnType("int");
 
@@ -632,6 +659,27 @@ namespace EntityDB.Migrations
 
                     b.Property<int>("Kind")
                         .HasColumnType("int");
+
+                    b.Property<bool>("MaximumQuantityAlertEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MaximumQuantityAlertValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("MinimumQuantityAlertEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MinimumQuantityAlertValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("MonthlySalesTargetEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MonthlySalesTargetValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -642,10 +690,26 @@ namespace EntityDB.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<bool>("SafetyStockAlertEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("SafetyStockAlertValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int>("SaleCurrency")
                         .HasColumnType("int");
 
                     b.Property<bool>("ShowInCashier")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("SingleExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StagnationAlertDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("StagnationAlertEnabled")
                         .HasColumnType("bit");
 
                     b.Property<bool>("TrackBatches")
@@ -659,7 +723,41 @@ namespace EntityDB.Migrations
 
                     b.HasIndex("Name");
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", t =>
+                        {
+                            t.HasCheckConstraint("CK_Products_AlertSettings", "[MinimumQuantityAlertValue] >= 0 AND [MaximumQuantityAlertValue] >= 0 AND [SafetyStockAlertValue] >= 0 AND [StagnationAlertDays] >= 0 AND [MonthlySalesTargetValue] >= 0 AND ([MinimumQuantityAlertEnabled] = 0 OR [MaximumQuantityAlertEnabled] = 0 OR [MaximumQuantityAlertValue] > [MinimumQuantityAlertValue]) AND ([MinimumQuantityAlertEnabled] = 0 OR [SafetyStockAlertEnabled] = 0 OR [SafetyStockAlertValue] <= [MinimumQuantityAlertValue])");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Models.ProductExpiryBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("AllocatedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateOnly?>("ExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "BatchNo")
+                        .IsUnique()
+                        .HasFilter("[BatchNo] IS NOT NULL");
+
+                    b.ToTable("ProductExpiryBatches");
                 });
 
             modelBuilder.Entity("Domain.Models.ProductGroup", b =>
@@ -692,6 +790,20 @@ namespace EntityDB.Migrations
                         .IsUnique();
 
                     b.ToTable("ProductGroups");
+                });
+
+            modelBuilder.Entity("Domain.Models.ProductImage", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("ProductId");
+
+                    b.ToTable("ProductImages");
                 });
 
             modelBuilder.Entity("Domain.Models.ProductPrice", b =>
@@ -1194,6 +1306,11 @@ namespace EntityDB.Migrations
                         .HasForeignKey("SourceDocumentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Domain.Models.Account", "TargetAccount")
+                        .WithMany()
+                        .HasForeignKey("TargetAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Models.Warehouse", "TargetWarehouse")
                         .WithMany()
                         .HasForeignKey("TargetWarehouseId")
@@ -1207,6 +1324,8 @@ namespace EntityDB.Migrations
                     b.Navigation("Account");
 
                     b.Navigation("CashBox");
+
+                    b.Navigation("TargetAccount");
 
                     b.Navigation("TargetWarehouse");
 
@@ -1343,6 +1462,28 @@ namespace EntityDB.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("Domain.Models.ProductExpiryBatch", b =>
+                {
+                    b.HasOne("Domain.Models.Product", "Product")
+                        .WithMany("ExpiryBatches")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Domain.Models.ProductImage", b =>
+                {
+                    b.HasOne("Domain.Models.Product", "Product")
+                        .WithOne("Image")
+                        .HasForeignKey("Domain.Models.ProductImage", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("Domain.Models.ProductPrice", b =>
@@ -1484,6 +1625,10 @@ namespace EntityDB.Migrations
 
             modelBuilder.Entity("Domain.Models.Product", b =>
                 {
+                    b.Navigation("ExpiryBatches");
+
+                    b.Navigation("Image");
+
                     b.Navigation("Units");
                 });
 

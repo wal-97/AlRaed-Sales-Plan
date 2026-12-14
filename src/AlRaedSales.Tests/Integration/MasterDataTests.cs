@@ -164,6 +164,209 @@ public class ProductTests : DbTest
     }
 
     [Fact]
+    public async Task Expiry_settings_and_allocated_batches_round_trip_with_product()
+    {
+        var product = Carton("Expiry tea", "411", "412");
+        product.ExpiryEnabled = true;
+        product.ExpiryAlertDays = 10;
+        product.ExpiryMode = ExpiryMode.Multiple;
+        product.ExpiryBatchType = ExpiryBatchType.ExpiryAndBatchNumber;
+        product.ExpiryDateFormat = ExpiryDateFormat.YearMonth;
+        product.ExpiryWithdrawalMethod = ExpiryWithdrawalMethod.OldestAdded;
+        product.ExpiryBatches =
+        [
+            new ProductExpiryBatch { BatchNo = "White", ExpiryDate = new DateOnly(2028, 4, 1), AllocatedQuantity = 25 },
+            new ProductExpiryBatch { BatchNo = "Black", ExpiryDate = new DateOnly(2028, 7, 1), AllocatedQuantity = 25 },
+        ];
+
+        var svc = Svc<ProductDataServices>();
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await svc.Get(saved.Value))!;
+
+        Assert.True(loaded.ExpiryEnabled);
+        Assert.Equal(10, loaded.ExpiryAlertDays);
+        Assert.Equal(ExpiryMode.Multiple, loaded.ExpiryMode);
+        Assert.Equal(ExpiryBatchType.ExpiryAndBatchNumber, loaded.ExpiryBatchType);
+        Assert.Equal(ExpiryDateFormat.YearMonth, loaded.ExpiryDateFormat);
+        Assert.Equal(ExpiryWithdrawalMethod.OldestAdded, loaded.ExpiryWithdrawalMethod);
+        Assert.Equal(50m, loaded.ExpiryBatches.Sum(b => b.AllocatedQuantity));
+        Assert.Equal(new DateOnly(2028, 4, 1), loaded.ExpiryBatches[0].ExpiryDate);
+
+        loaded.ExpiryBatches.RemoveAt(0);
+        loaded.ExpiryBatches.Add(new ProductExpiryBatch
+        {
+            BatchNo = "White",
+            ExpiryDate = new DateOnly(2029, 4, 1),
+            AllocatedQuantity = 20,
+        });
+        var replaced = await svc.Save(loaded);
+        Assert.True(replaced.IsOk, replaced.ToString());
+        Assert.Contains((await svc.Get(saved.Value))!.ExpiryBatches,
+            batch => batch.BatchNo == "White" && batch.ExpiryDate == new DateOnly(2029, 4, 1));
+        Assert.True((await svc.Delete(saved.Value)).IsOk);
+    }
+
+    [Fact]
+    public async Task Alert_settings_round_trip_with_product()
+    {
+        var product = Carton("Alert tea", "431", "432");
+        product.MinimumQuantityAlertEnabled = true;
+        product.MinimumQuantityAlertValue = 10.5m;
+        product.MaximumQuantityAlertEnabled = true;
+        product.MaximumQuantityAlertValue = 200;
+        product.SafetyStockAlertEnabled = true;
+        product.SafetyStockAlertValue = 10.5m;
+        product.StagnationAlertEnabled = true;
+        product.StagnationAlertDays = 45;
+        product.MonthlySalesTargetEnabled = false;
+        product.MonthlySalesTargetValue = 300;
+
+        var svc = Svc<ProductDataServices>();
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await svc.Get(saved.Value))!;
+
+        Assert.True(loaded.MinimumQuantityAlertEnabled);
+        Assert.Equal(10.5m, loaded.MinimumQuantityAlertValue);
+        Assert.True(loaded.MaximumQuantityAlertEnabled);
+        Assert.Equal(200m, loaded.MaximumQuantityAlertValue);
+        Assert.True(loaded.SafetyStockAlertEnabled);
+        Assert.Equal(10.5m, loaded.SafetyStockAlertValue);
+        Assert.True(loaded.StagnationAlertEnabled);
+        Assert.Equal(45, loaded.StagnationAlertDays);
+        Assert.False(loaded.MonthlySalesTargetEnabled);
+        Assert.Equal(300m, loaded.MonthlySalesTargetValue);
+
+        loaded.MaximumQuantityAlertEnabled = false;
+        loaded.StagnationAlertDays = 60;
+        Assert.True((await svc.Save(loaded)).IsOk);
+        var edited = (await svc.Get(saved.Value))!;
+        Assert.False(edited.MaximumQuantityAlertEnabled);
+        Assert.Equal(60, edited.StagnationAlertDays);
+    }
+
+    [Fact]
+    public async Task Product_image_is_saved_replaced_removed_and_deleted_with_product()
+    {
+        var svc = Svc<ProductDataServices>();
+        var product = Carton("Image tea", "441", "442");
+        product.Image = new ProductImage { Data = [1, 2, 3] };
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await svc.Get(saved.Value))!;
+        Assert.Equal(new byte[] { 1, 2, 3 }, loaded.Image!.Data);
+
+        loaded.Image = new ProductImage { Data = [9, 8] };
+        Assert.True((await svc.Save(loaded)).IsOk);
+        loaded = (await svc.Get(saved.Value))!;
+        Assert.Equal(new byte[] { 9, 8 }, loaded.Image!.Data);
+
+        loaded.Image = null;
+        Assert.True((await svc.Save(loaded)).IsOk);
+        Assert.Null((await svc.Get(saved.Value))!.Image);
+
+        var tooLarge = Carton("Huge image", "443", "444");
+        tooLarge.Image = new ProductImage { Data = new byte[ProductDataServices.MaxImageBytes + 1] };
+        Assert.Equal("Err_ProductImageInvalid", (await svc.Save(tooLarge)).Detail);
+
+        loaded.Image = new ProductImage { Data = [7] };
+        Assert.True((await svc.Save(loaded)).IsOk);
+        Assert.True((await svc.Delete(saved.Value)).IsOk);
+        await using var db = Factory.Create();
+        Assert.False(await db.ProductImages.AnyAsync(i => i.ProductId == saved.Value));
+    }
+
+    [Fact]
+    public async Task Alert_settings_reject_negative_and_inconsistent_limits()
+    {
+        var svc = Svc<ProductDataServices>();
+
+        var negative = Carton("Negative alert", "433", "434");
+        negative.StagnationAlertDays = -1;
+        Assert.Equal("Err_AlertValueInvalid", (await svc.Save(negative)).Detail);
+
+        var maxNotAboveMin = Carton("Max equals min", "435", "436");
+        maxNotAboveMin.MinimumQuantityAlertEnabled = maxNotAboveMin.MaximumQuantityAlertEnabled = true;
+        maxNotAboveMin.MinimumQuantityAlertValue = maxNotAboveMin.MaximumQuantityAlertValue = 20;
+        Assert.Equal("Err_AlertMaximumGreaterThanMinimum", (await svc.Save(maxNotAboveMin)).Detail);
+
+        var safetyAboveMin = Carton("Safety above min", "437", "438");
+        safetyAboveMin.MinimumQuantityAlertEnabled = safetyAboveMin.SafetyStockAlertEnabled = true;
+        safetyAboveMin.MinimumQuantityAlertValue = 5;
+        safetyAboveMin.SafetyStockAlertValue = 6;
+        Assert.Equal("Err_AlertSafetyAtMostMinimum", (await svc.Save(safetyAboveMin)).Detail);
+
+        // The limits are compared only when both alerts are enabled.
+        var disabledPair = Carton("Disabled pair", "439", "440");
+        disabledPair.MinimumQuantityAlertValue = 50;
+        disabledPair.MaximumQuantityAlertEnabled = true;
+        disabledPair.MaximumQuantityAlertValue = 10;
+        Assert.True((await svc.Save(disabledPair)).IsOk);
+    }
+
+    [Fact]
+    public async Task Single_expiry_date_is_saved_on_the_product()
+    {
+        var product = Carton("Single expiry tea", "417", "418");
+        product.ExpiryEnabled = true;
+        product.SingleExpiryDate = new DateOnly(2028, 11, 23);
+
+        var svc = Svc<ProductDataServices>();
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await svc.Get(saved.Value))!;
+
+        Assert.Equal(ExpiryMode.Single, loaded.ExpiryMode);
+        Assert.Equal(new DateOnly(2028, 11, 23), loaded.SingleExpiryDate);
+    }
+
+    [Fact]
+    public async Task Expiry_batches_require_positive_quantity_and_unique_numbers()
+    {
+        var svc = Svc<ProductDataServices>();
+        var noSingleDate = Carton("Missing expiry date", "415", "416");
+        noSingleDate.ExpiryEnabled = true;
+        Assert.Equal("Err_ExpiryDateRequired", (await svc.Save(noSingleDate)).Detail);
+
+        var zero = Carton("Zero expiry batch", "421", "422");
+        zero.ExpiryEnabled = true;
+        zero.ExpiryMode = ExpiryMode.Multiple;
+        zero.ExpiryBatches =
+        [
+            new ProductExpiryBatch { BatchNo = "A", ExpiryDate = new DateOnly(2028, 4, 1), AllocatedQuantity = 0 },
+        ];
+        Assert.Equal("Err_ExpiryQuantityPositive", (await svc.Save(zero)).Detail);
+
+        var duplicate = Carton("Duplicate expiry batch", "431", "432");
+        duplicate.ExpiryEnabled = true;
+        duplicate.ExpiryMode = ExpiryMode.Multiple;
+        duplicate.ExpiryBatches =
+        [
+            new ProductExpiryBatch { BatchNo = "A", ExpiryDate = new DateOnly(2028, 4, 1), AllocatedQuantity = 1 },
+            new ProductExpiryBatch { BatchNo = "A", ExpiryDate = new DateOnly(2028, 5, 1), AllocatedQuantity = 1 },
+        ];
+        Assert.Equal("Err_ExpiryBatchNoDuplicate", (await svc.Save(duplicate)).Detail);
+    }
+
+    [Fact]
+    public async Task Disabled_expiry_settings_do_not_persist_batch_data()
+    {
+        var product = Carton("Expiry disabled", "441", "442");
+        product.ExpiryBatches =
+        [
+            new ProductExpiryBatch { BatchNo = "ignored", AllocatedQuantity = 0 },
+        ];
+
+        var svc = Svc<ProductDataServices>();
+        var saved = await svc.Save(product);
+        Assert.True(saved.IsOk, saved.ToString());
+        var loaded = (await svc.Get(saved.Value))!;
+        Assert.False(loaded.ExpiryEnabled);
+        Assert.Empty(loaded.ExpiryBatches);
+    }
+
+    [Fact]
     public async Task Unit_name_suggestions_can_be_added_and_duplicates_are_rejected()
     {
         var svc = Svc<ProductUnitNameDataServices>();
