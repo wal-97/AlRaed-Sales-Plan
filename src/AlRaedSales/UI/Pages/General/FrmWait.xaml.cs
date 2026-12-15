@@ -14,7 +14,7 @@ namespace AlRaedSales.UI.Pages.General;
 
 /// <summary>
 /// Startup: connect to the server, build the host, apply migrations (which seed on first run),
-/// then route to first-admin setup or sign-in. Any failure shows the error and lets the user
+/// then route to first-admign-in. Any failure shows the error and lets the user
 /// fix the server / database and retry; nothing proceeds past a failed step.
 /// </summary>
 public partial class FrmWait : AppWindow
