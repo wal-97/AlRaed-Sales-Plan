@@ -27,6 +27,13 @@ public class Icon : Control
     public Geometry? Data { get => (Geometry?)GetValue(DataProperty); set => SetValue(DataProperty, value); }
     public double StrokeThickness { get => (double)GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
 
-    private void UpdateData() =>
+    /// <summary>Marks read the same in both directions: mirrored by the right-to-left layout, the tick turns into a "⌄".</summary>
+    private static readonly HashSet<string> NeverMirrored = ["check"];
+
+    private void UpdateData()
+    {
         Data = Kind is null ? null : (TryFindResource("Icon." + Kind) ?? Application.Current?.TryFindResource("Icon." + Kind)) as Geometry;
+        if (Kind is not null && NeverMirrored.Contains(Kind)) FlowDirection = FlowDirection.LeftToRight;
+        else ClearValue(FlowDirectionProperty);
+    }
 }
