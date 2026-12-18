@@ -483,16 +483,26 @@ internal sealed partial class Child
             var box = (ComboBox)page.FindName("CmbCashBox");
             if (box.SelectedValue is null && box.Items.Count > 0) box.SelectedIndex = 0;
             await Settle(200);
+            var count0 = (await SD.Get<EntityDB.ServicesFolder.Posting.DocumentService>().List(type, take: 5000)).Count;
             Press((Button)page.FindName("BtnPost"));
+            Press((Button)page.FindName("BtnPost")); // a double click: the second press must do nothing
             Domain.Models.Document? posted = null;
             for (var i = 0; i < 30 && posted?.Status != Domain.Models.DocumentStatus.Posted; i++)
             {
                 await Settle(500);
                 posted = await LatestDocument(type);
             }
+            await Settle(500);
             var after = await Balance(account);
-            Record(menu, Lang.Doc_Post, posted is { Status: Domain.Models.DocumentStatus.Posted } && posted.Amount == amount
-                && Math.Abs(after - before) == amount, $"#{posted?.Number} {posted?.Amount:0}: balance {before:0} -> {after:0}");
+            var added = (await SD.Get<EntityDB.ServicesFolder.Posting.DocumentService>().List(type, take: 5000)).Count - count0;
+            Record(menu, Lang.Doc_Post + " x2", posted is { Status: Domain.Models.DocumentStatus.Posted } && posted.Amount == amount
+                && Math.Abs(after - before) == amount && added == 1,
+                $"#{posted?.Number} {posted?.Amount:0}: balance {before:0} -> {after:0}, documents added {added}");
+            // posting brings the screen back to a new voucher: the posted one is opened from the list to print it
+            Record(menu, Lang.Btn_New + " (after posting)", ((ComboBox)page.FindName("CmbAccount")).SelectedValue is null
+                && ((TextBox)page.FindName("TxtAmount")).Text.Length == 0 && !page.IsDirty, "empty voucher");
+            await SD.Main.OpenDocument(type, posted!.Id);
+            page = (PageVoucher)SD.Main.CurrentPage!;
             await Until(() => ((Button)page.FindName("BtnPrint")).IsEnabled, 5_000);
             var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPrint")));
             var text = html is null ? "" : File.ReadAllText(html);

@@ -451,23 +451,34 @@ public partial class PageVoucher : UserControl, IDirtyAware
         return r.Value;
     }
 
+    /// <summary>True while a save or a post runs: a second click meanwhile is ignored, so it cannot save a second draft.</summary>
+    private bool _busy;
+
     private async Task Save()
     {
-        if (Editable) await SaveDraft(true);
+        if (!Editable || _busy) return;
+        _busy = true;
+        try { await SaveDraft(true); }
+        finally { _busy = false; }
     }
 
+    /// <summary>Posts, then comes back to a new empty voucher; the posted one heads the list of previous vouchers (print, PDF).</summary>
     private async Task Post()
     {
-        if (!Editable) return;
-        var id = await SaveDraft(false);
-        if (id is null) return;
-        _postKey ??= Guid.NewGuid().ToString("N");
-        var r = await _docs.Post(id.Value, _postKey);
-        if (!SD.Report(r)) return;
-        SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number), NotifyKind.Success);
-        await Load(id.Value);
-        await LoadHelper();
-        await ShowBalance();
+        if (!Editable || _busy) return;
+        _busy = true;
+        try
+        {
+            var id = await SaveDraft(false);
+            if (id is null) return;
+            _postKey ??= Guid.NewGuid().ToString("N");
+            var r = await _docs.Post(id.Value, _postKey);
+            if (!SD.Report(r)) return;
+            SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number), NotifyKind.Success);
+            await LoadHelper();
+            await NewVoucher();
+        }
+        finally { _busy = false; }
     }
 
     private async void Post_Click(object sender, RoutedEventArgs e) => await Post();
