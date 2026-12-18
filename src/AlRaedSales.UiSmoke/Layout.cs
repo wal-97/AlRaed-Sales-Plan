@@ -126,7 +126,7 @@ internal sealed partial class Child
             $"10% -> {percentNet}, 1000 -> {Amount(page, "TxtNet")}");
         discount.Text = AppCulture.FormatInput(gross + 1);
         var tooMuch = await Notices(() => { Press((Button)page.FindName("BtnSave")); return Task.CompletedTask; });
-        Record("sale", Lang.Doc_HeaderDiscount + " > " + Lang.Doc_Total, tooMuch.Contains(Lang.Err_DiscountExceedsPrice) && lines.Count == 2,
+        Record("sale", Lang.Doc_HeaderDiscount + " > " + Lang.Doc_Total, tooMuch.Contains(Lang.Err_DiscountTooLarge) && lines.Count == 2,
             string.Join(" | ", tooMuch));
         discount.Text = "";
 

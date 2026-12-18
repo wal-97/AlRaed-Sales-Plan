@@ -401,7 +401,10 @@ public partial class PageDocument : UserControl, IDirtyAware
             : _type is DocumentType.Purchase or DocumentType.PurchaseReturn ? [AccountKind.Supplier]
             : [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense];
         var all = await accounts.List(includeInactive: false);
-        CmbAccount.ItemsSource = all.Where(a => kinds.Contains(a.Kind)).ToList();
+        // Stock in and out need a real counterparty (a supplier, a customer or an expense): the cash customer would be left
+        // owed or owing the value of the goods, so it is not offered there and the field starts empty.
+        var stockOnly = _type is DocumentType.StockIn or DocumentType.StockOut;
+        CmbAccount.ItemsSource = all.Where(a => kinds.Contains(a.Kind) && !(stockOnly && a.SystemCode == SystemAccounts.CashCustomer)).ToList();
         if (IsSaleSide)
             CustomerPicker.SetAccounts(CmbAccount.ItemsSource as IEnumerable<Account> ?? []);
         CmbCashBox.ItemsSource = all.Where(a => a.Kind == AccountKind.CashBox && (SD.User.CashBoxId is null || a.Id == SD.User.CashBoxId)).ToList();
@@ -1161,7 +1164,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         discount = IsReturn ? 0 : HeaderDiscountAmount(gross, discount);
         if (discount < 0 || discount > gross)
         {
-            SD.Notify(Lang.Err_DiscountExceedsPrice, NotifyKind.Error);
+            SD.Notify(Lang.Err_DiscountTooLarge, NotifyKind.Error); // the invoice discount: above the invoice, not a price
             return null;
         }
         var d = new Document
@@ -1225,16 +1228,28 @@ public partial class PageDocument : UserControl, IDirtyAware
         return r.Value;
     }
 
+    /// <summary>True while a save or a post runs: a second click or F9 meanwhile is ignored, so it cannot save a second draft.</summary>
+    private bool _busy;
+
     private async Task Save()
     {
-        if (!Editable) return;
-        if (await SaveDraft(notify: true) is not null) NewDocument();
+        if (!Editable || _busy) return;
+        _busy = true;
+        try { if (await SaveDraft(notify: true) is not null) NewDocument(); }
+        finally { _busy = false; }
     }
 
     /// <summary>Saves, then posts with one key per attempt so a resend never posts twice.</summary>
     private async Task Post(bool openPlan = false)
     {
-        if (!Editable) return;
+        if (!Editable || _busy) return;
+        _busy = true;
+        try { await PostOnce(openPlan); }
+        finally { _busy = false; }
+    }
+
+    private async Task PostOnce(bool openPlan)
+    {
         var id = await SaveDraft(notify: false);
         if (id is null) return;
         // A sale on credit past the customer's limit asks first; the limit warns, it does not block.
