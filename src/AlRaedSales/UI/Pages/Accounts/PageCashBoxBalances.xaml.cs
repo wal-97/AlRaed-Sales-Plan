@@ -21,6 +21,11 @@ public partial class PageCashBoxBalances : UserControl
     {
         InitializeComponent();
         DpDate.SelectedDate = DateTime.Today;
+        // Exports what is shown: the boxes, or the sales of the box opened, with the totals line.
+        ExportBar.Source = () => DetailsView.Visibility == Visibility.Visible
+            ? Exporter.FromGrid(DetailsGrid, Lang.CashBoxBalances_Title, $"{TxtCashBoxName.Text} - {DpDate.SelectedDate:yyyy/MM/dd}")
+            : Exporter.FromGrid(CashBoxesGrid, Lang.CashBoxBalances_Title, $"{DpDate.SelectedDate:yyyy/MM/dd}",
+                [(Lang.Export_Totals, TxtTotals.Text)]);
         Loaded += async (_, _) =>
         {
             if (_ready) return;

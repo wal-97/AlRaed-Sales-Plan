@@ -112,6 +112,21 @@ public sealed class AccountDataServices(AppDbContextFactory factory, UserContext
     }
 
     /// <summary>System accounts can be renamed only: never deactivated, re-kinded, or deleted. Seeded ordinary accounts (the main cash box) keep their kind and are never deleted.</summary>
+    /// <summary>
+    /// The balance of every account of a kind, per currency, in one read (debit minus credit: what a customer owes is
+    /// positive, what is owed to a supplier negative). Accounts without movements are absent.
+    /// </summary>
+    [Requires(Permissions.AccountsManage)]
+    public async Task<Dictionary<int, Dictionary<Currency, decimal>>> Balances(AccountKind kind)
+    {
+        ctx.Require(Permissions.AccountsManage);
+        using var db = factory.Create();
+        var rows = await db.AccountBalances.AsNoTracking()
+            .Where(b => db.Accounts.Any(a => a.Id == b.AccountId && a.Kind == kind))
+            .ToListAsync();
+        return rows.GroupBy(b => b.AccountId).ToDictionary(g => g.Key, g => g.ToDictionary(b => b.Currency, b => b.Balance));
+    }
+
     [Requires(Permissions.AccountsManage)]
     public async Task<Result<int>> Save(Account input)
     {

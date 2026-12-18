@@ -430,6 +430,89 @@ internal sealed partial class Child
         Headless.AnswerNextPrompt = null;
     }
 
+    /// <summary>A screen's export bar pressed when its grid has rows (an empty grid has nothing to export, and says so).</summary>
+    private async Task ExportScreen(string menu, string gridName, Func<Task>? prepare = null)
+    {
+        SD.Main!.OpenPage(SM.Find(menu)!);
+        var page = (FrameworkElement)SD.Main.CurrentPage!;
+        if (prepare is not null) await prepare();
+        var grid = (DataGrid)page.FindName(gridName);
+        if (!await Until(() => grid.Items.Count > 0, 10_000))
+        {
+            Record(menu, Lang.Btn_Excel, true, "no rows to export");
+            return;
+        }
+        var bar = Descendants<ExportBar>(page).First(b => b.IsVisible);
+        await ExerciseExport(menu, bar, grid, pdf: false);
+    }
+
+    /// <summary>
+    /// Vouchers and accounts through their buttons: the balance column of the customers, a receipt and a payment
+    /// posted (balances checked) and printed, the debt aging report, and the export bars of the account screens.
+    /// </summary>
+    private async Task ExerciseVouchers(SmokeData data)
+    {
+        SD.Main!.OpenPage(SM.Find("customers")!);
+        var customers = (FrameworkElement)SD.Main.CurrentPage!;
+        var list = (DataGrid)customers.FindName("ListGrid");
+        await Until(() => list.Items.Count > 0, 10_000);
+        var owes = await Balance(data.CustomerAccount);
+        var column = list.Columns.OfType<DataGridTextColumn>().FirstOrDefault(c => c.SortMemberPath == "Balance");
+        var shown = column?.Binding is System.Windows.Data.Binding { Converter: { } conv } b
+            ? conv.Convert(list.Items.Cast<Domain.Models.Account>().First(a => a.Id == data.CustomerAccount).Id, typeof(string), b.ConverterParameter, null) as string
+            : null;
+        Record("customers", Lang.Col_Owes, shown?.Replace(",", "") == owes.ToString("0"), $"column '{column?.Header}' shows {shown}, books {owes:0}");
+        await ExerciseExport("customers", (ExportBar)customers.FindName("ExportBar"), list, pdf: false);
+
+        foreach (var (menu, type, account, amount) in new[]
+        {
+            ("receipt", Utility.DocumentType.Receipt, data.CustomerAccount, 25_000m),
+            ("payment", Utility.DocumentType.Payment, data.SupplierAccount, 15_000m),
+        })
+        {
+            var before = await Balance(account);
+            SD.Main.OpenPage(SM.Find(menu)!);
+            var page = (PageVoucher)SD.Main.CurrentPage!;
+            await Settle(1_000);
+            ((ComboBox)page.FindName("CmbAccount")).SelectedValue = account;
+            await Settle(500);
+            ((TextBox)page.FindName("TxtAmount")).Text = amount.ToString("0");
+            var box = (ComboBox)page.FindName("CmbCashBox");
+            if (box.SelectedValue is null && box.Items.Count > 0) box.SelectedIndex = 0;
+            await Settle(200);
+            Press((Button)page.FindName("BtnPost"));
+            Domain.Models.Document? posted = null;
+            for (var i = 0; i < 30 && posted?.Status != Domain.Models.DocumentStatus.Posted; i++)
+            {
+                await Settle(500);
+                posted = await LatestDocument(type);
+            }
+            var after = await Balance(account);
+            Record(menu, Lang.Doc_Post, posted is { Status: Domain.Models.DocumentStatus.Posted } && posted.Amount == amount
+                && Math.Abs(after - before) == amount, $"#{posted?.Number} {posted?.Amount:0}: balance {before:0} -> {after:0}");
+            await Until(() => ((Button)page.FindName("BtnPrint")).IsEnabled, 5_000);
+            var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPrint")));
+            var text = html is null ? "" : File.ReadAllText(html);
+            Record(menu, Lang.Btn_Print, text.Contains(amount.ToString("#,0")), html is null ? "no printout" : "amount shown");
+            if (html is not null) await PrintoutPdf(text, $"{menu}-A4");
+        }
+
+        await ShowReport("rep-accounts", AlRaedSales.UI.Pages.Reports.ReportKind.DebtAging);
+        var report = (FrameworkElement)SD.Main.CurrentPage!;
+        var grid = (DataGrid)report.FindName("ResultGrid");
+        var aging = grid.Items.Cast<AgingRow>().ToList();
+        var customerOwes = Math.Abs(await Balance(data.CustomerAccount));
+        Record("rep-accounts", Lang.Enum_ReportKind_DebtAging, aging.Any(r => r.AccountId == data.CustomerAccount && r.Balance == customerOwes)
+            && aging.Any(r => r.AccountId == data.SupplierAccount), $"{aging.Count} accounts");
+        await ExerciseExport("debt-aging", (ExportBar)report.FindName("ExportBar"), grid);
+
+        await ExportScreen("suppliers", "ListGrid");
+        await ExportScreen("cashbox-balances", "CashBoxesGrid");
+        await ExportScreen("plan-due", "DuesGrid");
+        await ExportScreen("users", "ListGrid");
+        await ExportScreen("rates", "ListGrid");
+    }
+
     /// <summary>The count: load the sheet, count one product two more than the books, create the adjustment draft.</summary>
     private async Task ExerciseStockCount()
     {

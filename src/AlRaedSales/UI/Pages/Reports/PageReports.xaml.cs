@@ -21,7 +21,7 @@ public enum ReportKind
 {
     Sales = 1, Purchases, SaleReturns, PurchaseReturns, Quotations, StockIn, StockOut, Transfers, Damages, Adjustments,
     Receipts, Payments, Expenses, Profit, LosingSales, Statement, Stock, ItemMovement, TrialBalance, Audit,
-    AccountOpenings, AccountTransfers, StockAlerts, InstallmentsLate, InstallmentsDue, CashBoxDay,
+    AccountOpenings, AccountTransfers, StockAlerts, InstallmentsLate, InstallmentsDue, CashBoxDay, DebtAging,
 }
 
 public sealed record StatementSummaryRow(string Type, int Count, decimal Iqd, decimal Usd);
@@ -78,7 +78,7 @@ public partial class PageReports : UserControl
             "stock-log" => [ReportKind.ItemMovement, ReportKind.Stock, ReportKind.StockAlerts, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
             "profit" => [ReportKind.Profit, ReportKind.LosingSales],
             "stock" => [ReportKind.Stock, ReportKind.StockAlerts, ReportKind.ItemMovement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
-            "accounts" => [ReportKind.Statement, ReportKind.CashBoxDay, ReportKind.TrialBalance],
+            "accounts" => [ReportKind.Statement, ReportKind.DebtAging, ReportKind.CashBoxDay, ReportKind.TrialBalance],
             "installments" => [ReportKind.InstallmentsLate, ReportKind.InstallmentsDue],
             _ => [ReportKind.Audit],
         };
@@ -137,7 +137,7 @@ public partial class PageReports : UserControl
         _allStatementMovements = false;
         var isDocs = DocTypes.ContainsKey(k);
         FFrom.Visibility = FTo.Visibility = k is ReportKind.Stock or ReportKind.TrialBalance or ReportKind.StockAlerts or ReportKind.InstallmentsLate
-            ? Visibility.Collapsed : Visibility.Visible;
+            or ReportKind.DebtAging ? Visibility.Collapsed : Visibility.Visible;
         FAccount.Visibility = isDocs || k is ReportKind.Statement or ReportKind.InstallmentsLate or ReportKind.InstallmentsDue
             ? Visibility.Visible : Visibility.Collapsed;
         FStatementNote.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
@@ -201,6 +201,7 @@ public partial class PageReports : UserControl
             ReportKind.Stock => await _svc.Stock(CmbWarehouse.SelectedValue as int?),
             ReportKind.ItemMovement when CmbProduct.SelectedValue is int p => await _svc.ItemMovement(p, from, to, CmbWarehouse.SelectedValue as int?),
             ReportKind.TrialBalance => await _svc.TrialBalance(),
+            ReportKind.DebtAging => await _svc.DebtAging(DateOnly.FromDateTime(DateTime.Today)),
             ReportKind.StockAlerts => await _svc.StockAlerts(),
             ReportKind.CashBoxDay when from <= to => await _svc.CashBoxDay(from, to),
             // Late: still open and past their date. Due: every installment dated in the period, paid or not.

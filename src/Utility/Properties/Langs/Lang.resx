@@ -2810,4 +2810,34 @@ F9  الدفع في القوائم</value>
   <data name="Print_SignAccountant" xml:space="preserve">
     <value>توقيع المحاسب</value>
   </data>
+  <data name="Col_Owes" xml:space="preserve">
+    <value>عليه</value>
+  </data>
+  <data name="Col_Owed" xml:space="preserve">
+    <value>له</value>
+  </data>
+  <data name="Fmt_ColumnCurrency" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Enum_ReportKind_DebtAging" xml:space="preserve">
+    <value>أعمار الديون</value>
+  </data>
+  <data name="Col_Phone" xml:space="preserve">
+    <value>الهاتف</value>
+  </data>
+  <data name="Col_Days0To30" xml:space="preserve">
+    <value>حتى 30 يوماً</value>
+  </data>
+  <data name="Col_Days31To60" xml:space="preserve">
+    <value>31 - 60 يوماً</value>
+  </data>
+  <data name="Col_Days61To90" xml:space="preserve">
+    <value>61 - 90 يوماً</value>
+  </data>
+  <data name="Col_Over90" xml:space="preserve">
+    <value>أكثر من 90 يوماً</value>
+  </data>
+  <data name="Col_OldestDays" xml:space="preserve">
+    <value>عمر أقدم دين (يوم)</value>
+  </data>
 </root>

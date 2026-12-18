@@ -1,7 +1,8 @@
 <UserControl x:Class="AlRaedSales.UI.Pages.Accounts.PageCashBoxBalances"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+             xmlns:c="clr-namespace:AlRaedSales.Controls">
     <Grid Margin="{StaticResource Pad.Workspace}" FlowDirection="RightToLeft">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -63,8 +64,11 @@
         </Grid>
 
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
-            <TextBlock x:Name="TxtTotals" Style="{StaticResource Text.Body}" FontWeight="SemiBold"
-                       VerticalAlignment="Center" HorizontalAlignment="Right" />
+            <DockPanel>
+                <c:ExportBar x:Name="ExportBar" DockPanel.Dock="Left" FlowDirection="RightToLeft" />
+                <TextBlock x:Name="TxtTotals" Style="{StaticResource Text.Body}" FontWeight="SemiBold"
+                           VerticalAlignment="Center" HorizontalAlignment="Left" />
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

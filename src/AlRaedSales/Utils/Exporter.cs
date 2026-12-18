@@ -65,6 +65,8 @@ public static class Exporter
     {
         var path = b.Path?.Path;
         var value = string.IsNullOrEmpty(path) || path == "." ? item : Property(item, path);
+        if (b.Converter is INumberConverter number)
+            return Plain(number.Number(value, b.ConverterParameter));
         if (b.Converter is not null)
             return Plain(b.Converter.Convert(value!, typeof(string), b.ConverterParameter, AppCulture.Culture));
         return Plain(value);

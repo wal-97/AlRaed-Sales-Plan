@@ -96,7 +96,10 @@
 
             <DockPanel Grid.Column="2">
                 <TextBlock x:Name="TxtGridTitle" DockPanel.Dock="Top" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
-                <TextBlock x:Name="TxtSummary" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Margin="0,8,0,0" />
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <c:ExportBar x:Name="ExportBar" DockPanel.Dock="Left" FlowDirection="RightToLeft" Target="{Binding ElementName=DuesGrid}" />
+                    <TextBlock x:Name="TxtSummary" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                </DockPanel>
                 <DataGrid x:Name="DuesGrid">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Customer}" Binding="{Binding Customer}" Width="*" />

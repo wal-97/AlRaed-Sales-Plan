@@ -8,6 +8,10 @@ namespace EntityDB.ServicesFolder.Posting;
 
 public enum ProfitBy { Invoice = 1, Customer = 2, Product = 3, Warehouse = 4, Company = 5 }
 
+/// <summary>One account's debt split by age (days since the movements that make it up); OldestDays is the age of the oldest part.</summary>
+public sealed record AgingRow(int AccountId, string Account, AccountKind Kind, string? Phone, Currency Currency, decimal Balance,
+    decimal Days0To30, decimal Days31To60, decimal Days61To90, decimal Over90, int? OldestDays);
+
 public sealed record TrialRow(int AccountId, string Account, AccountKind Kind, Currency Currency, decimal Debit, decimal Credit, decimal Balance);
 public sealed record DocReportRow(int DocumentId, DocumentType Type, long? Number, DateOnly Date, string? Account, Currency Currency,
     decimal Gross, decimal Discount, decimal Net, decimal Paid, bool IsReversal, string? Product = null, decimal Quantity = 0, decimal Price = 0);
@@ -53,6 +57,56 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
         var acc = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id);
         return rows.Select(r => new TrialRow(r.AccountId, acc[r.AccountId].Name, acc[r.AccountId].Kind, r.Currency, r.D, r.C, r.D - r.C))
             .OrderBy(r => r.Kind).ThenBy(r => r.Account).ToList();
+    }
+
+    /// <summary>
+    /// Debt aging: what each customer owes (and what is owed to each supplier), split by how old the debt is. Payments
+    /// settle the oldest debts first, so the balance is made of the newest movements that raised it: they are taken from
+    /// the newest back until the balance is covered, each in the bucket of its age on <paramref name="asOf"/>. A movement
+    /// that was reversed, and its reversal, are left out.
+    /// </summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<List<AgingRow>> DebtAging(DateOnly asOf)
+    {
+        ctx.Require(Permissions.ReportsView);
+        using var db = factory.Create();
+        var accounts = await db.Accounts.AsNoTracking()
+            .Where(a => a.Kind == AccountKind.Customer || a.Kind == AccountKind.Supplier).ToDictionaryAsync(a => a.Id);
+        var balances = (await db.AccountBalances.AsNoTracking().ToListAsync())
+            .Where(b => accounts.TryGetValue(b.AccountId, out var a) && (a.Kind == AccountKind.Customer ? b.Balance > 0 : b.Balance < 0))
+            .ToList();
+        var ids = balances.Select(b => b.AccountId).Distinct().ToList();
+        var reversed = await db.JournalEntries.Where(e => e.ReversalOfId != null).Select(e => e.ReversalOfId!.Value).ToListAsync();
+        var movements = await (from l in db.JournalLines
+                               join e in db.JournalEntries on l.EntryId equals e.Id
+                               where ids.Contains(l.AccountId) && e.ReversalOfId == null && !reversed.Contains(e.Id)
+                               select new { l.AccountId, l.Currency, e.Date, l.Debit, l.Credit }).ToListAsync();
+        var rows = new List<AgingRow>();
+        foreach (var b in balances)
+        {
+            var account = accounts[b.AccountId];
+            var customer = account.Kind == AccountKind.Customer;
+            var left = Math.Abs(b.Balance);
+            var buckets = new decimal[4];
+            DateOnly? oldest = null;
+            foreach (var m in movements.Where(m => m.AccountId == b.AccountId && m.Currency == b.Currency)
+                         .OrderByDescending(m => m.Date))
+            {
+                if (left <= 0) break;
+                var raised = customer ? m.Debit : m.Credit;
+                if (raised <= 0) continue;
+                var part = Math.Min(raised, left);
+                left -= part;
+                buckets[Bucket(asOf.DayNumber - m.Date.DayNumber)] += part;
+                oldest = m.Date;
+            }
+            buckets[3] += left; // more than the movements found (none recorded): counted as the oldest
+            rows.Add(new AgingRow(account.Id, account.Name, account.Kind, account.Phone, b.Currency, Math.Abs(b.Balance),
+                buckets[0], buckets[1], buckets[2], buckets[3], oldest is null ? null : asOf.DayNumber - oldest.Value.DayNumber));
+        }
+        return rows.OrderBy(r => r.Kind).ThenByDescending(r => r.Over90).ThenByDescending(r => r.Balance).ToList();
+
+        static int Bucket(int days) => days <= 30 ? 0 : days <= 60 ? 1 : days <= 90 ? 2 : 3;
     }
 
     /// <summary>Lists of a document type: one row per document (general) or per line (detailed); both total the same.</summary>

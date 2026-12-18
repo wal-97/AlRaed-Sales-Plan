@@ -40,9 +40,17 @@ public sealed class BoolTextConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Read-only money display (grids): IQD without fractions, USD with two decimals.</summary>
-public sealed class MoneyConverter : IValueConverter
+/// <summary>A display converter whose text stands for a number: the exports take the number, so Excel can add it up.</summary>
+public interface INumberConverter
 {
+    decimal? Number(object? value, object? parameter);
+}
+
+/// <summary>Read-only money display (grids): IQD without fractions, USD with two decimals.</summary>
+public sealed class MoneyConverter : IValueConverter, INumberConverter
+{
+    public decimal? Number(object? value, object? parameter) => value as decimal?;
+
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var currency = parameter is Currency c ? c : Currency.IQD;

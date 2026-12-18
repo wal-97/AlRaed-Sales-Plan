@@ -52,9 +52,37 @@ public partial class PageAccounts : UserControl, IDirtyAware
     {
         if (!_initialized) return;
         var rows = await _svc.List(_kind, TxtSearch.Text, ChkShowInactive.IsChecked == true);
+        await ShowBalances();
         ListGrid.ItemsSource = rows;
         TxtCount.Text = string.Format(Lang.Fmt_Count, rows.Count);
         if (select is not null) ListGrid.SelectedItem = rows.FirstOrDefault(r => r.Id == select);
+    }
+
+    /// <summary>
+    /// The balance columns: what a customer owes, what is owed to a supplier, or the plain balance of the other kinds,
+    /// in dinars, and in dollars only when some account of the kind has one.
+    /// </summary>
+    private async Task ShowBalances()
+    {
+        var balances = await _svc.Balances(_kind);
+        var sign = _kind == AccountKind.Supplier ? -1 : 1;
+        var label = _kind switch { AccountKind.Customer => Lang.Col_Owes, AccountKind.Supplier => Lang.Col_Owed, _ => Lang.Col_Balance };
+        foreach (var old in ListGrid.Columns.Where(c => c.SortMemberPath == "Balance").ToList()) ListGrid.Columns.Remove(old);
+        var currencies = balances.Values.Any(b => b.GetValueOrDefault(Currency.USD) != 0) ? new[] { Currency.IQD, Currency.USD } : [Currency.IQD];
+        var at = 2; // after the name and the phone
+        foreach (var currency in currencies)
+        {
+            ListGrid.Columns.Insert(at++, new DataGridTextColumn
+            {
+                Header = string.Format(Lang.Fmt_ColumnCurrency, label, EnumText.For(currency)),
+                Binding = new System.Windows.Data.Binding(nameof(Account.Id))
+                {
+                    Converter = new AccountBalanceConverter(balances, currency, sign), ConverterParameter = currency,
+                },
+                ElementStyle = (Style)FindResource("Grid.Text.Ltr"), SortMemberPath = "Balance", Width = 130,
+                CanUserSort = false,
+            });
+        }
     }
 
     private void Clear()
@@ -113,4 +141,18 @@ public partial class PageAccounts : UserControl, IDirtyAware
     private void New_Click(object sender, RoutedEventArgs e) => Clear();
     private async void Save_Click(object sender, RoutedEventArgs e) => await Save();
     private async void Filter_Changed(object sender, RoutedEventArgs e) => await Reload();
+}
+
+/// <summary>An account's balance in one currency, looked up by its id (shown signed so the column reads as its header says).</summary>
+public sealed class AccountBalanceConverter(Dictionary<int, Dictionary<Currency, decimal>> balances, Currency currency, int sign)
+    : System.Windows.Data.IValueConverter, INumberConverter
+{
+    public decimal? Number(object? value, object? parameter) =>
+        value is int id && balances.TryGetValue(id, out var b) ? sign * b.GetValueOrDefault(currency) : 0;
+
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        AppCulture.FormatMoney(Number(value, parameter) ?? 0, currency);
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }

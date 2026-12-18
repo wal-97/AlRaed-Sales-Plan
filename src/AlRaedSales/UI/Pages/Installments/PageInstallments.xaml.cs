@@ -32,6 +32,7 @@ public partial class PageInstallments : UserControl
     {
         InitializeComponent();
         if (dueMode) ModeDue.IsChecked = true;
+        ExportBar.Source = () => Exporter.FromGrid(DuesGrid, TxtGridTitle.Text, "", [(Lang.Export_Totals, TxtSummary.Text)]);
         DpFirst.SelectedDate = DateTime.Today.AddMonths(1);
         DpUntil.SelectedDate = DateTime.Today;
         BtnDiscount.Visibility = SD.User.Has(Permissions.InstallmentsDiscount) ? Visibility.Visible : Visibility.Collapsed;

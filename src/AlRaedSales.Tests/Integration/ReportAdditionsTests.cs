@@ -30,6 +30,40 @@ public class ReportAdditionsTests : BooksTest
         await db.SaveChangesAsync();
     }
 
+    private async Task<int> DatedSale(int product, int unit, decimal qty, int daysAgo) =>
+        await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Date = Today.AddDays(-daysAgo),
+            PriceLevel = PriceLevel.Retail, Lines = [Line(product, unit, qty, 10_000)] });
+
+    [Fact]
+    public async Task Debt_aging_puts_the_balance_on_the_newest_debts_by_their_age()
+    {
+        var (item, unit, _) = await Product("Aged item");
+        await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, CashBoxId = CashBox,
+            Date = Today.AddDays(-120), Paid = 100_000, Lines = [Line(item, unit, 100, 1_000)] }); // owes the supplier nothing
+        await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, CashBoxId = CashBox,
+            Date = Today.AddDays(-70), Paid = 10_000, Lines = [Line(item, unit, 70, 1_000)] }); // owes 60,000, 70 days old
+        await DatedSale(item, unit, 10, 100); // 100,000
+        await DatedSale(item, unit, 5, 45);   //  50,000
+        await DatedSale(item, unit, 2, 5);    //  20,000
+        var wrong = await DatedSale(item, unit, 3, 2);
+        Assert.True((await Svc<DocumentService>().Reverse(wrong, "wrong customer", Guid.NewGuid().ToString("N"))).IsOk);
+        await AssertBooks();
+        // 110,000 received settles the oldest: 100,000 of the first sale and 10,000 of the second.
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 110_000 });
+
+        var rows = await Reports.DebtAging(Today);
+        var customer = Assert.Single(rows, r => r.AccountId == Customer);
+        Assert.Equal((60_000m, 20_000m, 40_000m, 0m, 0m, 45), (customer.Balance, customer.Days0To30, customer.Days31To60,
+            customer.Days61To90, customer.Over90, customer.OldestDays));
+        var supplier = Assert.Single(rows, r => r.AccountId == Supplier);
+        Assert.Equal((60_000m, 0m, 0m, 60_000m, 0m, 70), (supplier.Balance, supplier.Days0To30, supplier.Days31To60,
+            supplier.Days61To90, supplier.Over90, supplier.OldestDays));
+
+        // A month on, the same debts have aged into the next buckets.
+        var later = Assert.Single(await Reports.DebtAging(Today.AddDays(30)), r => r.AccountId == Customer);
+        Assert.Equal((0m, 20_000m, 40_000m, 0m), (later.Days0To30, later.Days31To60, later.Days61To90, later.Over90));
+    }
+
     [Fact]
     public async Task Stock_alerts_follow_the_limits_on_the_card()
     {
