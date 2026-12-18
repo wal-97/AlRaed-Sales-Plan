@@ -28,16 +28,17 @@
                     <Grid Background="{DynamicResource Surface.Alt}">
                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" />
                         <Grid Margin="12,0" FlowDirection="RightToLeft">
+                            <!-- The icon stands right before its title (the start of the cell), so it is read with its own column. -->
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="headerTitle" Text="{TemplateBinding Content}" TextWrapping="NoWrap"
+                            <TextBlock x:Name="headerTitle" Grid.Column="1" Text="{TemplateBinding Content}" TextWrapping="NoWrap"
                                        TextTrimming="CharacterEllipsis"
                                        ToolTip="{TemplateBinding Content}" VerticalAlignment="Center"
                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                            <c:Icon x:Name="columnIcon" Grid.Column="1" Kind="{TemplateBinding c:Ui.Icon}" Size="16"
+                            <c:Icon x:Name="columnIcon" Kind="{TemplateBinding c:Ui.Icon}" Size="16"
                                     Margin="0,0,6,0" Foreground="{DynamicResource Section.Sales}" />
                             <c:Icon x:Name="sort" Grid.Column="2" Kind="chevron-down" Size="12" Margin="4,0,0,0"
                                     Foreground="{DynamicResource Text.Muted}" Visibility="Collapsed" />

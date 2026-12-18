@@ -159,6 +159,7 @@ public partial class PageProducts : UserControl, IDirtyAware
     private async void Clear()
     {
         _loadingForm = true;
+        Layout.FormTitle = Lang.Product_New; // at once: the card is not left without a title while the lookups load
         await LoadLookups();
         _id = 0;
         _storedGroupId = _storedCompanyId = null;

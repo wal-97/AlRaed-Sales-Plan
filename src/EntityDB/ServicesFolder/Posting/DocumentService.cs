@@ -275,6 +275,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             if (acc is null || !kinds.Contains(acc.Kind) || !acc.IsActive) return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
             if (d.CashBoxId == acc.Id) return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
             if (transfer && acc.IsSystem) return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
+            // stock in and out need a real counterparty: the cash customer would be left owed or owing the goods' value
+            if (d.Type is DocumentType.StockIn or DocumentType.StockOut && acc.SystemCode == SystemAccounts.CashCustomer)
+                return Result.Fail(ResultCode.Invalid, "Err_AccountRequired");
         }
         if (transfer)
         {

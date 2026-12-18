@@ -22,7 +22,7 @@
             </StackPanel>
         </c:DefinitionLayout.HeaderActions>
         <c:DefinitionLayout.Form>
-            <TabControl x:Name="ProductTabs">
+            <TabControl x:Name="ProductTabs" Style="{StaticResource Tabs.Card}">
                 <TabItem Header="{x:Static l:Lang.Tab_ProductBasic}" c:Ui.Closable="False">
                     <StackPanel Margin="12">
                         <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" Style="{StaticResource Text.Label}" />

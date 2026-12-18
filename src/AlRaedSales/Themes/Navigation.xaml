@@ -164,6 +164,28 @@
         </Setter>
     </Style>
 
+    <!-- Tabs inside a card (the product card): the same tabs, sharing the card's width in one row instead of scrolling,
+         so none is cut or hidden behind arrows on a narrow card. -->
+    <Style x:Key="Tabs.Card" TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid Margin="12,10,12,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <UniformGrid Rows="1" IsItemsHost="True" Margin="0,0,0,-1" Panel.ZIndex="1" />
+                        <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                                CornerRadius="0,0,14,14">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="Tab.Scroll" TargetType="RepeatButton">
         <Setter Property="Width" Value="28" />
         <Setter Property="Focusable" Value="False" />
