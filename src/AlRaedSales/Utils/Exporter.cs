@@ -220,7 +220,8 @@ public static class Exporter
         try
         {
             var page = Path.Combine(dir, "page.html");
-            await File.WriteAllTextAsync(page, html, new UTF8Encoding(true));
+            // A printout opens the print dialog on load; in headless Edge that dialog stops the PDF from being written.
+            await File.WriteAllTextAsync(page, html.Replace(" onload=\"window.print()\"", ""), new UTF8Encoding(true));
             if (File.Exists(pdfPath)) File.Delete(pdfPath);
             var psi = new ProcessStartInfo(edge) { UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "--headless=new", "--disable-gpu", "--no-first-run", "--no-pdf-header-footer",

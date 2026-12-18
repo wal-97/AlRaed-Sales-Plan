@@ -137,6 +137,25 @@
         <Setter Property="FontSize" Value="{StaticResource Size.H3}" />
     </Style>
 
+    <!-- Posting a document: the largest action of the document bar, in the success colour -->
+    <Style x:Key="Btn.Post" TargetType="Button" BasedOn="{StaticResource Btn.Large}">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="MinWidth" Value="170" />
+        <Setter Property="Background" Value="{DynamicResource Success}" />
+        <Setter Property="Foreground" Value="{DynamicResource White}" />
+        <Setter Property="c:Ui.HoverBrush" Value="{DynamicResource QuickAccess.Green}" />
+        <Setter Property="c:Ui.PressedBrush" Value="{DynamicResource QuickAccess.Green}" />
+    </Style>
+
+    <!-- A cautious action (reversing a posted document): light red fill, red text -->
+    <Style x:Key="Btn.DangerSoft" TargetType="Button" BasedOn="{StaticResource Btn.Base}">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Danger.Subtle}" />
+        <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+        <Setter Property="c:Ui.HoverBrush" Value="{DynamicResource Danger.Subtle}" />
+        <Setter Property="c:Ui.PressedBrush" Value="{DynamicResource Danger.Subtle}" />
+    </Style>
+
     <!-- A thin upright line between groups of toolbar buttons -->
     <Style x:Key="Toolbar.Divider" TargetType="Border">
         <Setter Property="Width" Value="1" />

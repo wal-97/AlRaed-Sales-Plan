@@ -75,9 +75,6 @@
   <data name="Btn_New" xml:space="preserve">
     <value>جديد</value>
   </data>
-  <data name="Btn_AddCustomer" xml:space="preserve">
-    <value>زبون جديد</value>
-  </data>
   <data name="Btn_RemoveRow" xml:space="preserve">
     <value>حذف السطر</value>
   </data>
@@ -86,9 +83,6 @@
   </data>
   <data name="Btn_Save" xml:space="preserve">
     <value>حفظ</value>
-  </data>
-  <data name="Btn_SaveCustomerData" xml:space="preserve">
-    <value>حفظ بيانات الزبون</value>
   </data>
   <data name="Btn_SignIn" xml:space="preserve">
     <value>دخول</value>
@@ -167,9 +161,6 @@
   </data>
   <data name="Err_NameRequired" xml:space="preserve">
     <value>الاسم مطلوب.</value>
-  </data>
-  <data name="Err_CustomerDetailsUnsaved" xml:space="preserve">
-    <value>احفظ بيانات الزبون أو تجاهل التعديلات قبل اعتماد الفاتورة.</value>
   </data>
   <data name="Err_OneBaseUnit" xml:space="preserve">
     <value>يجب أن يكون للمادة وحدة أساس واحدة بالضبط.</value>
@@ -696,9 +687,6 @@
   <data name="Ask_DiscardChanges" xml:space="preserve">
     <value>في هذه الشاشة تعديلات لم تُحفظ. هل تريد إغلاقها وتجاهل التعديلات؟</value>
   </data>
-  <data name="Ask_DiscardCustomerDetails" xml:space="preserve">
-    <value>تعديلات بيانات الزبون لم تُحفظ. هل تريد تجاهلها؟</value>
-  </data>
   <data name="Btn_Cancel" xml:space="preserve">
     <value>إلغاء</value>
   </data>
@@ -725,9 +713,6 @@
   </data>
   <data name="Dlg_ConfirmTitle" xml:space="preserve">
     <value>تأكيد</value>
-  </data>
-  <data name="Dlg_NewCustomer" xml:space="preserve">
-    <value>إضافة زبون جديد</value>
   </data>
   <data name="Err_AdminOnly" xml:space="preserve">
     <value>هذه العملية للمدير فقط.</value>
@@ -1265,12 +1250,6 @@ F9  الدفع في القوائم</value>
   <data name="Doc_EmptyLines" xml:space="preserve">
     <value>لم تُضف أي مادة إلى المستند بعد.</value>
   </data>
-  <data name="Doc_DiscountAmount" xml:space="preserve">
-    <value>مقطوعة</value>
-  </data>
-  <data name="Doc_DiscountType" xml:space="preserve">
-    <value>نوع الخصم</value>
-  </data>
   <data name="Doc_DiscountPercent" xml:space="preserve">
     <value>نسبة %</value>
   </data>
@@ -1288,9 +1267,6 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Doc_Paid" xml:space="preserve">
     <value>الواصل</value>
-  </data>
-  <data name="Doc_PriceBeforeDiscount" xml:space="preserve">
-    <value>السعر قبل الخصم</value>
   </data>
   <data name="Doc_Pay" xml:space="preserve">
     <value>استلام وطباعة</value>
@@ -1321,9 +1297,6 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Doc_SaveDraft" xml:space="preserve">
     <value>حفظ مسودة</value>
-  </data>
-  <data name="Doc_SalePrice" xml:space="preserve">
-    <value>سعر البيع</value>
   </data>
   <data name="Doc_StatusDraft" xml:space="preserve">
     <value>مسودة</value>
@@ -1520,9 +1493,6 @@ F9  الدفع في القوائم</value>
   <data name="Lbl_SourceOptional" xml:space="preserve">
     <value>الفاتورة الأصلية (اختياري)</value>
   </data>
-  <data name="Lbl_DiscountPercent" xml:space="preserve">
-    <value>خصم المادة %</value>
-  </data>
   <data name="Lbl_ExpiryDate" xml:space="preserve">
     <value>تاريخ الصلاحية</value>
   </data>
@@ -1711,12 +1681,6 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Err_TransferSameAccount" xml:space="preserve">
     <value>لا يمكن التحويل إلى الحساب نفسه.</value>
-  </data>
-  <data name="Lbl_PreviousBalance" xml:space="preserve">
-    <value>الرصيد السابق للحساب</value>
-  </data>
-  <data name="Lbl_CurrentBalance" xml:space="preserve">
-    <value>الرصيد الحالي للحساب</value>
   </data>
   <data name="Warn_ReturnNeverPurchased" xml:space="preserve">
     <value>تنبيه: المادة {0} غير مسجلة ضمن مشتريات الحساب {1}.</value>
@@ -3012,5 +2976,26 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Hint_CostMethod" xml:space="preserve">
     <value>الكلفة التي يُحسب منها هامش الربح في هذه البطاقة فقط. كلفة المخزون والمبيعات تُحسب دائماً بمعدل التكلفة</value>
+  </data>
+  <data name="Hint_AddressFromCard" xml:space="preserve">
+    <value>يُملأ من بطاقة الحساب</value>
+  </data>
+  <data name="Hint_Unsaved" xml:space="preserve">
+    <value>تعديلات غير محفوظة</value>
+  </data>
+  <data name="Doc_PreviousBalance" xml:space="preserve">
+    <value>الرصيد السابق</value>
+  </data>
+  <data name="Doc_CurrentBalance" xml:space="preserve">
+    <value>الرصيد الحالي</value>
+  </data>
+  <data name="Ask_RemoveLine" xml:space="preserve">
+    <value>حذف «{0}» من القائمة؟</value>
+  </data>
+  <data name="Warn_QuantityShort" xml:space="preserve">
+    <value>الكمية غير كافية للمادة «{0}»: المتوفر {1}، والمطلوب {2}.</value>
+  </data>
+  <data name="Err_ChooseProduct" xml:space="preserve">
+    <value>اختر المادة أولاً من البحث أو بالباركود.</value>
   </data>
 </root>

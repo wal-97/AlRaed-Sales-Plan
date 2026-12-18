@@ -53,4 +53,27 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- A labelled field of the document screens: icon and full label above the input (Controls/Field.cs).
+         The label never wraps; a label wider than its column ends in an ellipsis with the full text as a tip. -->
+    <Style TargetType="c:Field">
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:Field">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4" FlowDirection="RightToLeft">
+                            <c:Icon Kind="{TemplateBinding Icon}" Size="16" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
+                            <TextBlock Text="{TemplateBinding Label}" ToolTip="{TemplateBinding Label}" FontSize="{StaticResource Size.Body}"
+                                       FontWeight="Medium" Foreground="{DynamicResource Text.Secondary}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <ContentPresenter />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

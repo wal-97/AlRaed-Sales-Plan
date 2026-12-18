@@ -31,6 +31,7 @@ public static class SD
     public static void Notify(string message, NotifyKind kind = NotifyKind.Info)
     {
         if (kind == NotifyKind.Error) Headless.Report?.Invoke("toast", message);
+        Headless.Notice?.Invoke(message);
         if (Main is { IsLoaded: true }) Main.ShowToast(message, kind);
         else DialogWindow.Alert(message, kind == NotifyKind.Error ? DialogKind.Danger : DialogKind.Info);
     }

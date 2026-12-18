@@ -21,12 +21,12 @@
                     </Grid.RowDefinitions>
                     <Grid x:Name="ResultsHeader" Margin="10,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2.4*" />
-                            <ColumnDefinition Width="0.8*" />
-                            <ColumnDefinition Width="1*" />
-                            <ColumnDefinition Width="1*" />
-                            <ColumnDefinition Width="1.2*" />
-                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="2*" MinWidth="180" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="130" />
+                            <ColumnDefinition Width="1*" MinWidth="100" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" FontWeight="SemiBold" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" Margin="4,0" />
@@ -73,12 +73,12 @@
                             <DataTemplate>
                                 <Grid Margin="10,0" FlowDirection="RightToLeft">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2.4*" />
-                                        <ColumnDefinition Width="0.8*" />
-                                        <ColumnDefinition Width="1*" />
-                                        <ColumnDefinition Width="1*" />
-                                        <ColumnDefinition Width="1.2*" />
-                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="2*" MinWidth="180" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="1*" MinWidth="100" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Product.Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                ToolTip="{Binding Product.Name}" Margin="4,0" />

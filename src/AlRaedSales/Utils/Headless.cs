@@ -27,6 +27,9 @@ internal static class Headless
     /// <summary>The last dialog answered that way, "title: message".</summary>
     internal static string? AnsweredDialog;
 
+    /// <summary>Every notice shown (any kind), so the smoke check can see a warning that is not an error.</summary>
+    internal static Action<string>? Notice;
+
     /// <summary>The file an open dialog returns in the smoke check.</summary>
     internal static string? OpenFile;
 }
