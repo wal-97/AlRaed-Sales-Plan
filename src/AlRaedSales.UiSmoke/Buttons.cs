@@ -513,6 +513,59 @@ internal sealed partial class Child
         await ExportScreen("rates", "ListGrid");
     }
 
+    /// <summary>
+    /// Every report of every report menu: shown (with an account or a product where it needs one), printed and
+    /// exported to Excel; the first report of each menu also to PDF. A report without rows here is listed as such.
+    /// </summary>
+    private async Task ExerciseReports(SmokeData data)
+    {
+        foreach (var menu in new[] { "rep-lists", "rep-profit", "rep-stock", "rep-accounts", "rep-installments", "audit" })
+        {
+            SD.Main!.OpenPage(SM.Find(menu)!);
+            var page = (AlRaedSales.UI.Pages.Reports.PageReports)SD.Main.CurrentPage!;
+            var reports = (ComboBox)page.FindName("CmbReport");
+            await Until(() => page.IsLoaded && ((ComboBox)page.FindName("CmbWarehouse")).ItemsSource is not null, 10_000);
+            var kinds = reports.Items.Cast<Choice<AlRaedSales.UI.Pages.Reports.ReportKind>>().ToList();
+            var first = true;
+            foreach (var kind in kinds)
+            {
+                reports.SelectedValue = kind.Value;
+                if (kind.Value is AlRaedSales.UI.Pages.Reports.ReportKind.Statement)
+                    ((ComboBox)page.FindName("CmbAccount")).SelectedValue = data.CustomerAccount;
+                if (kind.Value is AlRaedSales.UI.Pages.Reports.ReportKind.ItemMovement)
+                    ((ComboBox)page.FindName("CmbProduct")).SelectedValue = data.TeaProduct;
+                if (kind.Value is AlRaedSales.UI.Pages.Reports.ReportKind.Statement)
+                    Press((Button)page.FindName("BtnStatementAll"));
+                else
+                    await page.ShowReport(kind.Value);
+                var grid = (DataGrid)page.FindName("ResultGrid");
+                await Until(() => grid.Items.Count > 0, 5_000);
+                var screen = $"{menu}/{kind.Text}";
+                if (grid.Items.Count == 0)
+                {
+                    Record(screen, Lang.Btn_Excel, true, "no rows here");
+                    continue;
+                }
+                var bar = (ExportBar)page.FindName("ExportBar");
+                var html = await FileAfter("print-*.html", () => Press(bar.PrintButton));
+                Record(screen, Lang.Btn_Print, html is not null && File.ReadAllText(html).Contains(kind.Text), html is null ? "no printout" : "");
+                var xlsx = await FileAfter("*.xlsx", () => Press(bar.ExcelButton));
+                var rows = 0;
+                if (xlsx is not null)
+                {
+                    using var wb = new XLWorkbook(xlsx);
+                    rows = wb.Worksheets.First().RowsUsed().Count();
+                }
+                Record(screen, Lang.Btn_Excel, xlsx is not null && rows > grid.Items.Count, $"{grid.Items.Count} rows, {rows} sheet rows");
+                if (!first) continue;
+                first = false;
+                var pdf = await FileAfter("*.pdf", () => Press(bar.PdfButton), 120_000);
+                await Until(() => bar.PdfButton.IsEnabled, 30_000);
+                Record(screen, Lang.Btn_Pdf, pdf is not null, pdf is null ? "no file" : Path.GetFileName(pdf));
+            }
+        }
+    }
+
     /// <summary>The count: load the sheet, count one product two more than the books, create the adjustment draft.</summary>
     private async Task ExerciseStockCount()
     {

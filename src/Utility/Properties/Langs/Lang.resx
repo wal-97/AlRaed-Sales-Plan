@@ -2840,4 +2840,25 @@ F9  الدفع في القوائم</value>
   <data name="Col_OldestDays" xml:space="preserve">
     <value>عمر أقدم دين (يوم)</value>
   </data>
+  <data name="Settings_AutoBackup" xml:space="preserve">
+    <value>النسخ التلقائي عند الدخول</value>
+  </data>
+  <data name="AutoBackup_Off" xml:space="preserve">
+    <value>معطّل</value>
+  </data>
+  <data name="AutoBackup_Daily" xml:space="preserve">
+    <value>يومياً</value>
+  </data>
+  <data name="AutoBackup_Weekly" xml:space="preserve">
+    <value>أسبوعياً</value>
+  </data>
+  <data name="AutoBackup_Last" xml:space="preserve">
+    <value>آخر نسخة تلقائية: {0}</value>
+  </data>
+  <data name="Msg_AutoBackupDone" xml:space="preserve">
+    <value>أُخذت نسخة احتياطية تلقائية: {0}</value>
+  </data>
+  <data name="Err_AutoBackupFailed" xml:space="preserve">
+    <value>تعذّر أخذ النسخة الاحتياطية التلقائية، وستُعاد المحاولة عند الدخول التالي.</value>
+  </data>
 </root>

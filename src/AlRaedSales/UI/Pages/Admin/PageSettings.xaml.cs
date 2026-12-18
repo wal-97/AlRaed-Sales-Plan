@@ -37,11 +37,35 @@ public partial class PageSettings : UserControl
             Show();
             var admin = SD.User.Has(Permissions.SettingsManage);
             BackupCard.Visibility = StoreCard.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
+            ShowAutoBackup();
             if (admin) await ShowStore();
         };
     }
 
     private string? _lastBackup;
+
+    /// <summary>The schedule of this machine (off, daily, weekly) and when it last ran.</summary>
+    private void ShowAutoBackup()
+    {
+        var s = LocalSettings.Load();
+        _loading = true;
+        CmbAutoBackup.ItemsSource = new[]
+        {
+            new Choice<int>(0, Lang.AutoBackup_Off), new Choice<int>(1, Lang.AutoBackup_Daily), new Choice<int>(7, Lang.AutoBackup_Weekly),
+        };
+        CmbAutoBackup.SelectedValue = AutoBackup.Choices.Contains(s.AutoBackupDays) ? s.AutoBackupDays : 0;
+        _loading = false;
+        TxtLastAutoBackup.Text = s.LastAutoBackup is { } at
+            ? string.Format(Lang.AutoBackup_Last, at.ToString("yyyy/MM/dd HH:mm", AppCulture.Culture)) : "";
+    }
+
+    private void AutoBackup_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        // The smoke check never writes this machine's settings.
+        if (_loading || Headless.Active || CmbAutoBackup.SelectedValue is not int days) return;
+        LocalSettings.Update(s => s.AutoBackupDays = days);
+        SD.Notify(Lang.Msg_Saved, NotifyKind.Success);
+    }
 
     private async Task ShowStore()
     {

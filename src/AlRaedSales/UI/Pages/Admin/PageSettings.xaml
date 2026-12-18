@@ -139,6 +139,11 @@
                         </StackPanel>
                     </StackPanel>
                     <TextBlock x:Name="TxtLastBackup" Style="{StaticResource Text.Caption}" Margin="0,12,0,0" TextWrapping="Wrap" FlowDirection="LeftToRight" TextAlignment="Right" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <TextBlock Text="{x:Static l:Lang.Settings_AutoBackup}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <ComboBox x:Name="CmbAutoBackup" Width="160" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="AutoBackup_Changed" />
+                        <TextBlock x:Name="TxtLastAutoBackup" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                         <Button x:Name="BtnBackup" Content="{x:Static l:Lang.Btn_Backup}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="download" Click="Backup_Click" />
                         <Button x:Name="BtnRestore" Content="{x:Static l:Lang.Btn_Restore}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="refresh" Click="Restore_Click" Margin="8,0,0,0" />

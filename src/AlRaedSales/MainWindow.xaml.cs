@@ -46,6 +46,7 @@ public partial class MainWindow : AppWindow
             OpenPage(SM.Home);
             RefreshRate();
             RefreshStore();
+            _ = AutoBackup.RunIfDue();
         };
     }
 

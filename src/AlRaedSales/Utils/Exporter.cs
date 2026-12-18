@@ -147,7 +147,8 @@ public static class Exporter
     {
         var sb = new StringBuilder();
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(t.Title)}</title>")
-          .Append($"<style>{Printing.PageCss}</style></head>")
+          // A wide table (a statement has twelve columns) prints across a landscape page instead of wrapping every cell.
+          .Append($"<style>{Printing.PageCss}{(t.Columns.Count > 8 && SD.Prefs.PaperSize == PaperSize.A4 ? "@page{size:A4 landscape}" : "")}</style></head>")
           .Append(print ? "<body onload=\"window.print()\">" : "<body>")
           .Append(Printing.StoreHeaderHtml())
           .Append($"<h2>{E(t.Title)}</h2>");

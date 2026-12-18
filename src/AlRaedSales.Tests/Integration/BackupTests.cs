@@ -85,6 +85,45 @@ public class BackupTests : DbTest
         await Assert.ThrowsAsync<PermissionDeniedException>(() => Svc<BackupService>().Restore("x.bak"));
     }
 
+    [Fact]
+    public async Task The_scheduled_backup_runs_for_any_user_and_keeps_only_the_newest_copies()
+    {
+        await SignInAs(RoleCodes.Cashier, "cash1"); // no settings permission: the schedule is the machine's, not the user's
+        var made = new List<string>();
+        try
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var r = await Svc<BackupService>().AutoBackup(keep: 2);
+                Assert.True(r.IsOk, r.ToString());
+                made.Add(r.Value!);
+                await Task.Delay(20);
+            }
+            var folder = Path.GetDirectoryName(made[0])!;
+            var left = await ServerFiles(folder);
+            Assert.DoesNotContain(Path.GetFileName(made[0]), left);
+            Assert.Contains(Path.GetFileName(made[1]), left);
+            Assert.Contains(Path.GetFileName(made[2]), left);
+        }
+        finally
+        {
+            foreach (var f in made) await DeleteOnServer(f);
+        }
+    }
+
+    private static async Task<List<string>> ServerFiles(string folder)
+    {
+        await using var cn = new SqlConnection(LocalSettings.Build(Server, "master"));
+        await cn.OpenAsync();
+        await using var cmd = new SqlCommand(
+            "CREATE TABLE #f (name nvarchar(512), depth int, isfile int); INSERT #f EXEC master.sys.xp_dirtree @d, 1, 1; SELECT name FROM #f WHERE isfile = 1;", cn);
+        cmd.Parameters.AddWithValue("@d", folder);
+        var names = new List<string>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) names.Add(reader.GetString(0));
+        return names;
+    }
+
     /// <summary>The .bak lives on the SQL Server machine; xp_delete_file removes it there.</summary>
     private static async Task DeleteOnServer(string file)
     {

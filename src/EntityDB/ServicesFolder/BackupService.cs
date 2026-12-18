@@ -23,6 +23,11 @@ public sealed class BackupService(AppDbContextFactory factory, UserContext ctx)
     public async Task<string?> DefaultFolder()
     {
         ctx.Require(Permissions.SettingsManage);
+        return await InstanceFolder();
+    }
+
+    private async Task<string?> InstanceFolder()
+    {
         await using var db = factory.Create();
         var cn = db.Database.GetDbConnection();
         await cn.OpenAsync();
@@ -45,11 +50,57 @@ public sealed class BackupService(AppDbContextFactory factory, UserContext ctx)
         return await BackupAs(folder, "");
     }
 
+    /// <summary>
+    /// The scheduled copy (&lt;database&gt;_auto_&lt;time&gt;.bak in the default folder); only the newest
+    /// <paramref name="keep"/> scheduled copies are kept. Backups taken by hand are never removed.
+    /// </summary>
+    [Exempt("asked for by this machine's own schedule and run at whoever's sign-in: it only writes a verified backup, never restores")]
+    public async Task<Result<string>> AutoBackup(int keep = 7)
+    {
+        var r = await BackupAs(null, "_auto");
+        if (r.IsOk) await PruneAuto(r.Value!, keep);
+        return r;
+    }
+
+    /// <summary>Deletes the older scheduled copies beside the new one (on the server, best effort: a failure keeps them).</summary>
+    private async Task PruneAuto(string newest, int keep)
+    {
+        var folder = Path.GetDirectoryName(newest)!;
+        var prefix = Path.GetFileName(newest)[..(Path.GetFileName(newest).IndexOf("_auto_", StringComparison.Ordinal) + 6)];
+        try
+        {
+            await using var db = factory.Create();
+            var cn = db.Database.GetDbConnection();
+            await cn.OpenAsync();
+            var files = new List<string>();
+            await using (var list = cn.CreateCommand())
+            {
+                list.CommandText = "CREATE TABLE #f (name nvarchar(512), depth int, isfile int); "
+                                   + "INSERT #f EXEC master.sys.xp_dirtree @d, 1, 1; SELECT name FROM #f WHERE isfile = 1;";
+                var p = list.CreateParameter(); p.ParameterName = "@d"; p.Value = folder; list.Parameters.Add(p);
+                await using var reader = await list.ExecuteReaderAsync();
+                while (await reader.ReadAsync()) files.Add(reader.GetString(0));
+            }
+            foreach (var old in files.Where(f => f.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+                         .OrderByDescending(f => f, StringComparer.Ordinal).Skip(keep))
+            {
+                await using var del = cn.CreateCommand();
+                del.CommandText = "EXEC master.sys.xp_delete_file 0, @f";
+                var p = del.CreateParameter(); p.ParameterName = "@f"; p.Value = Path.Combine(folder, old); del.Parameters.Add(p);
+                await del.ExecuteNonQueryAsync();
+            }
+        }
+        catch (SqlException)
+        {
+            // the copies stay; the new backup is good either way
+        }
+    }
+
     private async Task<Result<string>> BackupAs(string? folder, string tag)
     {
         try
         {
-            folder = string.IsNullOrWhiteSpace(folder) ? await DefaultFolder() : folder.Trim();
+            folder = string.IsNullOrWhiteSpace(folder) ? await InstanceFolder() : folder.Trim();
             if (string.IsNullOrWhiteSpace(folder)) return Result<string>.Fail(ResultCode.Invalid, "Err_BackupFolder");
             await using var db = factory.Create();
             db.Database.SetCommandTimeout(Timeout);
