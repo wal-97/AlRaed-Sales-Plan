@@ -141,6 +141,7 @@ internal sealed partial class Child(string desktop, string connection, string ou
         });
         await Screen("light/admin-customer-input", () => ExerciseCustomerInput(data));
         await Screen("light/admin-stock-buttons", () => ExerciseStock(data));
+        await Screen("light/admin-sales-buttons", () => ExerciseSales(data));
         WriteButtonTable();
 
         ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);

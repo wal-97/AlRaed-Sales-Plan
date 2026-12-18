@@ -45,6 +45,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             .Include(x => x.Applications)
             .Include(x => x.Account)
             .Include(x => x.TargetAccount)
+            .Include(x => x.Warehouse)
+            .Include(x => x.TargetWarehouse)
+            .Include(x => x.CashBox)
             .SingleOrDefaultAsync(x => x.Id == id);
         if (d is not null && !ctx.Has(Permissions.CostProfitView)) foreach (var l in d.Lines) l.UnitCost = 0;
         return d;

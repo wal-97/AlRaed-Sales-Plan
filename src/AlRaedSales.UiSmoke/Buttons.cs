@@ -57,12 +57,14 @@ internal sealed partial class Child
     private async Task<string?> FileAfter(string pattern, Action act, int timeoutMs = 20_000)
     {
         Directory.CreateDirectory(FilesDir);
-        var start = DateTime.UtcNow.AddSeconds(-1);
+        // Files already there count only when rewritten: a timestamp window would also catch the end of an earlier export.
+        var before = Directory.GetFiles(FilesDir, pattern).ToDictionary(f => f, File.GetLastWriteTimeUtc);
         act();
         string? found = null;
         await Until(() =>
         {
-            found = Directory.GetFiles(FilesDir, pattern).Where(f => File.GetLastWriteTimeUtc(f) >= start)
+            found = Directory.GetFiles(FilesDir, pattern)
+                .Where(f => !before.TryGetValue(f, out var at) || File.GetLastWriteTimeUtc(f) > at)
                 .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
             return found is not null && new FileInfo(found).Length > 0 && !IsLocked(found);
         }, timeoutMs);
@@ -190,6 +192,48 @@ internal sealed partial class Child
             labels is null ? "no printout" : "3 labels with barcodes");
 
         await ExerciseStockCount();
+    }
+
+    /// <summary>
+    /// The sales section: a posted sale printed on A4 and on an 80 mm receipt (kept as PDF too, to be looked at), and the
+    /// previous sales list exported.
+    /// </summary>
+    private async Task ExerciseSales(SmokeData data)
+    {
+        await SD.Main!.OpenDocument(Utility.DocumentType.Sale, data.PostedSale);
+        var page = SD.Main.CurrentPage as PageDocument ?? throw new InvalidOperationException("sale did not open");
+        await Until(() => page.IsReady, 15_000);
+        var print = (Button)page.FindName("BtnPrint");
+        Record("sale", Lang.Btn_Print + " (enabled)", print.IsEnabled);
+
+        var paper = SD.Prefs.PaperSize;
+        try
+        {
+            foreach (var (size, name, marker, count) in new[]
+            {
+                (Utility.PaperSize.A4, "A4", "<tr><td>", 2), (Utility.PaperSize.Receipt80, "80mm", "class=\"item\"", 2),
+            })
+            {
+                SD.Prefs.PaperSize = size;
+                var html = await FileAfter("print-*.html", () => Press(print));
+                var text = html is null ? "" : File.ReadAllText(html);
+                var lines = text.Split(marker).Length - 1;
+                var ok = lines >= count && text.Contains(Lang.Doc_Net) && text.Contains(Lang.Doc_Remaining);
+                Record("sale", $"{Lang.Btn_Print} {name}", ok, $"{lines} lines");
+                if (html is not null)
+                {
+                    var pdf = await FileAfter("*.pdf", () => _ = Exporter.SavePdf(text.Replace("onload=\"window.print()\"", ""), $"invoice-{name}"), 120_000);
+                    Record("sale", $"PDF {name}", pdf is not null, pdf is null ? "no file" : Path.GetFileName(pdf));
+                }
+            }
+        }
+        finally { SD.Prefs.PaperSize = paper; }
+
+        await ShowReport("sales-log", AlRaedSales.UI.Pages.Reports.ReportKind.Sales);
+        var log = (FrameworkElement)SD.Main.CurrentPage!;
+        var grid = (DataGrid)log.FindName("ResultGrid");
+        await Until(() => grid.Items.Count > 0, 15_000);
+        await ExerciseExport("sales-log", (ExportBar)log.FindName("ExportBar"), grid);
     }
 
     /// <summary>The count: load the sheet, count one product two more than the books, create the adjustment draft.</summary>

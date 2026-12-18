@@ -2801,4 +2801,13 @@ F9  الدفع في القوائم</value>
   <data name="Imp_Done" xml:space="preserve">
     <value>أُضيفت {0} مادة. صفوف لم تُضف: {1}.</value>
   </data>
+  <data name="Print_ItemsCount" xml:space="preserve">
+    <value>عدد المواد: {0}</value>
+  </data>
+  <data name="Print_SignReceiver" xml:space="preserve">
+    <value>توقيع المستلم</value>
+  </data>
+  <data name="Print_SignAccountant" xml:space="preserve">
+    <value>توقيع المحاسب</value>
+  </data>
 </root>

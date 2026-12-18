@@ -41,8 +41,6 @@ public static class Printing
         return sb.ToString();
     }
 
-    private static string StoreFooter() => string.IsNullOrWhiteSpace(Store.InvoiceFooter) ? ""
-        : $"<p class=\"footer\">{E(Store.InvoiceFooter)}</p>";
 
     private const string BaseCss = """
         body{font-family:'Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:24px;font-size:13px}
@@ -54,54 +52,188 @@ public static class Printing
         .printed{margin-top:18px;font-size:11px} @media print{body{margin:8mm}}
         """;
 
-    public static string DocumentHtml(Document d)
+    /// <summary>
+    /// A stored document as a printout for this device's paper: an A4 invoice (store and document blocks, the party,
+    /// numbered lines, totals, signatures) or an 80 mm receipt (one column, each line under its product).
+    /// </summary>
+    public static string DocumentHtml(Document d) => SD.Prefs.PaperSize == PaperSize.Receipt80 ? ReceiptHtml(d) : InvoiceHtml(d);
+
+    private const string InvoiceCss = """
+        body{font-family:'Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:0;font-size:13px;color:#1b1f24}
+        @page{size:A4;margin:12mm} .num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+        .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1b1f24;padding-bottom:10px}
+        .top h1{font-size:22px;margin:0 0 4px} .muted{color:#5b6470}
+        .docbox{border:1px solid #c9ced6;border-radius:6px;min-width:220px} .docbox .title{background:#1b1f24;color:#fff;font-weight:700;
+        font-size:16px;text-align:center;padding:6px;border-radius:5px 5px 0 0} .docbox table{width:100%;border-collapse:collapse}
+        .docbox td{padding:4px 10px;border-top:1px solid #e3e6ea} .docbox td:last-child{text-align:left;font-weight:700}
+        .party{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px;margin:12px 0;padding:10px;background:#f4f5f7;border-radius:6px}
+        .party span{color:#5b6470;margin-left:6px}
+        table.lines{width:100%;border-collapse:collapse} table.lines th{background:#1b1f24;color:#fff;padding:7px 8px;text-align:right;font-weight:600}
+        table.lines td{padding:6px 8px;border-bottom:1px solid #e3e6ea} table.lines tr:nth-child(even) td{background:#fafbfc}
+        table.lines td.num,table.lines th.num{text-align:left} thead{display:table-header-group} tr{page-break-inside:avoid}
+        .bottom{display:flex;justify-content:space-between;gap:24px;margin-top:14px;page-break-inside:avoid}
+        .notes{flex:1} table.totals{width:300px;border-collapse:collapse} table.totals td{padding:5px 10px}
+        table.totals td:last-child{text-align:left} table.totals tr.big td{background:#1b1f24;color:#fff;font-size:16px;font-weight:700}
+        table.totals tr.due td{border-top:2px solid #1b1f24;font-weight:700}
+        .badge{display:inline-block;padding:2px 10px;border-radius:10px;background:#fde8e8;color:#b42318;font-weight:700}
+        .sign{display:flex;justify-content:space-between;margin-top:56px;page-break-inside:avoid}
+        .sign div{width:200px;border-top:1px solid #5b6470;text-align:center;padding-top:4px;color:#5b6470}
+        .footer{margin-top:28px;text-align:center;color:#5b6470;border-top:1px dashed #c9ced6;padding-top:8px}
+        """;
+
+    private const string ReceiptCss = """
+        body{font-family:'Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:0;font-size:11.5px;width:72mm;color:#000}
+        @page{size:80mm auto;margin:3mm 4mm} .num{direction:ltr;unicode-bidi:embed} .c{text-align:center}
+        h1{font-size:16px;margin:0} .rule{border-top:1px dashed #000;margin:6px 0} .row{display:flex;justify-content:space-between;gap:6px}
+        .title{font-weight:700;font-size:13px} .item{margin:3px 0} .item .name{font-weight:600}
+        .big{font-size:14px;font-weight:700} .badge{border:1px solid #000;padding:0 6px;font-weight:700}
+        """;
+
+    private static string Money(Document d, decimal v) => AppCulture.FormatMoney(v, d.Currency);
+
+    /// <summary>The label of the document's account: customer, supplier, or plain account.</summary>
+    private static string PartyLabel(Document d) => d.Type switch
     {
-        var c = d.Currency;
-        string M(decimal v) => AppCulture.FormatMoney(v, c);
-        var sb = new StringBuilder();
-        sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(EnumText.For(d.Type))} {d.Number}</title><style>{Css}</style></head>");
-        sb.Append("<body onload=\"window.print()\">");
-        sb.Append(StoreHeader()).Append($"<div class=\"muted doc\">{E(EnumText.For(d.Type))} &nbsp; <b class=\"num\">#{d.Number}</b> &nbsp; {d.Date:yyyy/MM/dd}</div>");
-        var transfer = d.Type == DocumentType.AccountTransfer;
-        var accountName = d.CustomerName ?? d.Account?.Name;
-        if (accountName is not null)
-            sb.Append($"<div>{E(transfer ? Lang.Vch_FromAccount : Lang.Lbl_Account)}: <b>{E(accountName)}</b></div>");
-        if (transfer && d.TargetAccount is not null)
-            sb.Append($"<div>{E(Lang.Vch_ToAccount)}: <b>{E(d.TargetAccount.Name)}</b></div>");
-        if (!string.IsNullOrWhiteSpace(d.CustomerPhone))
-            sb.Append($"<div>{E(Lang.Lbl_Phone)}: <b>{E(d.CustomerPhone)}</b></div>");
-        if (d.ReversalOfId is not null) sb.Append($"<div><b>{E(Lang.Doc_StatusReversed)}</b></div>");
+        DocumentType.Sale or DocumentType.SaleReturn or DocumentType.Quotation or DocumentType.InstallmentPlan
+            or DocumentType.InstallmentDiscount => Lang.Lbl_Customer,
+        DocumentType.Purchase or DocumentType.PurchaseReturn => Lang.Lbl_Supplier,
+        DocumentType.AccountTransfer => Lang.Vch_FromAccount,
+        _ => Lang.Lbl_Account,
+    };
+
+    /// <summary>Paid and remaining mean something only where money changes hands with the party.</summary>
+    private static bool HasPayment(Document d) =>
+        d.Type is DocumentType.Sale or DocumentType.SaleReturn or DocumentType.Purchase or DocumentType.PurchaseReturn;
+
+    /// <summary>The party block: who the document is for and where it was kept, without empty fields.</summary>
+    private static List<(string Label, string Value)> PartyFields(Document d)
+    {
+        var f = new List<(string, string)>();
+        if ((d.CustomerName ?? d.Account?.Name) is { } name) f.Add((PartyLabel(d), name));
+        if (d.Type == DocumentType.AccountTransfer && d.TargetAccount is not null) f.Add((Lang.Vch_ToAccount, d.TargetAccount.Name));
+        if (!string.IsNullOrWhiteSpace(d.CustomerPhone)) f.Add((Lang.Lbl_Phone, d.CustomerPhone));
+        if (d.Warehouse is not null) f.Add((Lang.Lbl_Warehouse, d.Warehouse.Name));
+        if (d.TargetWarehouse is not null) f.Add((Lang.Lbl_TargetWarehouse, d.TargetWarehouse.Name));
+        if (d.CashBox is not null) f.Add((Lang.Lbl_CashBox, d.CashBox.Name));
+        if (d.Currency != Currency.IQD) f.Add((Lang.Lbl_Currency, EnumText.For(d.Currency)));
+        return f;
+    }
+
+    /// <summary>Total before the invoice discount, the discount, the net, and (for sales and purchases) paid and remaining.</summary>
+    private static List<(string Label, decimal Value, string Css)> Totals(Document d)
+    {
+        var t = new List<(string, decimal, string)>();
+        if (d.Lines.Count == 0)
+        {
+            if (d.Type == DocumentType.AccountTransfer)
+            {
+                t.Add((Lang.Lbl_AmountIqd, d.Amount, "big"));
+                if (d.UsdAmount != 0) t.Add((Lang.Lbl_AmountUsd, d.UsdAmount, "big usd"));
+            }
+            else t.Add((Lang.Lbl_Amount, d.Amount, "big"));
+            return t;
+        }
+        var gross = d.Lines.Sum(l => l.Quantity * (l.Price - l.LineDiscount));
+        if (d.HeaderDiscount != 0)
+        {
+            t.Add((Lang.Doc_Total, gross, ""));
+            t.Add((Lang.Doc_HeaderDiscount, d.HeaderDiscount, ""));
+        }
+        t.Add((Lang.Doc_Net, d.LinesNet, "big"));
+        if (HasPayment(d))
+        {
+            t.Add((Lang.Doc_Paid, d.Paid, ""));
+            t.Add((Lang.Doc_Remaining, d.LinesNet - d.Paid, "due"));
+        }
+        return t;
+    }
+
+    private static string TotalText(Document d, decimal v, string css) =>
+        css.Contains("usd") ? AppCulture.FormatMoney(v, Currency.USD) : Money(d, v);
+
+    private static string Head(Document d, string css) =>
+        $"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(EnumText.For(d.Type))} {d.Number}</title>"
+        + $"<style>{css}</style></head><body onload=\"window.print()\">";
+
+    private static string InvoiceHtml(Document d)
+    {
+        var sb = new StringBuilder(Head(d, InvoiceCss));
+        var contact = string.Join(" · ", new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        sb.Append("<div class=\"top\"><div>")
+          .Append($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>")
+          .Append(contact.Length > 0 ? $"<div class=\"muted\">{E(contact)}</div>" : "")
+          .Append(d.ReversalOfId is not null ? $"<div style=\"margin-top:6px\"><span class=\"badge\">{E(Lang.Doc_StatusReversed)}</span></div>" : "")
+          .Append("</div><div class=\"docbox\">")
+          .Append($"<div class=\"title\">{E(EnumText.For(d.Type))}</div><table>")
+          .Append($"<tr><td>{E(Lang.Col_Number)}</td><td class=\"num\">{d.Number}</td></tr>")
+          .Append($"<tr><td>{E(Lang.Lbl_Date)}</td><td class=\"num\">{d.Date:yyyy/MM/dd}</td></tr>")
+          .Append("</table></div></div>");
+
+        var party = PartyFields(d);
+        if (party.Count > 0)
+        {
+            sb.Append("<div class=\"party\">");
+            foreach (var (label, value) in party) sb.Append($"<div><span>{E(label)}:</span><b>{E(value)}</b></div>");
+            sb.Append("</div>");
+        }
 
         if (d.Lines.Count > 0)
         {
-            sb.Append($"<table><tr><th>{E(Lang.Lbl_ProductName)}</th><th>{E(Lang.Lbl_UnitName)}</th><th>{E(Lang.Doc_Quantity)}</th>")
-              .Append($"<th>{E(Lang.Lbl_Price)}</th><th>{E(Lang.Doc_UnitDiscount)}</th><th>{E(Lang.Doc_LineTotal)}</th></tr>");
+            var discounts = d.Lines.Any(l => l.LineDiscount != 0);
+            sb.Append($"<table class=\"lines\"><thead><tr><th>{E(Lang.Lbl_RowNumber)}</th><th>{E(Lang.Lbl_ProductName)}</th>")
+              .Append($"<th>{E(Lang.Lbl_UnitName)}</th><th class=\"num\">{E(Lang.Doc_Quantity)}</th><th class=\"num\">{E(Lang.Lbl_Price)}</th>")
+              .Append(discounts ? $"<th class=\"num\">{E(Lang.Doc_UnitDiscount)}</th>" : "")
+              .Append($"<th class=\"num\">{E(Lang.Doc_LineTotal)}</th></tr></thead><tbody>");
+            var n = 0;
             foreach (var l in d.Lines)
-                sb.Append($"<tr><td>{E(l.Product?.Name)}</td><td>{E(l.Unit?.Name)}</td><td class=\"num\">{AppCulture.FormatQuantity(l.Quantity)}</td>")
-                  .Append($"<td class=\"num\">{M(l.Price)}</td><td class=\"num\">{M(l.LineDiscount)}</td><td class=\"num\">{M(l.NetAmount)}</td></tr>");
-            sb.Append("</table>");
-            var gross = d.Lines.Sum(l => l.Quantity * (l.Price - l.LineDiscount));
-            sb.Append("<table class=\"totals\">")
-              .Append($"<tr><td>{E(Lang.Doc_Total)}</td><td class=\"num\">{M(gross)}</td></tr>")
-              .Append($"<tr><td>{E(Lang.Doc_HeaderDiscount)}</td><td class=\"num\">{M(d.HeaderDiscount)}</td></tr>")
-              .Append($"<tr class=\"big\"><td>{E(Lang.Doc_Net)}</td><td class=\"num\">{M(d.LinesNet)}</td></tr>")
-              .Append($"<tr><td>{E(Lang.Doc_Paid)}</td><td class=\"num\">{M(d.Paid)}</td></tr>")
-              .Append($"<tr><td>{E(Lang.Doc_Remaining)}</td><td class=\"num\">{M(d.LinesNet - d.Paid)}</td></tr></table>");
+                sb.Append($"<tr><td>{++n}</td><td>{E(l.Product?.Name)}</td><td>{E(l.Unit?.Name)}</td>")
+                  .Append($"<td class=\"num\">{AppCulture.FormatQuantity(l.Quantity)}</td><td class=\"num\">{Money(d, l.Price)}</td>")
+                  .Append(discounts ? $"<td class=\"num\">{Money(d, l.LineDiscount)}</td>" : "")
+                  .Append($"<td class=\"num\">{Money(d, l.NetAmount)}</td></tr>");
+            sb.Append("</tbody></table>");
         }
-        else if (transfer)
+
+        sb.Append("<div class=\"bottom\"><div class=\"notes\">");
+        if (d.Lines.Count > 0) sb.Append($"<div class=\"muted\">{E(string.Format(Lang.Print_ItemsCount, d.Lines.Count))}</div>");
+        if (!string.IsNullOrWhiteSpace(d.Notes)) sb.Append($"<p><b>{E(Lang.Lbl_Notes)}:</b> {E(d.Notes)}</p>");
+        sb.Append("</div><table class=\"totals\">");
+        foreach (var (label, value, css) in Totals(d))
+            sb.Append($"<tr class=\"{css}\"><td>{E(label)}</td><td class=\"num\">{TotalText(d, value, css)}</td></tr>");
+        sb.Append("</table></div>");
+
+        sb.Append($"<div class=\"sign\"><div>{E(Lang.Print_SignReceiver)}</div><div>{E(Lang.Print_SignAccountant)}</div></div>");
+        if (!string.IsNullOrWhiteSpace(Store.InvoiceFooter)) sb.Append($"<div class=\"footer\">{E(Store.InvoiceFooter)}</div>");
+        sb.Append($"<div class=\"muted\" style=\"font-size:10px;margin-top:6px\">{E(string.Format(Lang.Export_PrintedAt, DateTime.Now.ToString("yyyy/MM/dd HH:mm", AppCulture.Culture)))}</div>");
+        return sb.Append("</body></html>").ToString();
+    }
+
+    private static string ReceiptHtml(Document d)
+    {
+        var sb = new StringBuilder(Head(d, ReceiptCss));
+        sb.Append($"<div class=\"c\"><h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
+        foreach (var x in new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x))) sb.Append($"<div>{E(x)}</div>");
+        sb.Append("</div><div class=\"rule\"></div>")
+          .Append($"<div class=\"row title\"><span>{E(EnumText.For(d.Type))}</span><span class=\"num\">#{d.Number}</span></div>")
+          .Append($"<div class=\"row\"><span>{E(Lang.Lbl_Date)}</span><span class=\"num\">{d.Date:yyyy/MM/dd}</span></div>");
+        if (d.ReversalOfId is not null) sb.Append($"<div class=\"c\"><span class=\"badge\">{E(Lang.Doc_StatusReversed)}</span></div>");
+        foreach (var (label, value) in PartyFields(d).Where(f => f.Label != Lang.Lbl_Warehouse))
+            sb.Append($"<div class=\"row\"><span>{E(label)}</span><b>{E(value)}</b></div>");
+        sb.Append("<div class=\"rule\"></div>");
+
+        foreach (var l in d.Lines)
         {
-            sb.Append("<table class=\"totals\">")
-              .Append($"<tr class=\"big\"><td>{E(Lang.Lbl_AmountIqd)}</td><td class=\"num\">{AppCulture.FormatMoney(d.Amount, Currency.IQD)}</td></tr>")
-              .Append($"<tr class=\"big\"><td>{E(Lang.Lbl_AmountUsd)}</td><td class=\"num\">{AppCulture.FormatMoney(d.UsdAmount, Currency.USD)}</td></tr>")
-              .Append("</table>");
+            var price = l.LineDiscount != 0 ? $"{Money(d, l.Price)} - {Money(d, l.LineDiscount)}" : Money(d, l.Price);
+            sb.Append($"<div class=\"item\"><div class=\"name\">{E(l.Product?.Name)} <span style=\"font-weight:400\">({E(l.Unit?.Name)})</span></div>")
+              .Append($"<div class=\"row\"><span class=\"num\">{AppCulture.FormatQuantity(l.Quantity)} &#215; {price}</span>")
+              .Append($"<span class=\"num\">{Money(d, l.NetAmount)}</span></div></div>");
         }
-        else
-        {
-            sb.Append($"<table class=\"totals\"><tr class=\"big\"><td>{E(Lang.Lbl_Amount)}</td><td class=\"num\">{M(d.Amount)}</td></tr></table>");
-        }
-        if (!string.IsNullOrWhiteSpace(d.Notes)) sb.Append($"<p>{E(Lang.Lbl_Notes)}: {E(d.Notes)}</p>");
-        sb.Append(StoreFooter()).Append("</body></html>");
-        return sb.ToString();
+        if (d.Lines.Count > 0) sb.Append("<div class=\"rule\"></div>");
+
+        foreach (var (label, value, css) in Totals(d))
+            sb.Append($"<div class=\"row{(css.Contains("big") ? " big" : "")}\"><span>{E(label)}</span><span class=\"num\">{TotalText(d, value, css)}</span></div>");
+        if (!string.IsNullOrWhiteSpace(d.Notes)) sb.Append($"<div class=\"rule\"></div><div>{E(d.Notes)}</div>");
+        if (!string.IsNullOrWhiteSpace(Store.InvoiceFooter)) sb.Append($"<div class=\"rule\"></div><div class=\"c\">{E(Store.InvoiceFooter)}</div>");
+        return sb.Append("</body></html>").ToString();
     }
 
     /// <summary>A label to print: the product and unit, its price, and the barcode drawn under it with its digits.</summary>
