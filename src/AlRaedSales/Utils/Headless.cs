@@ -21,6 +21,9 @@ internal static class Headless
     /// </summary>
     internal static bool? AnswerNextDialog;
 
+    /// <summary>The text typed into the next prompt (a reversal reason) when the smoke check expects one; used once.</summary>
+    internal static string? AnswerNextPrompt;
+
     /// <summary>The last dialog answered that way, "title: message".</summary>
     internal static string? AnsweredDialog;
 

@@ -105,7 +105,17 @@ public partial class DialogWindow : Window
     /// <summary>Asks for a line of text (e.g. a reversal reason); null when cancelled or left empty.</summary>
     public static string? Prompt(string title, string message, string? initial = null, bool ltr = false)
     {
-        if (Utils.Headless.Active) { Utils.Headless.Report!("dialog", $"{title}: {message}"); return null; }
+        if (Utils.Headless.Active)
+        {
+            if (Utils.Headless.AnswerNextPrompt is { } answer)
+            {
+                Utils.Headless.AnswerNextPrompt = null;
+                Utils.Headless.AnsweredDialog = $"{title}: {message}";
+                return answer;
+            }
+            Utils.Headless.Report!("dialog", $"{title}: {message}");
+            return null;
+        }
         string? text = null;
         var dlg = new DialogWindow(title, message, DialogKind.Warning, Lang.Btn_Ok, Lang.Btn_Cancel, dangerous: false);
         dlg.TxtInput.Visibility = Visibility.Visible;

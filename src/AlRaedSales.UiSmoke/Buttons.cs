@@ -350,6 +350,86 @@ internal sealed partial class Child
         await ExerciseExport("purchases-log", (ExportBar)log.FindName("ExportBar"), (DataGrid)log.FindName("ResultGrid"));
     }
 
+    /// <summary>
+    /// The returns section through its buttons: a sale return against the posted sale (stock back, customer owes less),
+    /// a purchase return from the last purchase (stock out, supplier owed less), printed, then reversed with a reason.
+    /// </summary>
+    private async Task ExerciseReturns(SmokeData data)
+    {
+        var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+
+        var stock0 = await TeaStock(data);
+        var customer0 = await Balance(data.CustomerAccount);
+        var page = await OpenNew("sale-return");
+        ((ComboBox)page.FindName("CmbAccount")).SelectedValue = data.CustomerAccount;
+        var source = (ComboBox)page.FindName("CmbSource");
+        await Until(() => source.Items.Count > 0, 10_000);
+        source.SelectedValue = data.PostedSale;
+        await Settle(500);
+        Lines(page).Add(new LineVm
+        {
+            ProductId = data.TeaProduct, ProductName = product.Name, Units = product.Units,
+            UnitId = data.TeaUnit, Quantity = "2", Price = "4000", Discount = "0",
+        });
+        await Settle(200);
+        Press((Button)page.FindName("BtnPost"));
+        await Until(() => Lines(page).Count == 0, 15_000);
+        var saleReturn = await LatestDocument(Utility.DocumentType.SaleReturn);
+        var stock1 = await TeaStock(data);
+        var customer1 = await Balance(data.CustomerAccount);
+        Record("sale-return", Lang.Doc_Post, saleReturn is { Status: Domain.Models.DocumentStatus.Posted } && saleReturn.SourceDocumentId == data.PostedSale
+            && stock1 - stock0 == 2 && customer0 - customer1 == 8000,
+            $"#{saleReturn?.Number}: stock +{stock1 - stock0}, customer balance {customer0:0} -> {customer1:0}");
+
+        await SD.Main!.OpenDocument(Utility.DocumentType.SaleReturn, saleReturn!.Id);
+        page = (PageDocument)SD.Main.CurrentPage!;
+        await Until(() => page.IsReady, 10_000);
+        var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPrint")));
+        var text = html is null ? "" : File.ReadAllText(html);
+        Record("sale-return", Lang.Btn_Print, text.Contains(Lang.Lbl_Customer) && text.Contains("8,000"), html is null ? "no printout" : "customer and 8,000");
+
+        var purchase = await LatestDocument(Utility.DocumentType.Purchase);
+        var supplier0 = await Balance(data.SupplierAccount);
+        page = await OpenNew("purchase-return");
+        ((ComboBox)page.FindName("CmbAccount")).SelectedValue = data.SupplierAccount;
+        source = (ComboBox)page.FindName("CmbSource");
+        await Until(() => source.Items.Count > 0, 10_000);
+        source.SelectedValue = purchase!.Id;
+        await Until(() => Lines(page).Count > 0, 10_000);
+        var loaded = Lines(page)[0];
+        Record("purchase-return", Lang.Lbl_SourceOptional, loaded.MaxQuantity == 20 && loaded.Price == "2700",
+            $"source lines loaded: max {loaded.MaxQuantity}, price {loaded.Price} (after the 10% invoice discount)");
+        loaded.Quantity = "5";
+        await Settle(200);
+        Press((Button)page.FindName("BtnPost"));
+        await Until(() => Lines(page).Count == 0, 15_000);
+        var purchaseReturn = await LatestDocument(Utility.DocumentType.PurchaseReturn);
+        var stock2 = await TeaStock(data);
+        var supplier1 = await Balance(data.SupplierAccount);
+        Record("purchase-return", Lang.Doc_Post, purchaseReturn is { Status: Domain.Models.DocumentStatus.Posted }
+            && stock1 - stock2 == 5 && Math.Abs(supplier1 - supplier0) == 13500,
+            $"#{purchaseReturn?.Number}: stock -{stock1 - stock2}, supplier balance {supplier0:0} -> {supplier1:0}");
+
+        await SD.Main.OpenDocument(Utility.DocumentType.PurchaseReturn, purchaseReturn!.Id);
+        page = (PageDocument)SD.Main.CurrentPage!;
+        await Until(() => page.IsReady, 10_000);
+        Headless.AnsweredDialog = null;
+        Headless.AnswerNextPrompt = "smoke reversal";
+        Press((Button)page.FindName("BtnReverse"));
+        await Until(() => Headless.AnsweredDialog is not null, 10_000);
+        Domain.Models.Document? reversed = null;
+        for (var i = 0; i < 30 && reversed?.Status != Domain.Models.DocumentStatus.Reversed; i++)
+        {
+            await Settle(500);
+            reversed = await SD.Get<DocumentService>().Get(purchaseReturn.Id);
+        }
+        var stock3 = await TeaStock(data);
+        var supplier2 = await Balance(data.SupplierAccount);
+        Record("purchase-return", Lang.Doc_Reverse, reversed?.Status == Domain.Models.DocumentStatus.Reversed && stock3 == stock1 && supplier2 == supplier0,
+            $"status {reversed?.Status}, stock back to {stock3:0}, supplier back to {supplier2:0}");
+        Headless.AnswerNextPrompt = null;
+    }
+
     /// <summary>The count: load the sheet, count one product two more than the books, create the adjustment draft.</summary>
     private async Task ExerciseStockCount()
     {
