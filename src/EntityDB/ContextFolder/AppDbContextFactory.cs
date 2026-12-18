@@ -1,3 +1,4 @@
+using Domain.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Utility;
@@ -5,9 +6,10 @@ using Utility;
 namespace EntityDB.ContextFolder;
 
 /// <summary>Creates a short-lived context per operation.</summary>
-public sealed class AppDbContextFactory(DbContextOptions<AppDbContext> options)
+public sealed class AppDbContextFactory(DbContextOptions<AppDbContext> options, UserContext? user = null)
 {
-    public AppDbContext Create() => new(options);
+    /// <summary>A context that records changes to definitions in the audit log under the signed-in user (none before sign-in).</summary>
+    public AppDbContext Create() => new(options) { AuditUserId = user?.UserId ?? 0 };
 
     public static DbContextOptions<AppDbContext> BuildOptions(string connectionString) =>
         new DbContextOptionsBuilder<AppDbContext>()

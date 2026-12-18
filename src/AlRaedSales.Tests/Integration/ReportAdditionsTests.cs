@@ -145,6 +145,51 @@ public class ReportAdditionsTests : BooksTest
     }
 
     [Fact]
+    public async Task Audit_log_records_definition_changes_with_their_fields()
+    {
+        var products = Svc<ProductDataServices>();
+        var (item, _, _) = await Product("Logged item", retail: 1_000);
+        var card = (await products.Get(item))!;
+        card.Name = "Logged item 2";
+        card.Units.Single().Prices.Single().Value = 1_250;
+        Assert.True((await products.Save(card)).IsOk);
+        Assert.True((await products.Delete(item)).IsOk);
+
+        var roles = Svc<EntityDB.ServicesFolder.UserFolder.RoleDataServices>();
+        var role = (await roles.Save(0, "Auditors", [Permissions.ReportsView])).Value;
+        Assert.True((await roles.Save(role, "Auditors", [Permissions.Print])).IsOk);
+
+        var users = Svc<EntityDB.ServicesFolder.UserFolder.UserDataServices>();
+        var userId = (await users.Save(new EntityDB.ServicesFolder.UserFolder.UserEdit(0, "Sara", "sara", role, true, "Passw0rd!"))).Value;
+        Assert.True((await users.Save(new EntityDB.ServicesFolder.UserFolder.UserEdit(userId, "Sara", "sara", role, true, "N3wPass!"))).IsOk);
+
+        var draft = (await Docs.SaveDraft(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 5_000 })).Value;
+        Assert.True((await Docs.DeleteDraft(draft)).IsOk);
+
+        var rows = await Reports.Audit(Today, Today);
+        var created = Assert.Single(rows, r => r.Action == AuditAction.Create && r.Entity == AuditEntity.Product);
+        Assert.Equal("Logged item", created.Record);
+        var renamed = Assert.Single(rows, r => r.Action == AuditAction.Update && r.Entity == AuditEntity.Product);
+        Assert.Equal(("Name=Logged item", "Name=Logged item 2"), (renamed.Before, renamed.After));
+        var price = Assert.Single(rows, r => r.Action == AuditAction.Update && r.Entity == AuditEntity.ProductPrice);
+        Assert.Equal(("Value=1000", "Value=1250"), (price.Before, price.After));
+        Assert.Contains("Logged item", price.Record);
+        var deleted = Assert.Single(rows, r => r.Action == AuditAction.Delete && r.Entity == AuditEntity.Product);
+        Assert.Contains("Name=Logged item 2", deleted.Before);
+
+        var perms = Assert.Single(rows, r => r.Entity == AuditEntity.Role && r.Action == AuditAction.Update && r.Before != null);
+        Assert.Equal(("Auditors", $"Permissions={Permissions.ReportsView}", $"Permissions={Permissions.Print}"), (perms.Record, perms.Before, perms.After));
+        var password = Assert.Single(rows, r => r.Entity == AuditEntity.User && r.Action == AuditAction.Update);
+        Assert.Equal("Password=*", password.After);
+        Assert.DoesNotContain(rows, r => (r.Before ?? "").Contains("Passw0rd") || (r.After ?? "").Contains("N3wPass"));
+
+        var draftRow = Assert.Single(rows, r => r.Action == AuditAction.DeleteDraft);
+        Assert.Equal(DocumentType.Receipt, draftRow.Type);
+        Assert.Contains("Amount=5000", draftRow.Before);
+        Assert.All(rows, r => Assert.Equal("admin", r.User, ignoreCase: true));
+    }
+
+    [Fact]
     public async Task Store_profile_saves_for_settings_managers_and_reads_for_everyone()
     {
         var store = Svc<StoreProfileDataServices>();

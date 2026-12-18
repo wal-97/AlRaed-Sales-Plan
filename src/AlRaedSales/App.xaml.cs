@@ -51,8 +51,29 @@ public partial class App : Application
         InputCommands.Register();
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TabControl), System.Windows.Controls.Primitives.Selector.SelectionChangedEvent,
             new System.Windows.Controls.SelectionChangedEventHandler(BringSelectedTabIntoView));
+        // Enter moves to the next field in every form; a field or list that uses Enter itself handles it first.
+        EventManager.RegisterClassHandler(typeof(Window), UIElement.KeyDownEvent, new System.Windows.Input.KeyEventHandler(EnterMovesNext));
         SD.Prefs = prefs;
         ThemeManager.ApplySaved(SD.Prefs);
+    }
+
+    /// <summary>
+    /// Enter in a text, password, choice, date or check field moves the focus to the next one, in tab order. Left alone:
+    /// keys another handler already took (search lists, the document entry strip), multi-line text, grids, and windows
+    /// with a default button (login, dialogs), where Enter confirms.
+    /// </summary>
+    private static void EnterMovesNext(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None
+            || e.OriginalSource is not UIElement source || sender is not Window window) return;
+        if (source is System.Windows.Controls.TextBox { AcceptsReturn: true }) return;
+        if (source is not (System.Windows.Controls.TextBox or System.Windows.Controls.PasswordBox or System.Windows.Controls.ComboBox
+                or System.Windows.Controls.ComboBoxItem or System.Windows.Controls.CheckBox or System.Windows.Controls.Primitives.ToggleButton))
+            return;
+        for (DependencyObject? p = source; p is not null; p = System.Windows.Media.VisualTreeHelper.GetParent(p))
+            if (p is System.Windows.Controls.DataGrid or System.Windows.Controls.ListBox) return;
+        if (System.Windows.Input.AccessKeyManager.IsKeyRegistered(window, "\r")) return;
+        if (source.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next))) e.Handled = true;
     }
 
     /// <summary>A tab strip that overflows scrolls the newly selected tab fully into view, so its title is never cut off.</summary>

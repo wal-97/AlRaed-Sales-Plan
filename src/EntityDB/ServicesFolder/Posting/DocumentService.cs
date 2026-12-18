@@ -190,10 +190,18 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         return await Persist.Guard(async () =>
         {
             using var db = factory.Create();
-            var d = await db.Documents.Include(x => x.Lines).Include(x => x.Applications).SingleOrDefaultAsync(x => x.Id == id);
+            var d = await db.Documents.Include(x => x.Lines).Include(x => x.Applications).Include(x => x.Account)
+                .SingleOrDefaultAsync(x => x.Id == id);
             if (d is null) return Result.Fail(ResultCode.NotFound);
             ctx.Require(DocumentPermissions.For(d.Type));
             if (d.Status != DocumentStatus.Draft) return Result.Fail(ResultCode.Rejected, "Err_PostedReadOnly");
+            // The draft goes, so the log keeps what it was (it cannot point at a document that no longer exists).
+            var amount = d.Lines.Count > 0 ? d.LinesNet : d.Amount;
+            db.AuditLog.Add(new AuditEntry
+            {
+                UserId = ctx.UserId, At = DateTime.Now, Action = "DeleteDraft", Entity = "Document", Record = d.Type.ToString(),
+                Before = $"Date={d.Date:yyyy/MM/dd}\nAccount={d.CustomerName ?? d.Account?.Name}\nLines={d.Lines.Count}\nAmount={amount.ToString("0.####", CultureInfo.InvariantCulture)}",
+            });
             db.DocumentLines.RemoveRange(d.Lines);
             db.PaymentApplications.RemoveRange(d.Applications);
             db.Documents.Remove(d);

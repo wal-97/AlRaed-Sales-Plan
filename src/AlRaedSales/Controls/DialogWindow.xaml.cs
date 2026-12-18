@@ -64,7 +64,17 @@ public partial class DialogWindow : Window
     /// <summary>Shows the dialog over the active window (or centred on screen when there is none).</summary>
     public static bool Show(string title, string message, DialogKind kind, string primary, string? secondary = null, bool dangerous = false)
     {
-        if (Utils.Headless.Active) { Utils.Headless.Report!("dialog", $"{title}: {message}"); return false; }
+        if (Utils.Headless.Active)
+        {
+            if (Utils.Headless.AnswerNextDialog is { } answer)
+            {
+                Utils.Headless.AnswerNextDialog = null;
+                Utils.Headless.AnsweredDialog = $"{title}: {message}";
+                return answer;
+            }
+            Utils.Headless.Report!("dialog", $"{title}: {message}");
+            return false;
+        }
         var dlg = new DialogWindow(title, message, kind, primary, secondary, dangerous);
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w is not DialogWindow)
                     ?? Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w is not DialogWindow);

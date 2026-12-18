@@ -197,8 +197,7 @@
                     <Button x:Name="BtnStatementPeriod" Content="{x:Static l:Lang.Rep_PeriodMovements}" Style="{StaticResource Btn.Primary}"
                             Background="{DynamicResource QuickAccess.Danger}" Foreground="{DynamicResource QuickAccess.White}"
                             Click="StatementPeriod_Click" Visibility="Collapsed" />
-                    <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" c:Ui.Icon="printer" Click="Print_Click" />
-                    <Button x:Name="BtnExport" Content="{x:Static l:Lang.Btn_Export}" c:Ui.Icon="download" Click="Export_Click" Margin="0" />
+                    <c:ExportBar x:Name="ExportBar" Margin="8,0,0,0" />
                 </StackPanel>
                 <TextBlock x:Name="TxtTotals" Style="{StaticResource Text.Body}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
             </DockPanel>

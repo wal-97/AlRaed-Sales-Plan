@@ -3,6 +3,7 @@ using Domain;
 using Domain.Models;
 using Domain.Security;
 using EntityDB.ContextFolder;
+using EntityDB.ServicesFolder.MasterFolder;
 using Microsoft.EntityFrameworkCore;
 using Utility;
 
@@ -93,6 +94,26 @@ public sealed class UserDataServices(AppDbContextFactory factory, UserContext ct
 
         Apply(user);
         return Result.Ok();
+    }
+
+    /// <summary>
+    /// The signed-in user changes their own password: the current one must match, and the new one follows the same rule
+    /// as on the users screen. A wrong current password is refused without telling which part failed.
+    /// </summary>
+    [Exempt("any signed-in user changes only their own password, after proving the current one")]
+    public async Task<Result> ChangeOwnPassword(string currentPassword, string newPassword)
+    {
+        if (!ctx.IsSignedIn) return Result.Fail(ResultCode.Rejected, "Err_SignInFailed");
+        if (ValidatePassword(newPassword) is { } invalid) return invalid;
+        using var db = factory.Create();
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == ctx.UserId);
+        if (user is null || !PasswordHasher.Verify(currentPassword ?? "", user.PasswordHash, user.PasswordSalt, user.PasswordIterations))
+            return Result.Fail(ResultCode.Rejected, "Err_CurrentPasswordWrong");
+        var (hash, salt, iterations) = PasswordHasher.Hash(newPassword);
+        user.PasswordHash = hash;
+        user.PasswordSalt = salt;
+        user.PasswordIterations = iterations;
+        return await Persist.Save(db);
     }
 
     /// <summary>Reloads the signed-in user's role and permissions (after editing roles or users).</summary>

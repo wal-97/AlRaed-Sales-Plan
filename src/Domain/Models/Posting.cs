@@ -202,4 +202,7 @@ public class AuditEntry
     public string? Reason { get; set; }
     public string? Before { get; set; }
     public string? After { get; set; }
+    /// <summary>For a change to a definition: the kind of record (Product, Account, ...) and its name at the time.</summary>
+    public string? Entity { get; set; }
+    public string? Record { get; set; }
 }

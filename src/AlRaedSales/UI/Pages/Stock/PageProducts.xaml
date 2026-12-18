@@ -9,6 +9,15 @@
         <local:ProductRowNumberConverter x:Key="ProductRowNumber" />
     </UserControl.Resources>
     <c:DefinitionLayout x:Name="Layout" Title="{x:Static l:Lang.Nav_Products}" Subtitle="{x:Static l:Lang.Sub_Products}">
+        <c:DefinitionLayout.HeaderActions>
+            <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
+                <Button x:Name="BtnLabels" Content="{x:Static l:Lang.Labels_Print}" c:Ui.Icon="barcode" Click="Labels_Click" />
+                <Button x:Name="BtnImport" Content="{x:Static l:Lang.Imp_Import}" c:Ui.Icon="sheet" Click="Import_Click" />
+                <Button x:Name="BtnTemplate" Content="{x:Static l:Lang.Imp_Template}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="download"
+                        Click="Template_Click" />
+                <c:ExportBar x:Name="ExportBar" Margin="8,0,0,0" Target="{Binding ElementName=ListGrid}" />
+            </StackPanel>
+        </c:DefinitionLayout.HeaderActions>
         <c:DefinitionLayout.Form>
             <TabControl x:Name="ProductTabs">
                 <TabItem Header="{x:Static l:Lang.Tab_ProductBasic}" c:Ui.Closable="False">

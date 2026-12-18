@@ -2411,4 +2411,394 @@ F9  الدفع في القوائم</value>
   <data name="Audit_PlanText" xml:space="preserve">
     <value>{0} أقساط، المبلغ المقسّط {1}</value>
   </data>
+  <data name="Export_RowCount" xml:space="preserve">
+    <value>عدد الصفوف</value>
+  </data>
+  <data name="Export_PrintedAt" xml:space="preserve">
+    <value>طُبع في {0}</value>
+  </data>
+  <data name="Export_PdfWorking" xml:space="preserve">
+    <value>جارٍ إنشاء ملف PDF...</value>
+  </data>
+  <data name="Export_Saved" xml:space="preserve">
+    <value>حُفظ الملف «{0}».</value>
+  </data>
+  <data name="Export_NoEdge" xml:space="preserve">
+    <value>لا يمكن إنشاء PDF: متصفح Microsoft Edge غير موجود على هذا الجهاز.</value>
+  </data>
+  <data name="Export_Failed" xml:space="preserve">
+    <value>تعذّر إنشاء الملف. حاول مرة أخرى.</value>
+  </data>
+  <data name="Export_FileBusy" xml:space="preserve">
+    <value>تعذّر حفظ الملف: قد يكون مفتوحاً في برنامج آخر.</value>
+  </data>
+  <data name="Btn_Pdf" xml:space="preserve">
+    <value>PDF</value>
+  </data>
+  <data name="Btn_Excel" xml:space="preserve">
+    <value>Excel</value>
+  </data>
+  <data name="Export_Nothing" xml:space="preserve">
+    <value>لا توجد صفوف للتصدير.</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Field_Phone" xml:space="preserve">
+    <value>الهاتف</value>
+  </data>
+  <data name="Field_Address" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="Field_Notes" xml:space="preserve">
+    <value>الملاحظات</value>
+  </data>
+  <data name="Field_IsActive" xml:space="preserve">
+    <value>فعّال</value>
+  </data>
+  <data name="Field_Factor" xml:space="preserve">
+    <value>عدد القطع في الوحدة</value>
+  </data>
+  <data name="Field_Barcode" xml:space="preserve">
+    <value>الباركود</value>
+  </data>
+  <data name="Field_IsBase" xml:space="preserve">
+    <value>الوحدة الأساسية</value>
+  </data>
+  <data name="Field_Value" xml:space="preserve">
+    <value>السعر</value>
+  </data>
+  <data name="Field_PriceLevel" xml:space="preserve">
+    <value>نوع السعر</value>
+  </data>
+  <data name="Field_Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="Field_PriceKind" xml:space="preserve">
+    <value>نوع السعر (شراء/بيع)</value>
+  </data>
+  <data name="Field_IsManual" xml:space="preserve">
+    <value>سعر مثبّت يدوياً</value>
+  </data>
+  <data name="Field_Kind" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Field_LogName" xml:space="preserve">
+    <value>اسم الدخول</value>
+  </data>
+  <data name="Field_Color" xml:space="preserve">
+    <value>اللون</value>
+  </data>
+  <data name="Field_CostCurrency" xml:space="preserve">
+    <value>عملة الكلفة</value>
+  </data>
+  <data name="Field_CostMethod" xml:space="preserve">
+    <value>طريقة الكلفة</value>
+  </data>
+  <data name="Field_SaleCurrency" xml:space="preserve">
+    <value>عملة البيع</value>
+  </data>
+  <data name="Field_DefaultPriceLevel" xml:space="preserve">
+    <value>نوع السعر الافتراضي</value>
+  </data>
+  <data name="Field_ExpiryEnabled" xml:space="preserve">
+    <value>تتبع الصلاحية</value>
+  </data>
+  <data name="Field_ExpiryMode" xml:space="preserve">
+    <value>طريقة الصلاحية</value>
+  </data>
+  <data name="Field_ExpiryAlertDays" xml:space="preserve">
+    <value>أيام تنبيه الصلاحية</value>
+  </data>
+  <data name="Field_ExpiryBatchType" xml:space="preserve">
+    <value>نوع الدفعة</value>
+  </data>
+  <data name="Field_ExpiryDateFormat" xml:space="preserve">
+    <value>صيغة تاريخ الصلاحية</value>
+  </data>
+  <data name="Field_ExpiryWithdrawalMethod" xml:space="preserve">
+    <value>طريقة السحب</value>
+  </data>
+  <data name="Field_SingleExpiryDate" xml:space="preserve">
+    <value>تاريخ الصلاحية</value>
+  </data>
+  <data name="Field_TrackBatches" xml:space="preserve">
+    <value>تتبع الدفعات</value>
+  </data>
+  <data name="Field_ShowInCashier" xml:space="preserve">
+    <value>يظهر في الكاشير</value>
+  </data>
+  <data name="Field_SortOrder" xml:space="preserve">
+    <value>الترتيب</value>
+  </data>
+  <data name="Field_IsDefault" xml:space="preserve">
+    <value>افتراضي</value>
+  </data>
+  <data name="Field_InvoiceFooter" xml:space="preserve">
+    <value>تذييل الفاتورة</value>
+  </data>
+  <data name="Field_UsdToIqd" xml:space="preserve">
+    <value>سعر الدولار</value>
+  </data>
+  <data name="Field_Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Field_MinimumQuantityAlertEnabled" xml:space="preserve">
+    <value>تنبيه الحد الأدنى</value>
+  </data>
+  <data name="Field_MinimumQuantityAlertValue" xml:space="preserve">
+    <value>الحد الأدنى</value>
+  </data>
+  <data name="Field_MaximumQuantityAlertEnabled" xml:space="preserve">
+    <value>تنبيه الحد الأعلى</value>
+  </data>
+  <data name="Field_MaximumQuantityAlertValue" xml:space="preserve">
+    <value>الحد الأعلى</value>
+  </data>
+  <data name="Field_SafetyStockAlertEnabled" xml:space="preserve">
+    <value>تنبيه مخزون الأمان</value>
+  </data>
+  <data name="Field_SafetyStockAlertValue" xml:space="preserve">
+    <value>مخزون الأمان</value>
+  </data>
+  <data name="Field_StagnationAlertEnabled" xml:space="preserve">
+    <value>تنبيه الركود</value>
+  </data>
+  <data name="Field_StagnationAlertDays" xml:space="preserve">
+    <value>أيام الركود</value>
+  </data>
+  <data name="Field_MonthlySalesTargetEnabled" xml:space="preserve">
+    <value>هدف المبيعات الشهري</value>
+  </data>
+  <data name="Field_MonthlySalesTargetValue" xml:space="preserve">
+    <value>الهدف الشهري</value>
+  </data>
+  <data name="Field_Permissions" xml:space="preserve">
+    <value>الصلاحيات</value>
+  </data>
+  <data name="Field_Account" xml:space="preserve">
+    <value>الحساب</value>
+  </data>
+  <data name="Field_Lines" xml:space="preserve">
+    <value>عدد الأسطر</value>
+  </data>
+  <data name="Field_Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Audit_PasswordChanged" xml:space="preserve">
+    <value>تغيّرت كلمة المرور</value>
+  </data>
+  <data name="Audit_FieldSeparator" xml:space="preserve">
+    <value>، </value>
+  </data>
+  <data name="Audit_ListSeparator" xml:space="preserve">
+    <value>، </value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>(فارغ)</value>
+  </data>
+  <data name="Col_Entity" xml:space="preserve">
+    <value>السجل</value>
+  </data>
+  <data name="Col_Record" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Enum_AuditAction_Create" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="Enum_AuditAction_Update" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="Enum_AuditAction_Delete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Enum_AuditAction_DeleteDraft" xml:space="preserve">
+    <value>حذف مسودة</value>
+  </data>
+  <data name="Enum_AuditEntity_None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Enum_AuditEntity_Product" xml:space="preserve">
+    <value>مادة</value>
+  </data>
+  <data name="Enum_AuditEntity_ProductUnit" xml:space="preserve">
+    <value>وحدة مادة</value>
+  </data>
+  <data name="Enum_AuditEntity_ProductPrice" xml:space="preserve">
+    <value>سعر مادة</value>
+  </data>
+  <data name="Enum_AuditEntity_ProductGroup" xml:space="preserve">
+    <value>مجموعة</value>
+  </data>
+  <data name="Enum_AuditEntity_Company" xml:space="preserve">
+    <value>شركة</value>
+  </data>
+  <data name="Enum_AuditEntity_Warehouse" xml:space="preserve">
+    <value>مخزن</value>
+  </data>
+  <data name="Enum_AuditEntity_Account" xml:space="preserve">
+    <value>حساب</value>
+  </data>
+  <data name="Enum_AuditEntity_User" xml:space="preserve">
+    <value>مستخدم</value>
+  </data>
+  <data name="Enum_AuditEntity_Role" xml:space="preserve">
+    <value>دور</value>
+  </data>
+  <data name="Enum_AuditEntity_ExchangeRate" xml:space="preserve">
+    <value>سعر صرف</value>
+  </data>
+  <data name="Enum_AuditEntity_StoreProfile" xml:space="preserve">
+    <value>معلومات المحل</value>
+  </data>
+  <data name="Enum_AuditEntity_Document" xml:space="preserve">
+    <value>مستند</value>
+  </data>
+  <data name="Err_CurrentPasswordWrong" xml:space="preserve">
+    <value>كلمة المرور الحالية غير صحيحة.</value>
+  </data>
+  <data name="Dlg_ChangePassword" xml:space="preserve">
+    <value>تغيير كلمة المرور</value>
+  </data>
+  <data name="Lbl_CurrentPassword" xml:space="preserve">
+    <value>كلمة المرور الحالية</value>
+  </data>
+  <data name="Lbl_NewPassword" xml:space="preserve">
+    <value>كلمة المرور الجديدة</value>
+  </data>
+  <data name="Lbl_ConfirmPassword" xml:space="preserve">
+    <value>تأكيد كلمة المرور الجديدة</value>
+  </data>
+  <data name="Err_PasswordMismatch" xml:space="preserve">
+    <value>كلمة المرور الجديدة وتأكيدها غير متطابقين.</value>
+  </data>
+  <data name="Msg_PasswordChanged" xml:space="preserve">
+    <value>تم تغيير كلمة المرور.</value>
+  </data>
+  <data name="Export_Totals" xml:space="preserve">
+    <value>المجاميع</value>
+  </data>
+  <data name="Nav_StockCount" xml:space="preserve">
+    <value>جرد المخزن</value>
+  </data>
+  <data name="Sub_StockCount" xml:space="preserve">
+    <value>اكتب الكمية المعدودة لكل مادة، والفرق عن الدفاتر يصير تسوية مخزنية تراجعها وتعتمدها.</value>
+  </data>
+  <data name="Count_OnlyDifferences" xml:space="preserve">
+    <value>الفروقات فقط</value>
+  </data>
+  <data name="Count_Load" xml:space="preserve">
+    <value>تحميل المواد</value>
+  </data>
+  <data name="Count_Books" xml:space="preserve">
+    <value>الكمية بالدفاتر</value>
+  </data>
+  <data name="Count_Counted" xml:space="preserve">
+    <value>الكمية المعدودة</value>
+  </data>
+  <data name="Count_Difference" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="Count_Empty" xml:space="preserve">
+    <value>اختر المخزن ثم اضغط «تحميل المواد».</value>
+  </data>
+  <data name="Count_CreateAdjustment" xml:space="preserve">
+    <value>إنشاء التسوية</value>
+  </data>
+  <data name="Count_Summary" xml:space="preserve">
+    <value>المواد: {0}   ·   المعدودة: {1}   ·   بفرق: {2}</value>
+  </data>
+  <data name="Count_Note" xml:space="preserve">
+    <value>جرد بتاريخ {0}</value>
+  </data>
+  <data name="Count_Created" xml:space="preserve">
+    <value>أُنشئت مسودة التسوية من الجرد. راجعها ثم اعتمدها.</value>
+  </data>
+  <data name="Count_BatchHint" xml:space="preserve">
+    <value>بعض المواد بدفعات: أكمل رقم الدفعة للزيادات قبل الاعتماد.</value>
+  </data>
+  <data name="Labels_Title" xml:space="preserve">
+    <value>طباعة ملصقات باركود</value>
+  </data>
+  <data name="Labels_Print" xml:space="preserve">
+    <value>طباعة باركود</value>
+  </data>
+  <data name="Labels_Copies" xml:space="preserve">
+    <value>عدد الملصقات</value>
+  </data>
+  <data name="Labels_CopiesInvalid" xml:space="preserve">
+    <value>اكتب عدد ملصقات بين 1 و1000.</value>
+  </data>
+  <data name="Labels_ChooseProduct" xml:space="preserve">
+    <value>اختر مادة من القائمة أولاً.</value>
+  </data>
+  <data name="Labels_NoBarcode" xml:space="preserve">
+    <value>لا توجد وحدة بباركود صالح للطباعة لهذه المادة. أضف باركوداً لوحدتها أولاً.</value>
+  </data>
+  <data name="Imp_Import" xml:space="preserve">
+    <value>استيراد من Excel</value>
+  </data>
+  <data name="Imp_Template" xml:space="preserve">
+    <value>قالب الاستيراد</value>
+  </data>
+  <data name="Imp_TemplateFile" xml:space="preserve">
+    <value>قالب-استيراد-المواد</value>
+  </data>
+  <data name="Imp_SheetProducts" xml:space="preserve">
+    <value>المواد</value>
+  </data>
+  <data name="Imp_SheetHelp" xml:space="preserve">
+    <value>شرح</value>
+  </data>
+  <data name="Imp_Name" xml:space="preserve">
+    <value>اسم المادة</value>
+  </data>
+  <data name="Imp_Group" xml:space="preserve">
+    <value>المجموعة</value>
+  </data>
+  <data name="Imp_Company" xml:space="preserve">
+    <value>الشركة</value>
+  </data>
+  <data name="Imp_Unit" xml:space="preserve">
+    <value>الوحدة الأساسية</value>
+  </data>
+  <data name="Imp_Barcode" xml:space="preserve">
+    <value>الباركود</value>
+  </data>
+  <data name="Imp_Retail" xml:space="preserve">
+    <value>سعر المفرد</value>
+  </data>
+  <data name="Imp_Wholesale" xml:space="preserve">
+    <value>سعر الجملة</value>
+  </data>
+  <data name="Imp_Installment" xml:space="preserve">
+    <value>سعر الأقساط</value>
+  </data>
+  <data name="Imp_Purchase" xml:space="preserve">
+    <value>سعر الشراء</value>
+  </data>
+  <data name="Imp_Help" xml:space="preserve">
+    <value>املأ ورقة «المواد»: كل صف مادة واحدة.|«اسم المادة» و«الوحدة الأساسية» مطلوبان، والباقي اختياري.|المجموعة والشركة: إن لم تكن موجودة تُنشأ تلقائياً.|الأسعار بالدينار، أرقام فقط بلا كسور أو بكسور بنقطة.|الباركود يُكتب كنص حتى تبقى الأصفار في أوله.|الوحدات الأكبر (كرتون، درزن) تُضاف من بطاقة المادة بعد الاستيراد.</value>
+  </data>
+  <data name="Imp_Empty" xml:space="preserve">
+    <value>الملف لا يحتوي مواد للاستيراد.</value>
+  </data>
+  <data name="Imp_MissingColumns" xml:space="preserve">
+    <value>الملف يجب أن يحتوي عمودي «{0}» و«{1}» في الصف الأول.</value>
+  </data>
+  <data name="Imp_RowError" xml:space="preserve">
+    <value>الصف {0}: {1}</value>
+  </data>
+  <data name="Imp_UnitRequired" xml:space="preserve">
+    <value>الوحدة الأساسية مطلوبة.</value>
+  </data>
+  <data name="Imp_BadPrice" xml:space="preserve">
+    <value>سعر غير صحيح.</value>
+  </data>
+  <data name="Imp_CannotRead" xml:space="preserve">
+    <value>تعذّرت قراءة الملف. تأكد أنه ملف Excel (.xlsx) وأنه غير مفتوح في برنامج آخر.</value>
+  </data>
+  <data name="Imp_Done" xml:space="preserve">
+    <value>أُضيفت {0} مادة. صفوف لم تُضف: {1}.</value>
+  </data>
 </root>

@@ -26,7 +26,14 @@ public enum WarehouseKind { Sellable = 1, Damaged = 2 }
 public enum PaperSize { A4 = 1, Receipt80 = 2 }
 
 /// <summary>What an audit entry records; the log stores the name, and an unknown name reads as Other.</summary>
-public enum AuditAction { Other = 0, Post = 1, Reverse = 2, PriceChange = 3, PlanCreate = 4 }
+public enum AuditAction { Other = 0, Post = 1, Reverse = 2, PriceChange = 3, PlanCreate = 4, Create = 5, Update = 6, Delete = 7, DeleteDraft = 8 }
+
+/// <summary>The kind of record an audit entry is about (definitions, or a deleted draft document).</summary>
+public enum AuditEntity
+{
+    None = 0, Product = 1, ProductUnit = 2, ProductPrice = 3, ProductGroup = 4, Company = 5, Warehouse = 6, Account = 7,
+    User = 8, Role = 9, ExchangeRate = 10, StoreProfile = 11, Document = 12,
+}
 
 /// <summary>Why a product shows in the stock alerts report (from the alert settings of its card).</summary>
 public enum StockAlertKind { BelowMinimum = 1, BelowSafety = 2, AboveMaximum = 3, Stagnant = 4, BelowSalesTarget = 5, ExpiringSoon = 6, Expired = 7 }

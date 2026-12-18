@@ -31,7 +31,7 @@ public sealed record Failure(string Screen, string Kind, string Message);
 /// The child process: runs the real UI on the hidden desktop through its real paths (sign-in window, menu,
 /// tabs, sign-out), captures every screen and records every dialog, error toast, exception and binding error.
 /// </summary>
-internal sealed class Child(string desktop, string connection, string outDir, int parentPid)
+internal sealed partial class Child(string desktop, string connection, string outDir, int parentPid)
 {
     private readonly List<Failure> _failures = [];
     private readonly List<string> _shots = [];
@@ -54,6 +54,9 @@ internal sealed class Child(string desktop, string connection, string outDir, in
         var app = new App();
         app.InitializeComponent();
         Headless.Report = (kind, message) => Fail(kind, message);
+        Headless.FileDir = Path.Combine(outDir, "files"); // exports and printouts land here, not in a dialog or a browser
+        if (Directory.Exists(Headless.FileDir)) Directory.Delete(Headless.FileDir, true);
+        Directory.CreateDirectory(Headless.FileDir);
         app.ConfigureUi(new UiPreferences()); // defaults: the user's saved preferences are never read
 
         Dispatcher.CurrentDispatcher.UnhandledException += (_, e) => { Fail("exception", e.Exception.ToString()); e.Handled = true; };
@@ -137,6 +140,8 @@ internal sealed class Child(string desktop, string connection, string outDir, in
             Shot(results, "light/admin-product-search-results");
         });
         await Screen("light/admin-customer-input", () => ExerciseCustomerInput(data));
+        await Screen("light/admin-stock-buttons", () => ExerciseStock(data));
+        WriteButtonTable();
 
         ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);
         At("sign-out");

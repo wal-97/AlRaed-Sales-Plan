@@ -1419,6 +1419,68 @@ public partial class PageProducts : UserControl, IDirtyAware
         return false;
     }
 
+    /// <summary>Barcode labels for the product chosen in the list (or open in the form).</summary>
+    private async void Labels_Click(object sender, RoutedEventArgs e)
+    {
+        var id = (ListGrid.SelectedItem as ProductRow)?.Id;
+        if (id is null)
+        {
+            SD.Notify(Lang.Labels_ChooseProduct);
+            return;
+        }
+        var product = await _svc.Get(id.Value);
+        if (product is null) return;
+        var window = new BarcodeLabelsWindow(product) { Owner = Window.GetWindow(this) };
+        if (!window.HasUnits)
+        {
+            SD.Notify(Lang.Labels_NoBarcode, NotifyKind.Error);
+            return;
+        }
+        window.ShowDialog();
+    }
+
+    private void Template_Click(object sender, RoutedEventArgs e)
+    {
+        if (Exporter.AskPath(Lang.Imp_TemplateFile, "xlsx", "Excel|*.xlsx") is not { } path) return;
+        try
+        {
+            ProductImport.WriteTemplate(path);
+            SD.Notify(string.Format(Lang.Export_Saved, Path.GetFileName(path)), NotifyKind.Success);
+        }
+        catch (IOException) { SD.Notify(Lang.Export_FileBusy, NotifyKind.Error); }
+    }
+
+    /// <summary>Imports products from an Excel sheet, then shows how many were added and which rows failed and why.</summary>
+    private async void Import_Click(object sender, RoutedEventArgs e)
+    {
+        if (Exporter.AskOpenPath("Excel|*.xlsx") is not { } file) return;
+        List<ProductImport.Row> rows;
+        List<string> errors;
+        try { (rows, errors) = ProductImport.Read(file); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
+        {
+            SD.Notify(Lang.Imp_CannotRead, NotifyKind.Error);
+            return;
+        }
+        if (rows.Count == 0 && errors.Count == 0)
+        {
+            SD.Notify(Lang.Imp_Empty);
+            return;
+        }
+        BtnImport.IsEnabled = false;
+        try
+        {
+            var outcome = rows.Count > 0 ? await ProductImport.Import(rows, errors) : new ProductImport.Outcome(0, errors);
+            var message = string.Format(Lang.Imp_Done, outcome.Imported, outcome.Errors.Count);
+            if (outcome.Errors.Count > 0)
+                message += "\n\n" + string.Join("\n", outcome.Errors.Take(15)) + (outcome.Errors.Count > 15 ? "\n…" : "");
+            DialogWindow.Show(Lang.Imp_Import, message, outcome.Errors.Count == 0 ? DialogKind.Success : DialogKind.Warning, Lang.Btn_Ok);
+            await LoadLookups();
+            await Reload();
+        }
+        finally { BtnImport.IsEnabled = true; }
+    }
+
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_id == 0 || !SD.Confirm(Lang.Ask_DeleteProduct)) return;

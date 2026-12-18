@@ -40,7 +40,11 @@
             </DataGrid>
         </c:DefinitionLayout.List>
         <c:DefinitionLayout.Footer>
-            <TextBlock x:Name="TxtCount" Style="{StaticResource Text.Caption}" />
+            <DockPanel>
+                <TextBlock x:Name="TxtCount" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                <c:ExportBar x:Name="ExportBar" HorizontalAlignment="Right" FlowDirection="RightToLeft"
+                             Target="{Binding ElementName=ListGrid}" />
+            </DockPanel>
         </c:DefinitionLayout.Footer>
     </c:DefinitionLayout>
 </UserControl>

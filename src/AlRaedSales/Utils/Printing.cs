@@ -21,6 +21,12 @@ public static class Printing
     public static StoreProfile Store { get; set; } = new();
 
     /// <summary>The style for this device's paper: A4 pages, or an 80 mm receipt roll.</summary>
+    /// <summary>The print style for this device's paper (shared with the exports).</summary>
+    public static string PageCss => Css;
+
+    /// <summary>The shop block at the top of a printout.</summary>
+    public static string StoreHeaderHtml() => StoreHeader();
+
     private static string Css => SD.Prefs.PaperSize == PaperSize.Receipt80
         ? BaseCss + "@page{size:80mm auto;margin:3mm} body{margin:0;font-size:11px;width:74mm} h1{font-size:15px}"
           + " th,td{padding:3px 2px} .totals{width:100%} @media print{body{margin:0}}"
@@ -44,7 +50,8 @@ public static class Printing
         th,td{border-bottom:1px solid silver;padding:6px 8px;text-align:right} th{background:whitesmoke}
         .num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums} .totals{margin-top:16px;width:320px;margin-right:auto}
         .totals td{border:none;padding:3px 8px} .big{font-size:16px;font-weight:700} .footer{margin-top:20px;text-align:center;opacity:.8}
-        .doc{margin-top:6px} @media print{body{margin:8mm}}
+        .doc{margin-top:6px} h2{font-size:16px;margin:14px 0 2px} thead{display:table-header-group} tr{page-break-inside:avoid}
+        .printed{margin-top:18px;font-size:11px} @media print{body{margin:8mm}}
         """;
 
     public static string DocumentHtml(Document d)
@@ -97,6 +104,34 @@ public static class Printing
         return sb.ToString();
     }
 
+    /// <summary>A label to print: the product and unit, its price, and the barcode drawn under it with its digits.</summary>
+    public sealed record Label(string Product, string Unit, string Price, string Code);
+
+    /// <summary>
+    /// Barcode labels, 48 x 28 mm each, laid out across the page (A4 sheets of labels, or one per row on a label roll);
+    /// each label repeats as many times as asked.
+    /// </summary>
+    public static string LabelsHtml(IEnumerable<(Label Label, int Copies)> labels)
+    {
+        const string css = """
+            body{font-family:'Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:6mm}
+            .labels{display:flex;flex-wrap:wrap;gap:2mm} .label{width:48mm;height:28mm;border:1px dashed silver;padding:1.5mm 2mm;
+            box-sizing:border-box;text-align:center;overflow:hidden;page-break-inside:avoid}
+            .n{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .p{font-size:11px;font-weight:700;direction:ltr} .c{font-family:Consolas,monospace;font-size:9px;direction:ltr;letter-spacing:1px}
+            svg{display:block;margin:1mm auto 0;max-width:100%} @media print{body{margin:0} .label{border:none}}
+            """;
+        var sb = new StringBuilder();
+        sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(Lang.Labels_Title)}</title><style>{css}</style></head>");
+        sb.Append("<body onload=\"window.print()\"><div class=\"labels\">");
+        foreach (var (l, copies) in labels)
+            for (var i = 0; i < copies; i++)
+                sb.Append($"<div class=\"label\"><div class=\"n\">{E(l.Product)} — {E(l.Unit)}</div><div class=\"p\">{E(l.Price)}</div>")
+                  .Append(Barcode.Svg(l.Code, 11)).Append($"<div class=\"c\">{E(l.Code)}</div></div>");
+        sb.Append("</div></body></html>");
+        return sb.ToString();
+    }
+
     /// <summary>A report table as printable HTML (headers and rows already formatted).</summary>
     public static string TableHtml(string title, string subtitle, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows,
         IEnumerable<(string Label, string Value)>? summary = null)
@@ -127,10 +162,11 @@ public static class Printing
 
     public static void Open(string html)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "AlRaedSales");
+        var dir = Headless.Active && Headless.FileDir is { } smoke ? smoke : Path.Combine(Path.GetTempPath(), "AlRaedSales");
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, $"print-{DateTime.Now:yyyyMMdd-HHmmss-fff}.html");
         File.WriteAllText(path, html, new UTF8Encoding(true));
+        if (Headless.Active) return; // the smoke check keeps the page and opens no browser
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 }

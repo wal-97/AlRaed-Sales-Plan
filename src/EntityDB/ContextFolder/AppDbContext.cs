@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EntityDB.ContextFolder;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
@@ -311,6 +311,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Reason).HasMaxLength(500);
             e.Property(x => x.Before).HasMaxLength(4000);
             e.Property(x => x.After).HasMaxLength(4000);
+            e.Property(x => x.Entity).HasMaxLength(60);
+            e.Property(x => x.Record).HasMaxLength(300);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
             e.HasOne<Document>().WithMany().HasForeignKey(x => x.DocumentId);
         });

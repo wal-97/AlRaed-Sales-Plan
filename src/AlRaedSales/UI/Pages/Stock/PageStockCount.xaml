@@ -1,0 +1,78 @@
+<UserControl x:Class="AlRaedSales.UI.Pages.Stock.PageStockCount"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
+    <!-- A physical count: the books' quantity beside what was counted, and the difference becomes a stock adjustment. -->
+    <Grid Margin="{StaticResource Pad.Workspace}" FlowDirection="RightToLeft">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="{x:Static l:Lang.Nav_StockCount}" Style="{StaticResource Text.H1}" />
+            <TextBlock Text="{x:Static l:Lang.Sub_StockCount}" Style="{StaticResource Text.Caption}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Margin="0,0,0,12">
+            <WrapPanel>
+                <StackPanel Width="220" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Warehouse}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbWarehouse" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
+                <StackPanel Width="220" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Group}" Style="{StaticResource Text.Label}" />
+                    <ComboBox x:Name="CmbGroup" DisplayMemberPath="Text" SelectedValuePath="Value" />
+                </StackPanel>
+                <StackPanel Width="240" Margin="0,0,12,0">
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Search}" Style="{StaticResource Text.Label}" />
+                    <TextBox x:Name="TxtSearch" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Hint_ProductSearch}"
+                             TextChanged="Search_Changed" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Bottom" Margin="0,0,12,8">
+                    <CheckBox x:Name="ChkOnlyDifferences" Style="{StaticResource Toggle}" Content="{x:Static l:Lang.Count_OnlyDifferences}"
+                              Click="Search_Changed" />
+                </StackPanel>
+                <Button x:Name="BtnLoad" Content="{x:Static l:Lang.Count_Load}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="refresh"
+                        VerticalAlignment="Bottom" Click="Load_Click" />
+            </WrapPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <DataGrid x:Name="CountGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      SelectionUnit="CellOrRowHeader" SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_ProductName}" Binding="{Binding Product}" Width="2.4*" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_Group}" Binding="{Binding Group}" Width="*" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Lbl_UnitName}" Binding="{Binding Unit}" Width="0.8*" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Count_Books}" Binding="{Binding Quantity, StringFormat={}{0:#,0.####}}"
+                                        Width="*" IsReadOnly="True" ElementStyle="{StaticResource Grid.Text.Ltr}" />
+                    <DataGridTextColumn x:Name="CountedColumn" Header="{x:Static l:Lang.Count_Counted}"
+                                        Binding="{Binding Counted, StringFormat={}{0:#,0.####}, TargetNullValue='', UpdateSourceTrigger=LostFocus}"
+                                        Width="*" ElementStyle="{StaticResource Grid.Text.Ltr}" />
+                    <DataGridTextColumn Header="{x:Static l:Lang.Count_Difference}" Binding="{Binding Difference, StringFormat={}{0:+#,0.####;-#,0.####;0}}"
+                                        Width="*" IsReadOnly="True" ElementStyle="{StaticResource Grid.Text.Ltr}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <c:Icon Kind="inbox" Size="32" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Center" />
+                <TextBlock Text="{x:Static l:Lang.Count_Empty}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Text.Muted}"
+                           Margin="0,8,0,0" TextAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button x:Name="BtnCreate" Content="{x:Static l:Lang.Count_CreateAdjustment}" Style="{StaticResource Btn.Primary}"
+                            c:Ui.Icon="check" c:Ui.Hint="Ctrl+S" Click="Create_Click" />
+                    <c:ExportBar x:Name="ExportBar" Margin="8,0,0,0" />
+                </StackPanel>
+                <TextBlock x:Name="TxtSummary" Style="{StaticResource Text.Body}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           HorizontalAlignment="Right" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

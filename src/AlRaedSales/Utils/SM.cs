@@ -47,6 +47,7 @@ public static class SM
             new("transfer", Lang.Nav_Transfer, Permissions.StockPost, Doc(DocumentType.Transfer)),
             new("damage", Lang.Nav_Damage, Permissions.StockPost, Doc(DocumentType.Damage)),
             new("adjustment", Lang.Nav_Adjustment, Permissions.StockPost, Doc(DocumentType.StockAdjustment)),
+            new("stock-count", Lang.Nav_StockCount, Permissions.StockPost, () => new PageStockCount()),
             new("opening-stock", Lang.Nav_OpeningStock, Permissions.StockPost, Doc(DocumentType.OpeningStock)),
             new("stock-log", Lang.Nav_StockLog, Permissions.ReportsView, () => new PageReports("stock-log")),
         ]),
@@ -105,7 +106,8 @@ public static class SM
             new("settings", Lang.Nav_Settings, null, () => new PageSettings()),
             new("audit", Lang.Nav_Audit, Permissions.UsersManage, () => new PageReports("audit")),
 #if DEBUG
-            new("gallery", Lang.Nav_Gallery, null, () => new PageGallery()),
+            // The component gallery is a design reference: shown to whoever manages the settings, not to every user.
+            new("gallery", Lang.Nav_Gallery, Permissions.SettingsManage, () => new PageGallery()),
 #endif
         ]),
     ];

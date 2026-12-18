@@ -244,8 +244,9 @@ public partial class MainWindow : AppWindow
     {
         var menu = new ContextMenu { PlacementTarget = BtnUser, Placement = PlacementMode.Bottom };
         menu.Items.Add(new MenuItem { Header = UserCaption(), IsEnabled = false });
-        var pwd = new MenuItem { Header = Lang.User_ChangePassword, IsEnabled = false, InputGestureText = Lang.Nav_Soon };
+        var pwd = new MenuItem { Header = Lang.User_ChangePassword };
         Ui.SetIcon(pwd, "lock");
+        pwd.Click += (_, _) => new UI.Pages.Admin.ChangePasswordWindow { Owner = this }.ShowDialog();
         menu.Items.Add(pwd);
         menu.Items.Add(new Separator());
         var signOut = new MenuItem { Header = Lang.Btn_SignOut };

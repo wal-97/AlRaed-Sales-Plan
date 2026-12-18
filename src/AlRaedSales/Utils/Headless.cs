@@ -11,4 +11,19 @@ internal static class Headless
     internal static Action<string, string>? Report;
 
     internal static bool Active => Report is not null;
+
+    /// <summary>Where save dialogs write and printouts land in the smoke check (no dialog, no browser).</summary>
+    internal static string? FileDir;
+
+    /// <summary>
+    /// The answer to the next dialog when the smoke check expects one (a delete confirmation, an import summary):
+    /// that dialog is answered and not reported. Used once, then cleared.
+    /// </summary>
+    internal static bool? AnswerNextDialog;
+
+    /// <summary>The last dialog answered that way, "title: message".</summary>
+    internal static string? AnsweredDialog;
+
+    /// <summary>The file an open dialog returns in the smoke check.</summary>
+    internal static string? OpenFile;
 }
