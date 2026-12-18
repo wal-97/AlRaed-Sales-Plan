@@ -124,7 +124,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         ArrangeAmounts();
         BuildColumns();
         LinesGrid.ItemsSource = _lines;
-        _lines.CollectionChanged += (_, _) => { RenumberLines(); Touch(); UpdateTotals(); };
+        _lines.CollectionChanged += (_, _) => { RenumberLines(); Touch(); UpdateTotals(); UpdateBatchColumns(); };
         LinesGrid.CellEditEnding += (_, e) =>
         {
             var unitChanged = e.Column is DataGridComboBoxColumn;
@@ -321,9 +321,10 @@ public partial class PageDocument : UserControl, IDirtyAware
                 Binding = new Binding(nameof(LineVm.NetText)), IsReadOnly = true, Width = new DataGridLength(120), ElementStyle = trimmedLtr });
         if (HasBatches)
         {
-            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_BatchNo, HeaderStyle = HeaderStyle("layers"),
+            _batchColumns.Add(new DataGridTextColumn { Header = Lang.Doc_BatchNo, HeaderStyle = HeaderStyle("layers"),
                 Binding = new Binding(nameof(LineVm.BatchNo)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
                 Width = new DataGridLength(130), EditingElementStyle = (Style)FindResource("Grid.EditBox.Ltr"), ElementStyle = trimmedLtr });
+            LinesGrid.Columns.Add(_batchColumns[^1]);
             var expiryDisplay = new FrameworkElementFactory(typeof(TextBlock));
             expiryDisplay.SetBinding(TextBlock.TextProperty, new Binding(nameof(LineVm.Expiry)) { StringFormat = "yyyy/MM/dd" });
             expiryDisplay.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
@@ -332,13 +333,15 @@ public partial class PageDocument : UserControl, IDirtyAware
             var expiryEdit = new FrameworkElementFactory(typeof(DatePicker));
             expiryEdit.SetBinding(DatePicker.SelectedDateProperty, new Binding(nameof(LineVm.Expiry))
                 { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
-            LinesGrid.Columns.Add(new DataGridTemplateColumn
+            _batchColumns.Add(new DataGridTemplateColumn
             {
                 Header = Lang.Lbl_ExpiryDate, HeaderStyle = HeaderStyle("calendar"), Width = new DataGridLength(140),
                 SortMemberPath = nameof(LineVm.Expiry),
                 CellTemplate = new DataTemplate { VisualTree = expiryDisplay },
                 CellEditingTemplate = new DataTemplate { VisualTree = expiryEdit },
             });
+            LinesGrid.Columns.Add(_batchColumns[^1]);
+            UpdateBatchColumns();
         }
         if (_type == DocumentType.SaleReturn)
             LinesGrid.Columns.Add(new DataGridCheckBoxColumn { Header = Lang.Doc_ToDamaged,
@@ -377,6 +380,16 @@ public partial class PageDocument : UserControl, IDirtyAware
         style.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center));
         style.Setters.Add(new Setter(ToolTipProperty, new Binding(nameof(TextBlock.Text)) { RelativeSource = RelativeSource.Self }));
         return style;
+    }
+
+    /// <summary>The batch number and expiry columns: shown only while a line's item tracks batches, so a list of plain
+    /// items keeps every other column in view at 1366 px instead of scrolling sideways.</summary>
+    private readonly List<DataGridColumn> _batchColumns = [];
+
+    private void UpdateBatchColumns()
+    {
+        var show = _lines.Any(l => l.TrackBatches || !string.IsNullOrEmpty(l.BatchNo) || l.Expiry is not null);
+        foreach (var column in _batchColumns) column.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private Style HeaderStyle(string icon)
@@ -792,6 +805,12 @@ public partial class PageDocument : UserControl, IDirtyAware
         var source = _type == DocumentType.SaleReturn
             ? _saleReturnSourceLines.FirstOrDefault(l => l.ProductId == product.Id && l.UnitId == unit.Id)
             : null;
+        // Returned against the invoice: refunded at most at what the customer paid a unit (after its discounts), as posting does.
+        if (source is { Quantity: > 0 } && price - unitDiscount > Math.Round(source.NetAmount / source.Quantity, 4))
+        {
+            price = Math.Round(source.NetAmount / source.Quantity, 4);
+            unitDiscount = 0;
+        }
         _lines.Add(new LineVm
         {
             ProductId = product.Id,

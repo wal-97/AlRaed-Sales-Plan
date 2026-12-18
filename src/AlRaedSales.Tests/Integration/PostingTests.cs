@@ -298,7 +298,7 @@ public class ConcurrencyTests : BooksTest
     }
 
     [Fact]
-    public async Task Two_concurrent_returns_may_exceed_the_original_line()
+    public async Task Two_concurrent_returns_never_exceed_the_original_line()
     {
         var (item, unit, _) = await Product("Cup");
         await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(item, unit, 5, 100)] });
@@ -308,9 +308,11 @@ public class ConcurrencyTests : BooksTest
             Lines = [new DocumentLine { ProductId = item, UnitId = unit, Quantity = 1, Price = 300, SourceLineId = srcLine }] };
         var r1 = (await Docs.SaveDraft(Ret())).Value;
         var r2 = (await Docs.SaveDraft(Ret())).Value;
+        // the invoice is locked while each return posts, so only one can take the single sold cup back
         var results = await Task.WhenAll(Task.Run(() => Docs.Post(r1)), Task.Run(() => Docs.Post(r2)));
-        Assert.All(results, r => Assert.True(r.IsOk, r.ToString()));
-        Assert.Equal(6m, (await Stock(item)).Qty);
+        Assert.Single(results, r => r.IsOk);
+        Assert.Equal("Err_ReturnExceeds", results.Single(r => !r.IsOk).Detail);
+        Assert.Equal(5m, (await Stock(item)).Qty);
         await AssertBooks();
     }
 }

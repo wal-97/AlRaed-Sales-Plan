@@ -1,4 +1,4 @@
-using AlRaedSales.Tests.Infrastructure;
+﻿using AlRaedSales.Tests.Infrastructure;
 using Domain;
 using Domain.Models;
 using EntityDB.ServicesFolder.MasterFolder;
@@ -214,5 +214,192 @@ public sealed class WorkCycleTests : BooksTest
         Assert.Equal(1_000_000m + 25_600 + 5_000, await Balance(CashBox));                          // cash box = opening + receipts
         var statement = await Svc<ReportService>().Statement(Customer, Currency.IQD, Today, Today);
         Assert.Equal(await Balance(Customer), statement.Last().Balance);                             // the statement ends on the balance
+    }
+
+    /// <summary>The lines of a posted document, to return from (each return line names the line it returns).</summary>
+    private async Task<List<DocumentLine>> LinesOf(int document) => (await Docs.Get(document))!.Lines;
+
+    // ── 1) the purchase: 2 dozen + 3 cartons + 5 pieces, 10% off, part paid ─────────────────────
+    [Fact]
+    public async Task Purchase_cycle()
+    {
+        var cash0 = await Balance(CashBox);
+        // 2 × 14,800 + 3 × 3,800 + 5 × 200 = 29,600 + 11,400 + 1,000 = 42,000; 10% = 4,200; net 37,800; paid 20,000; remaining 17,800
+        var id = await Posted(new Document
+        {
+            Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, CashBoxId = CashBox,
+            Lines = [Line(_pack, _dozen, 2, 14800), Line(_pack, _carton, 3, 3800), Line(_pack, _piece, 5, 200)], HeaderDiscount = 4_200, Paid = 20_000,
+        });
+        var row = (await Docs.List(DocumentType.Purchase)).Single(r => r.Id == id);
+        Assert.Equal((37_800m, 20_000m, 17_800m), (row.Total, row.Paid, row.Remaining));
+        // stock in pieces: 400 + 160 + 60 + 5 = 625; value 74,000 + 37,800 = 111,800; average 111,800 / 625 = 178.88
+        Assert.Equal((625m, 111_800m), await Stock(_pack, MainWh));
+        var stockRow = (await Svc<ReportService>().Stock(MainWh)).Single(r => r.ProductId == _pack);
+        Assert.Equal(178.88m, stockRow.AverageCost);
+        // the supplier: we owed 100,000, now 117,800; the cash box paid 20,000
+        Assert.Equal(-117_800m, await Balance(Supplier));
+        Assert.Equal(-20_000m, await Balance(CashBox) - cash0);
+        // the price of each unit is the one typed: the last purchase price of the dozen is kept for the next purchase
+        Assert.Equal(3, (await Docs.Get(id))!.Lines.Count);
+        // a service cannot be bought on a purchase invoice (an expense voucher is used)
+        Assert.Equal("Err_ServiceNoStock", (await Docs.SaveDraft(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh,
+            Lines = [Line(_service, _serviceUnit, 1, 5000)] })).Detail);
+        // paying more than the invoice is refused
+        Assert.Equal("Err_PaidTooLarge", (await Docs.SaveDraft(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, CashBoxId = CashBox,
+            Lines = [Line(_tea, _teaUnit, 1, 3000)], Paid = 3_001 })).Detail);
+    }
+
+    // ── 3) returns: part of a sale and part of a purchase, never more than was sold or bought ─────
+    [Fact]
+    public async Task Returns_cycle()
+    {
+        // sale of 3 cartons at 4,800 = 14,400 on account: customer 400,000 → 414,400, stock 400 → 340
+        var sale = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Lines = [Line(_pack, _carton, 3, 4800)] });
+        Assert.Equal(414_400m, await Balance(Customer));
+        var saleLine = (await LinesOf(sale)).Single();
+        // return 1 carton: customer 409,600, stock 360 (back at the average 185: +3,700)
+        var back = await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
+            Lines = [new DocumentLine { ProductId = _pack, UnitId = _carton, Quantity = 1, Price = 4800, SourceLineId = saleLine.Id }] });
+        Assert.Equal(409_600m, await Balance(Customer));
+        Assert.Equal((360m, 66_600m), await Stock(_pack, MainWh));
+        // 3 more cartons: only 2 are left to return
+        Assert.Equal("Err_ReturnExceeds", (await TryPost(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
+            Lines = [new DocumentLine { ProductId = _pack, UnitId = _carton, Quantity = 3, Price = 4800, SourceLineId = saleLine.Id }] })).Detail);
+        Assert.Equal(409_600m, await Balance(Customer));
+
+        // purchase of 2 cartons at 3,800 on account: supplier −100,000 → −107,600; stock 400 (value 66,600 + 7,600 = 74,200)
+        var purchase = await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, Lines = [Line(_pack, _carton, 2, 3800)] });
+        Assert.Equal(-107_600m, await Balance(Supplier));
+        Assert.Equal((400m, 74_200m), await Stock(_pack, MainWh));
+        var buyLine = (await LinesOf(purchase)).Single();
+        // return 1 carton at its purchase cost 3,800: supplier −103,800; stock 380 (74,200 − 3,800 = 70,400)
+        await Posted(new Document { Type = DocumentType.PurchaseReturn, AccountId = Supplier, WarehouseId = MainWh, SourceDocumentId = purchase,
+            Lines = [new DocumentLine { ProductId = _pack, UnitId = _carton, Quantity = 1, Price = 3800, SourceLineId = buyLine.Id }] });
+        Assert.Equal(-103_800m, await Balance(Supplier));
+        Assert.Equal((380m, 70_400m), await Stock(_pack, MainWh));
+        Assert.Equal("Err_ReturnExceeds", (await TryPost(new Document { Type = DocumentType.PurchaseReturn, AccountId = Supplier, WarehouseId = MainWh, SourceDocumentId = purchase,
+            Lines = [new DocumentLine { ProductId = _pack, UnitId = _carton, Quantity = 2, Price = 3800, SourceLineId = buyLine.Id }] })).Detail);
+
+        // the reports carry the return: sales 14,400, returns 4,800, net 9,600; cost 40 pieces at 185 = 7,400; profit 2,200
+        var profit = await Svc<ReportService>().Profit(ProfitBy.Customer, Today, Today);
+        Assert.Equal((14_400m, 4_800m, 9_600m, 7_400m, 2_200m),
+            (profit.Sum(r => r.Sales), profit.Sum(r => r.Returns), profit.Sum(r => r.NetSales), profit.Sum(r => r.Cost), profit.Sum(r => r.Profit)));
+        var returns = await Svc<ReportService>().Documents(DocumentType.SaleReturn, Today, Today);
+        Assert.Equal(4_800m, returns.Single(r => r.DocumentId == back).Net);
+    }
+
+    // ── 4) vouchers: a receipt from the customer and a payment to the supplier ──────────────────
+    [Fact]
+    public async Task Vouchers_cycle()
+    {
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 50_000 });
+        Assert.Equal(350_000m, await Balance(Customer));       // 400,000 − 50,000
+        Assert.Equal(1_050_000m, await Balance(CashBox));      // 1,000,000 + 50,000
+        await Posted(new Document { Type = DocumentType.Payment, AccountId = Supplier, CashBoxId = CashBox, Amount = 30_000 });
+        Assert.Equal(-70_000m, await Balance(Supplier));       // we owe 100,000 − 30,000
+        Assert.Equal(1_020_000m, await Balance(CashBox));
+
+        var reports = Svc<ReportService>();
+        var customer = await reports.Statement(Customer, Currency.IQD, Today, Today);
+        Assert.Equal(350_000m, customer.Last().Balance);
+        Assert.Contains(customer, r => r.Type == DocumentType.Receipt && r.Credit == 50_000);
+        Assert.Equal(-70_000m, (await reports.Statement(Supplier, Currency.IQD, Today, Today)).Last().Balance);
+        var box = (await reports.CashBoxDay(Today, Today)).Single(r => r.CashBoxId == CashBox && r.Currency == Currency.IQD);
+        Assert.Equal((1_050_000m, 30_000m, 1_020_000m), (box.In, box.Out, box.Closing));
+
+        // no amount, a negative amount, or no cash box: refused
+        Assert.False((await Docs.SaveDraft(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 0 })).IsOk);
+        Assert.False((await Docs.SaveDraft(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = -5 })).IsOk);
+        Assert.Equal("Err_CashBoxRequired", (await Docs.SaveDraft(new Document { Type = DocumentType.Payment, AccountId = Supplier, Amount = 5_000 })).Detail);
+    }
+
+    // ── 5) a posted document is not edited; cancelling it brings every number back exactly ───────
+    [Fact]
+    public async Task Edit_and_cancel_cycle()
+    {
+        async Task<(decimal, decimal, decimal, decimal, decimal, decimal)> Snapshot()
+        {
+            var (q, v) = await Stock(_pack, MainWh);
+            return (q, v, await Balance(Customer), await Balance(Supplier), await Balance(CashBox), (await Stock(_tea, MainWh)).Qty);
+        }
+        var before = await Snapshot();
+
+        var sale = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, CashBoxId = CashBox,
+            Lines = [Line(_pack, _dozen, 1, 18000), Line(_tea, _teaUnit, 2, 4000)], Paid = 8_000 });
+        Assert.NotEqual(before, await Snapshot());
+        // editing the posted invoice is refused: it is reversed by a linked document instead
+        var posted = (await Docs.Get(sale))!;
+        posted.Lines[0].Quantity = 2;
+        Assert.Equal("Err_PostedReadOnly", (await Docs.SaveDraft(posted)).Detail);
+        Assert.True((await Docs.Reverse(sale, "خطأ في الكمية", Guid.NewGuid().ToString("N"))).IsOk);
+        await AssertBooks();
+        Assert.Equal(before, await Snapshot());
+        Assert.False((await Docs.Reverse(sale, "مرة ثانية", Guid.NewGuid().ToString("N"))).IsOk);
+
+        var purchase = await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, CashBoxId = CashBox,
+            Lines = [Line(_pack, _dozen, 1, 14800)], Paid = 4_800 });
+        Assert.NotEqual(before, await Snapshot());
+        Assert.True((await Docs.Reverse(purchase, "مورد خطأ", Guid.NewGuid().ToString("N"))).IsOk);
+        await AssertBooks();
+        Assert.Equal(before, await Snapshot());
+
+        // a reversal needs a reason
+        var other = await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 1_000 });
+        Assert.Equal("Err_ReasonRequired", (await Docs.Reverse(other, " ", Guid.NewGuid().ToString("N"))).Detail);
+    }
+
+    // ── 8) reconciliation after every kind of document ───────────────────────────────────────
+    [Fact]
+    public async Task Full_reconciliation()
+    {
+        var second = (await Svc<WarehouseDataServices>().Save(new Warehouse { Name = "مخزن تجريبي 2", Kind = WarehouseKind.Sellable })).Value;
+        // 1. purchase (cycle 1): +225 pieces for 37,800, paid 20,000 → average 178.88
+        var purchase = await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, CashBoxId = CashBox,
+            Lines = [Line(_pack, _dozen, 2, 14800), Line(_pack, _carton, 3, 3800), Line(_pack, _piece, 5, 200)], HeaderDiscount = 4_200, Paid = 20_000 });
+        // 2. cash sale: 1 carton at 4,800 (cost 20 × 178.88 = 3,577.60)
+        await Posted(new Document { Type = DocumentType.Sale, AccountId = CashCustomer, WarehouseId = MainWh, CashBoxId = CashBox, Lines = [Line(_pack, _carton, 1, 4800)], Paid = 4_800 });
+        // 3. credit sale: 2 dozen at 18,000 = 36,000 less 10% = 32,400, paid 10,000 (cost 160 × 178.88 = 28,620.80)
+        var sale = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, CashBoxId = CashBox,
+            Lines = [Line(_pack, _dozen, 2, 18000)], HeaderDiscount = 3_600, Paid = 10_000 });
+        // 4. sale return of 1 dozen: half the line, after its discount = 16,200 (back at 178.88: 14,310.40)
+        var saleLine = (await LinesOf(sale)).Single();
+        await Posted(new Document { Type = DocumentType.SaleReturn, AccountId = Customer, WarehouseId = MainWh, SourceDocumentId = sale,
+            Lines = [new DocumentLine { ProductId = _pack, UnitId = _dozen, Quantity = 1, Price = 18000, SourceLineId = saleLine.Id }] });
+        // 5. purchase return of 1 dozen: half of the dozen line after its discount = 26,640 / 2 = 13,320
+        var dozenLine = (await LinesOf(purchase)).Single(l => l.UnitId == _dozen);
+        await Posted(new Document { Type = DocumentType.PurchaseReturn, AccountId = Supplier, WarehouseId = MainWh, SourceDocumentId = purchase,
+            Lines = [new DocumentLine { ProductId = _pack, UnitId = _dozen, Quantity = 1, Price = 14800, SourceLineId = dozenLine.Id }] });
+        // 6–7. receipt 100,000 from the customer, payment 50,000 to the supplier
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 100_000 });
+        await Posted(new Document { Type = DocumentType.Payment, AccountId = Supplier, CashBoxId = CashBox, Amount = 50_000 });
+        // 8. count +5 and −3, damage 2, transfer 1 carton to the second warehouse
+        await Posted(new Document { Type = DocumentType.StockAdjustment, WarehouseId = MainWh, Lines = [Line(_pack, _piece, 5)] });
+        await Posted(new Document { Type = DocumentType.StockAdjustment, WarehouseId = MainWh, Lines = [Line(_pack, _piece, -3)] });
+        await Posted(new Document { Type = DocumentType.Damage, WarehouseId = MainWh, Lines = [Line(_pack, _piece, 2)] });
+        await Posted(new Document { Type = DocumentType.Transfer, WarehouseId = MainWh, TargetWarehouseId = second, Lines = [Line(_pack, _carton, 1)] });
+
+        // item = opening + purchases − sales + sale returns − purchase returns ± counts (damage and transfers move, not remove)
+        var item = 400m + 225 - 20 - 160 + 80 - 80 + 5 - 3;
+        Assert.Equal(447m, item);
+        Assert.Equal(item, await LastMovementBalance(_pack));
+        Assert.Equal(item - 2, (await Stock(_pack, MainWh)).Qty + (await Stock(_pack, second)).Qty); // sellable: 425 + 20
+        Assert.Equal((425m, 20m, 2m), ((await Stock(_pack, MainWh)).Qty, (await Stock(_pack, second)).Qty, (await Stock(_pack, DamagedWh)).Qty));
+
+        // customer = opening + credit sales − returns − receipts
+        Assert.Equal(400_000m + (32_400 - 10_000) - 16_200 - 100_000, await Balance(Customer)); // 306,200
+        // supplier = opening + credit purchases − returns − payments (what we owe: minus on the books)
+        Assert.Equal(-(100_000m + (37_800 - 20_000) - 13_320 - 50_000), await Balance(Supplier)); // −54,480
+        // cash box = opening + every receipt − every payment
+        Assert.Equal(1_000_000m - 20_000 + 4_800 + 10_000 + 100_000 - 50_000, await Balance(CashBox)); // 1,044,800
+        // profit = net sales − cost of what was sold: (4,800 + 32,400 − 16,200) − (3,577.60 + 28,620.80 − 14,310.40) = 21,000 − 17,888 = 3,112
+        var profit = await Svc<ReportService>().Profit(ProfitBy.Invoice, Today, Today);
+        Assert.Equal(21_000m, profit.Sum(r => r.NetSales));
+        Assert.Equal(17_888m, profit.Sum(r => r.Cost));
+        Assert.Equal(3_112m, profit.Sum(r => r.Profit));
+        // the statements end on the balances, and the trial balance is zero
+        Assert.Equal(await Balance(Customer), (await Svc<ReportService>().Statement(Customer, Currency.IQD, Today, Today)).Last().Balance);
+        Assert.Equal(await Balance(Supplier), (await Svc<ReportService>().Statement(Supplier, Currency.IQD, Today, Today)).Last().Balance);
+        var trial = await Svc<ReportService>().TrialBalance();
+        Assert.Equal(trial.Sum(r => r.Debit), trial.Sum(r => r.Credit));
     }
 }

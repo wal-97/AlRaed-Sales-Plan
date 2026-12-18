@@ -384,6 +384,19 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             if (d.Type == DocumentType.SaleReturn)
             {
                 line.NetAmount = Calc.LineGross(line.Quantity, line.Price, line.LineDiscount);
+                // Returned against an invoice line: the refund is at most what the customer paid for it (its net after
+                // the line and invoice discounts, docs/سجل-الإصلاح.md); a lower refund (damaged goods) stays as typed.
+                if (s is not null && s.Quantity > 0)
+                {
+                    var paid = line.Quantity == s.Quantity ? s.NetAmount : Calc.R(s.NetAmount * line.Quantity / s.Quantity);
+                    if (line.NetAmount >= paid)
+                    {
+                        line.Price = Calc.R(s.NetAmount / s.Quantity);
+                        line.LineDiscount = 0;
+                        line.NetAmount = paid;
+                        await FinalReturnNet(db, s, line, d.Type);
+                    }
+                }
             }
             else if (s is not null)
             {
@@ -741,7 +754,14 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             }
             case DocumentType.SaleReturn:
             {
-                if (d.SourceDocumentId is int saleId) await CheckPlanAllowsReturn(db, saleId);
+                if (d.SourceDocumentId is int saleId)
+                {
+                    await CheckPlanAllowsReturn(db, saleId);
+                    // a line returned against the invoice: never more than was sold on it, less what was already returned
+                    var src = await SourceLines(db, d);
+                    foreach (var l in d.Lines.Where(x => x.SourceLineId is int id && src.ContainsKey(id)))
+                        await CheckReturnLimit(db, src[l.SourceLineId!.Value], l.BaseQuantity, DocumentType.SaleReturn, Name(l));
+                }
                 var currentCosts = d.Lines.Where(Stocked).Select(l => l.ProductId).Distinct()
                     .ToDictionary(productId => productId, productId => stock.Average(productId, wh));
                 decimal toStock = 0, toDamage = 0;
@@ -910,6 +930,15 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         if (returnedQty + qty > source.BaseQuantity) throw new PostingRejected(ResultCode.Rejected, "Err_ReturnExceeds", name);
         var sourceValue = Calc.R(source.UnitCost * source.BaseQuantity);
         return returnedQty + qty == source.BaseQuantity ? sourceValue - Calc.R(prior.Sum(p => p.Value)) : Calc.R(source.UnitCost * qty);
+    }
+
+    /// <summary>The quantity already returned on an original line (posted returns) plus this one must not pass it.</summary>
+    private static async Task CheckReturnLimit(AppDbContext db, DocumentLine source, decimal qty, DocumentType returnType, string name)
+    {
+        var returned = await db.DocumentLines.Where(l => l.SourceLineId == source.Id)
+            .Join(db.Documents.Where(x => x.Type == returnType && x.Status == DocumentStatus.Posted), l => l.DocumentId, x => x.Id, (l, x) => l.BaseQuantity)
+            .SumAsync(q => (decimal?)q) ?? 0;
+        if (returned + qty > source.BaseQuantity) throw new PostingRejected(ResultCode.Rejected, "Err_ReturnExceeds", name);
     }
 
     /// <summary>
