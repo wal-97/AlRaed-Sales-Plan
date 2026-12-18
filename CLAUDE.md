@@ -11,6 +11,7 @@
 dotnet build src/AlRaedSales.slnx
 dotnet test src/AlRaedSales.Tests
 dotnet run --project src/AlRaedSales.UiSmoke
+dotnet run --project src/AlRaedSales.Demo -- seed | scenarios | remove --yes
 dotnet tool restore
 dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/EntityDB
 ```
@@ -26,6 +27,11 @@ dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/Ent
   - يدخل بـ `1`/`1` ثم بكاشير، ويفتح كل شاشة بالوضعين الفاتح والداكن، ويلتقط صورها في `bin/.../ui-smoke/`.
   - يفشل عند: حوار، أو إشعار خطأ، أو استثناء، أو خطأ ربط، أو نص معروض هو اسم نوع برمجي.
   - قاعدته `AlRaedSales_UiSmoke_<guid>` تُحذف دائماً. ولا يقرأ تفضيلات المستخدم ولا يكتبها.
+- **البيانات التجريبية** (`AlRaedSales.Demo`): أداة لا يشغّلها البرنامج، وتعمل على `AlRaedSales_Demo` وحدها.
+  - `seed` ينشئ القاعدة إن لم تكن ويضيف بيانات `demo-data.json` (كل اسم فيه «تجريبي»)، ولا يكررها.
+  - `scenarios` يشغّل سيناريوهات القبول ويطبع الأرقام، ويفحص الدفاتر بعد كل خطوة.
+  - `remove --yes` يحذف القاعدة التجريبية كلها. والدخول إليها من البرنامج: `ALRAED_DATABASE=AlRaedSales_Demo` بـ `demo` / `Demo@1234`.
+- **أزرار الفحص الآلي:** يضغط أزرار كل قسم ويتحقق من نتيجتها، ويكتب جدولها في `ui-smoke/buttons.csv`، ويفشل عند زر يقصّه تخطيطه.
 - **التشغيل على قاعدة أخرى للتجربة:** المتغير `ALRAED_DATABASE` يغيّر اسم القاعدة، ولا يغيّر الإعداد المحفوظ.
 
 ## الطبقات
@@ -38,6 +44,7 @@ dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/Ent
 | `AlRaedSales` | `Web` (WPF بدلاً منها) | النوافذ والصفحات، و`SD` و`SM` |
 | `AlRaedSales.Tests` | `Tests` | اختبارات xUnit: وحدة، وتكامل على قاعدة مؤقتة |
 | `AlRaedSales.UiSmoke` | — | الفحص الآلي للواجهة على سطح مكتب مخفي (برنامج، لا اختبارات xUnit) |
+| `AlRaedSales.Demo` | — | أداة البيانات التجريبية والسيناريوهات على `AlRaedSales_Demo` (برنامج) |
 
 **ممنوع:** أي مرجع من `EntityDB` إلى الواجهة، أو من الاختبارات إلى الواجهة.
 - **الاستثناء الوحيد:** الفحص الآلي للواجهة `AlRaedSales.UiSmoke` يشير إلى الواجهة، ويعمل على سطح مكتب مخفي.

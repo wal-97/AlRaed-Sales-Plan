@@ -1,0 +1,42 @@
+{
+  "marker": "تجريبي",
+  "admin": { "name": "مدير تجريبي", "logName": "demo", "password": "Demo@1234" },
+  "group": "مجموعة تجريبي",
+  "company": "شركة تجريبي",
+  "cashBox": "صندوق تجريبي",
+  "products": [
+    {
+      "name": "شاي تجريبي 500 غم",
+      "kind": "Standard",
+      "units": [
+        { "name": "قطعة", "factor": 1, "barcode": "9990000000011", "retail": 4000, "wholesale": 3600, "installment": 4500, "purchase": 3000 }
+      ],
+      "opening": { "unit": "قطعة", "quantity": 100, "cost": 3000 }
+    },
+    {
+      "name": "بيبسي تجريبي",
+      "kind": "Packaged",
+      "units": [
+        { "name": "قطعة", "factor": 1, "barcode": "9990000000028", "retail": 500, "wholesale": 450, "installment": 550, "purchase": 375 },
+        { "name": "كرتون", "factor": 20, "barcode": "9990000000035", "retail": 9000, "wholesale": 8500, "installment": 10000, "purchase": 7500 },
+        { "name": "درزن", "factor": 80, "barcode": "9990000000042", "retail": 34000, "wholesale": 32000, "installment": 38000, "purchase": 30000 }
+      ],
+      "opening": { "unit": "درزن", "quantity": 10, "cost": 30000 }
+    },
+    {
+      "name": "خدمة توصيل تجريبي",
+      "kind": "Service",
+      "units": [
+        { "name": "خدمة", "factor": 1, "barcode": null, "retail": 5000, "wholesale": 5000, "installment": 5000, "purchase": 0 }
+      ],
+      "opening": null
+    }
+  ],
+  "customers": [
+    { "name": "زبون تجريبي - علي حسن", "phone": "07700000101", "opening": 50000 },
+    { "name": "زبون تجريبي - سارة كريم", "phone": "07700000102", "opening": 0 }
+  ],
+  "suppliers": [
+    { "name": "مورد تجريبي - شركة الرافدين", "phone": "07800000201", "opening": 100000 }
+  ]
+}
