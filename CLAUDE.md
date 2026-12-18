@@ -13,6 +13,7 @@ dotnet test src/AlRaedSales.Tests
 dotnet run --project src/AlRaedSales.UiSmoke
 dotnet run --project src/AlRaedSales.Demo -- seed | scenarios | remove --yes
 dotnet tool restore
+powershell -ExecutionPolicy Bypass -File deploy/publish.ps1   # مجلد البرنامج للتسليم، وملف التثبيت إن وُجد Inno Setup
 dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/EntityDB
 ```
 

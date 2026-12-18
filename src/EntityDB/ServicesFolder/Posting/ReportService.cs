@@ -7,6 +7,20 @@ using Utility;
 namespace EntityDB.ServicesFolder.Posting;
 
 public enum ProfitBy { Invoice = 1, Customer = 2, Product = 3, Warehouse = 4, Company = 5 }
+public enum SalesBy { Day = 1, Month = 2, User = 3, Customer = 4, Product = 5 }
+
+/// <summary>Sales of a period grouped by day, month, user, customer or product, in IQD: sales, returns and their net.
+/// Quantity is in base units and means something only by product. Invoices counts the sales (not returns) in the group.</summary>
+public sealed record SalesRow(string Key, int Invoices, decimal Quantity, decimal Sales, decimal Returns, decimal Net);
+/// <summary>A product ranked by the net base quantity it sold in the period (returns subtract).</summary>
+public sealed record BestSellerRow(int Rank, string Product, decimal Quantity, decimal Net, int Invoices);
+/// <summary>A product with stock in the sellable warehouses and no sale since a date. Value needs CostProfit.View.
+/// Days counts from its last sale, or from when it first came in if it never sold.</summary>
+public sealed record StagnantRow(int ProductId, string Product, decimal Quantity, decimal? Value, DateOnly? LastSale, int? Days);
+/// <summary>The home figures: today's and the month's net sales (IQD) and invoices, the month's profit (null without
+/// CostProfit.View), cash in the cash boxes, what customers owe us and what we owe suppliers, by currency.</summary>
+public sealed record DashboardData(decimal SalesToday, int InvoicesToday, decimal SalesMonth, int InvoicesMonth, decimal? ProfitMonth,
+    decimal CashIqd, decimal CashUsd, decimal CustomersIqd, decimal CustomersUsd, decimal SuppliersIqd, decimal SuppliersUsd);
 
 /// <summary>One account's debt split by age (days since the movements that make it up); OldestDays is the age of the oldest part.</summary>
 public sealed record AgingRow(int AccountId, string Account, AccountKind Kind, string? Phone, Currency Currency, decimal Balance,
@@ -189,6 +203,120 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
             .OrderByDescending(r => r.Profit).ToList();
     }
 
+    /// <summary>Sales grouped by day, month, the user who posted the document, customer or product (no costs: any report viewer).</summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<List<SalesRow>> Sales(SalesBy by, DateOnly from, DateOnly to)
+    {
+        ctx.Require(Permissions.ReportsView);
+        var lines = await SaleLines(from, to);
+        Dictionary<int, string> users = [];
+        if (by == SalesBy.User)
+        {
+            using var db = factory.Create();
+            users = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name);
+        }
+        var rows = lines.GroupBy(l => by switch
+            {
+                SalesBy.Day => l.Date.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture),
+                SalesBy.Month => l.Date.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture),
+                SalesBy.User => l.UserId is { } u ? users.GetValueOrDefault(u, "") : "",
+                SalesBy.Customer => l.Account ?? "",
+                _ => l.Product,
+            })
+            .Select(g =>
+            {
+                var sales = g.Where(x => x.Revenue > 0).Sum(x => x.Revenue);
+                var returns = -g.Where(x => x.Revenue < 0).Sum(x => x.Revenue);
+                return new SalesRow(g.Key, g.Where(x => x.IsOriginalSale).Select(x => x.DocumentId).Distinct().Count(),
+                    g.Sum(x => x.Quantity), sales, returns, sales - returns);
+            });
+        return (by is SalesBy.Day or SalesBy.Month ? rows.OrderBy(r => r.Key) : rows.OrderByDescending(r => r.Net)).ToList();
+    }
+
+    /// <summary>The products that sold the most in the period, by net base quantity, best first.</summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<List<BestSellerRow>> BestSellers(DateOnly from, DateOnly to, int top = 50)
+    {
+        ctx.Require(Permissions.ReportsView);
+        var lines = await SaleLines(from, to);
+        return lines.GroupBy(l => l.Product)
+            .Select(g => (Product: g.Key, Quantity: g.Sum(x => x.Quantity), Net: g.Sum(x => x.Revenue),
+                Invoices: g.Where(x => x.IsOriginalSale).Select(x => x.DocumentId).Distinct().Count()))
+            .Where(x => x.Quantity > 0)
+            .OrderByDescending(x => x.Quantity).ThenByDescending(x => x.Net).Take(top)
+            .Select((x, i) => new BestSellerRow(i + 1, x.Product, x.Quantity, x.Net, x.Invoices))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Stagnant stock for every product, not only those with a stagnation alert on their card: products with stock in the
+    /// sellable warehouses and no posted sale on or after <paramref name="since"/>, the longest idle first.
+    /// </summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<List<StagnantRow>> Stagnant(DateOnly since, DateOnly? today = null)
+    {
+        ctx.Require(Permissions.ReportsView);
+        var day = today ?? DateOnly.FromDateTime(DateTime.Today);
+        var showValue = ctx.Has(Permissions.CostProfitView);
+        using var db = factory.Create();
+        var onHand = await (from b in db.StockBalances
+                            join w in db.Warehouses on b.WarehouseId equals w.Id
+                            join p in db.Products on b.ProductId equals p.Id
+                            where w.Kind == WarehouseKind.Sellable && p.IsActive && p.Kind != ProductKind.Service
+                            group b by new { b.ProductId, p.Name } into g
+                            select new { g.Key.ProductId, g.Key.Name, Quantity = g.Sum(x => x.Quantity), Value = g.Sum(x => x.Value) })
+            .Where(x => x.Quantity > 0).ToListAsync();
+        if (onHand.Count == 0) return [];
+        var ids = onHand.Select(x => x.ProductId).ToList();
+        var lastSale = await (from m in db.StockMovements
+                              join d in db.Documents on m.DocumentId equals d.Id
+                              where ids.Contains(m.ProductId) && d.Type == DocumentType.Sale && d.Status == DocumentStatus.Posted && d.ReversalOfId == null
+                              group d by m.ProductId into g
+                              select new { g.Key, Date = g.Max(x => x.Date) })
+            .ToDictionaryAsync(x => x.Key, x => x.Date);
+        var firstIn = await (from m in db.StockMovements
+                             join d in db.Documents on m.DocumentId equals d.Id
+                             where ids.Contains(m.ProductId) && m.BaseQuantity > 0
+                             group d by m.ProductId into g
+                             select new { g.Key, Date = g.Min(x => x.Date) })
+            .ToDictionaryAsync(x => x.Key, x => x.Date);
+        return onHand
+            .Where(x => !lastSale.TryGetValue(x.ProductId, out var sold) || sold < since)
+            .Select(x =>
+            {
+                DateOnly? last = lastSale.TryGetValue(x.ProductId, out var s) ? s : null;
+                DateOnly? from = last ?? (firstIn.TryGetValue(x.ProductId, out var f) ? f : null);
+                return new StagnantRow(x.ProductId, x.Name, x.Quantity, showValue ? x.Value : null, last,
+                    from is null ? null : day.DayNumber - from.Value.DayNumber);
+            })
+            .OrderByDescending(r => r.Days ?? int.MaxValue).ThenBy(r => r.Product).ToList();
+    }
+
+    /// <summary>The home figures for <paramref name="today"/> and its month; profit only for users who may see costs.</summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<DashboardData> Dashboard(DateOnly? today = null)
+    {
+        ctx.Require(Permissions.ReportsView);
+        var day = today ?? DateOnly.FromDateTime(DateTime.Today);
+        var lines = await SaleLines(new DateOnly(day.Year, day.Month, 1), day);
+        var todayLines = lines.Where(l => l.Date == day).ToList();
+        static int Invoices(IEnumerable<SaleLine> x) => x.Where(l => l.IsOriginalSale).Select(l => l.DocumentId).Distinct().Count();
+        using var db = factory.Create();
+        var balances = await (from b in db.AccountBalances
+                              join a in db.Accounts on b.AccountId equals a.Id
+                              where a.Kind == AccountKind.CashBox || a.Kind == AccountKind.Customer || a.Kind == AccountKind.Supplier
+                              select new { a.Kind, b.Currency, b.Balance }).ToListAsync();
+        decimal Sum(AccountKind kind, Currency c, int sign) =>
+            balances.Where(b => b.Kind == kind && b.Currency == c && sign * b.Balance > 0).Sum(b => sign * b.Balance);
+        return new DashboardData(
+            todayLines.Sum(l => l.Revenue), Invoices(todayLines), lines.Sum(l => l.Revenue), Invoices(lines),
+            ctx.Has(Permissions.CostProfitView) ? lines.Sum(l => l.Revenue - l.Cost) : null,
+            balances.Where(b => b.Kind == AccountKind.CashBox && b.Currency == Currency.IQD).Sum(b => b.Balance),
+            balances.Where(b => b.Kind == AccountKind.CashBox && b.Currency == Currency.USD).Sum(b => b.Balance),
+            Sum(AccountKind.Customer, Currency.IQD, 1), Sum(AccountKind.Customer, Currency.USD, 1),
+            Sum(AccountKind.Supplier, Currency.IQD, -1), Sum(AccountKind.Supplier, Currency.USD, -1));
+    }
+
     [Requires(Permissions.CostProfitView)]
     public async Task<List<LosingRow>> LosingSales(DateOnly from, DateOnly to)
     {
@@ -201,7 +329,7 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
     }
 
     private sealed record SaleLine(int DocumentId, long? InvoiceNumber, DateOnly Date, string? Account, string Product, string? Company,
-        string Warehouse, decimal Quantity, decimal Revenue, decimal Cost, bool IsOriginalSale);
+        string Warehouse, decimal Quantity, decimal Revenue, decimal Cost, bool IsOriginalSale, int? UserId = null);
 
     /// <summary>Sale and sale-return lines in IQD (returns and reversals negative), by document date.</summary>
     private async Task<List<SaleLine>> SaleLines(DateOnly from, DateOnly to)
@@ -228,7 +356,8 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
             foreach (var l in src.Lines)
                 result.Add(new SaleLine(d.Id, invoiceNumber, d.Date, d.Account?.Name, l.Product!.Name, l.Product.Company?.Name,
                     d.Warehouse?.Name ?? "", sign * l.BaseQuantity, sign * Math.Round(l.NetAmount * src.ExchangeRate, 4),
-                    sign * Math.Round(l.UnitCost * l.BaseQuantity, 4), d.Type == DocumentType.Sale && d.ReversalOfId is null && d.Status != DocumentStatus.Reversed));
+                    sign * Math.Round(l.UnitCost * l.BaseQuantity, 4), d.Type == DocumentType.Sale && d.ReversalOfId is null && d.Status != DocumentStatus.Reversed,
+                    d.PostedBy ?? d.CreatedBy));
         }
         return result;
     }

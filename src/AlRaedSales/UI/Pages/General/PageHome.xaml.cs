@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using AlRaedSales.Controls;
 using AlRaedSales.Utils;
 using Domain.Security;
+using Utility;
 using EntityDB.ServicesFolder.Posting;
 using EntityDB.ServicesFolder.UserFolder;
 using Utility.Properties.Langs;
@@ -14,6 +15,7 @@ public partial class PageHome : UserControl
 {
     private readonly QuickAccessDataServices _service = SD.Get<QuickAccessDataServices>();
     private bool _refreshing;
+    private bool _refreshAgain;
     private bool _compact;
 
     public PageHome()
@@ -36,6 +38,64 @@ public partial class PageHome : UserControl
         AlertsStrip.Visibility = Visibility.Visible;
     }
 
+    /// <summary>The home figures: sales today and this month, the month's profit (with CostProfit.View), cash and debts.</summary>
+    private async Task ShowKpis()
+    {
+        Kpis.Visibility = Visibility.Collapsed;
+        if (!SD.User.Has(Permissions.ReportsView)) return;
+        var d = await SD.Get<ReportService>().Dashboard();
+        if (!SD.User.Has(Permissions.ReportsView)) return;
+        Kpis.Children.Clear();
+        string Iqd(decimal v) => AppCulture.FormatMoney(v, Currency.IQD);
+        // Amounts are in dinars like the tables; a dollar part shows under it with its sign.
+        string? Usd(decimal v) => v == 0 ? null : "$ " + AppCulture.FormatMoney(v, Currency.USD);
+        Kpis.Children.Add(Kpi(Lang.Home_SalesToday, Iqd(d.SalesToday), string.Format(Lang.Fmt_Invoices, d.InvoicesToday), "cart", "Primary"));
+        Kpis.Children.Add(Kpi(Lang.Home_SalesMonth, Iqd(d.SalesMonth), string.Format(Lang.Fmt_Invoices, d.InvoicesMonth), "chart", "Info"));
+        if (d.ProfitMonth is { } profit)
+            Kpis.Children.Add(Kpi(Lang.Home_ProfitMonth, Iqd(profit), null, "percent", profit >= 0 ? "Success" : "Danger"));
+        Kpis.Children.Add(Kpi(Lang.Home_Cash, Iqd(d.CashIqd), Usd(d.CashUsd), "wallet", "Success", noteLtr: true));
+        Kpis.Children.Add(Kpi(Lang.Home_CustomersOwe, Iqd(d.CustomersIqd), Usd(d.CustomersUsd), "users", "Warning", noteLtr: true));
+        Kpis.Children.Add(Kpi(Lang.Home_SuppliersOwed, Iqd(d.SuppliersIqd), Usd(d.SuppliersUsd), "truck", "Danger", noteLtr: true));
+        Kpis.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>A figure card: the icon in a tinted square of its colour, the caption, the amount (left to right) and a note
+    /// under it (left to right too when it is a dollar amount).</summary>
+    private static Border Kpi(string caption, string value, string? note, string icon, string accent, bool noteLtr = false)
+    {
+        var glyph = new Icon { Kind = icon, Size = 20 };
+        glyph.SetResourceReference(ForegroundProperty, accent);
+        var tile = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(8), Child = glyph, VerticalAlignment = VerticalAlignment.Top };
+        tile.SetResourceReference(Border.BackgroundProperty, accent + ".Subtle");
+        var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
+        text.Children.Add(Caption(caption));
+        var amount = new TextBlock
+        {
+            Text = value, FontSize = 19, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 0),
+            FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        amount.SetResourceReference(TextBlock.ForegroundProperty, "Text.Primary");
+        text.Children.Add(amount);
+        if (note is not null)
+        {
+            var sub = Caption(note);
+            if (noteLtr)
+            {
+                sub.FlowDirection = FlowDirection.LeftToRight;
+                sub.HorizontalAlignment = HorizontalAlignment.Left;
+            }
+            text.Children.Add(sub);
+        }
+        var dock = new DockPanel();
+        DockPanel.SetDock(tile, Dock.Left);
+        dock.Children.Add(tile);
+        dock.Children.Add(text);
+        var card = new Border { MinHeight = 84, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(14, 12, 14, 12), Child = dock };
+        card.SetResourceReference(StyleProperty, "Card");
+        return card;
+    }
+
     private async void ShowAlerts_Click(object sender, RoutedEventArgs e)
     {
         SD.Main!.OpenPage(SM.Find("rep-stock")!);
@@ -45,7 +105,9 @@ public partial class PageHome : UserControl
 
     public async Task Refresh()
     {
-        if (!IsLoaded || _refreshing) return;
+        if (!IsLoaded) return;
+        // Asked again while a refresh runs (the page shown again after a sale): run once more when it ends.
+        if (_refreshing) { _refreshAgain = true; return; }
         _refreshing = true;
         try
         {
@@ -80,11 +142,17 @@ public partial class PageHome : UserControl
                 QuickCards.Children.Add(empty);
             }
 
+            await ShowKpis();
             await ShowAlerts();
         }
         finally
         {
             _refreshing = false;
+        }
+        if (_refreshAgain)
+        {
+            _refreshAgain = false;
+            await Refresh();
         }
     }
 

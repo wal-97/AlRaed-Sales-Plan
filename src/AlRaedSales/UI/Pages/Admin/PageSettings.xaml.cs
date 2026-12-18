@@ -74,6 +74,56 @@ public partial class PageSettings : UserControl
         TxtStorePhone.Text = store.Phone ?? "";
         TxtStoreAddress.Text = store.Address ?? "";
         TxtStoreFooter.Text = store.InvoiceFooter ?? "";
+        ShowLogo(store.Logo);
+    }
+
+    private byte[]? _logo;
+
+    private void ShowLogo(byte[]? logo)
+    {
+        _logo = logo is { Length: > 0 } ? logo : null;
+        ImgLogo.Source = _logo is null ? null : Picture(_logo);
+        IcoNoLogo.Visibility = _logo is null ? Visibility.Visible : Visibility.Collapsed;
+        BtnRemoveLogo.IsEnabled = _logo is not null;
+    }
+
+    /// <summary>Picks the logo (PNG or JPEG up to 512 KB); it is stored with the shop when Save is pressed.</summary>
+    private void ChooseLogo_Click(object sender, RoutedEventArgs e)
+    {
+        if (Exporter.AskOpenPath(Lang.Dlg_LogoFilter) is not { } path) return;
+        byte[] data;
+        try { data = System.IO.File.ReadAllBytes(path); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            SD.Notify(Lang.Err_FileRead, NotifyKind.Error);
+            return;
+        }
+        if (data.Length == 0 || !StoreProfileDataServices.IsLogo(data))
+        {
+            SD.Notify(Lang.Err_LogoInvalid, NotifyKind.Error);
+            return;
+        }
+        ShowLogo(data);
+    }
+
+    private void RemoveLogo_Click(object sender, RoutedEventArgs e) => ShowLogo(null);
+
+    private static System.Windows.Media.Imaging.BitmapImage? Picture(byte[] data)
+    {
+        try
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = new System.IO.MemoryStream(data);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is NotSupportedException or System.IO.IOException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private async void SaveStore_Click(object sender, RoutedEventArgs e)
@@ -84,6 +134,7 @@ public partial class PageSettings : UserControl
             var r = await SD.Get<StoreProfileDataServices>().Save(new StoreProfile
             {
                 Name = TxtStoreName.Text, Phone = TxtStorePhone.Text, Address = TxtStoreAddress.Text, InvoiceFooter = TxtStoreFooter.Text,
+                Logo = _logo,
             });
             if (!SD.Report(r)) return;
             SD.Main?.RefreshStore();
@@ -91,6 +142,27 @@ public partial class PageSettings : UserControl
         }
         finally { BtnSaveStore.IsEnabled = true; }
     }
+
+    private void DirectPrint_Click(object sender, RoutedEventArgs e)
+    {
+        PrinterPanel.IsEnabled = ChkDirectPrint.IsChecked == true;
+        if (_loading || Headless.Active) return;
+        SD.Prefs.DirectPrint = ChkDirectPrint.IsChecked == true;
+        SD.SavePrefs();
+    }
+
+    private void Printer_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || Headless.Active || CmbPrinter.SelectedItem is not Choice<string?> printer) return;
+        SD.Prefs.PrinterName = printer.Value;
+        SD.SavePrefs();
+    }
+
+    /// <summary>A short page with the shop and today's date, to check the printer and the paper before real documents.</summary>
+    private void TestPrint_Click(object sender, RoutedEventArgs e) =>
+        Printing.Open(Printing.TableHtml(Lang.Btn_TestPrint, DateTime.Now.ToString("yyyy/MM/dd HH:mm", AppCulture.Culture),
+            [Lang.Lbl_Printer, Lang.Settings_Paper],
+            [[(CmbPrinter.SelectedItem as Choice<string?>)?.Text ?? "", EnumText.For(SD.Prefs.PaperSize)]]));
 
     private void Paper_Checked(object sender, RoutedEventArgs e)
     {
@@ -142,6 +214,13 @@ public partial class PageSettings : UserControl
         (p.ThemeMode switch { ThemeMode.Dark => ModeDark, ThemeMode.System => ModeSystem, _ => ModeLight }).IsChecked = true;
         ChkAutoNav.IsChecked = p.NavCollapsed is null;
         (p.PaperSize == PaperSize.Receipt80 ? PaperReceipt : PaperA4).IsChecked = true;
+        ChkDirectPrint.IsChecked = p.DirectPrint;
+        var printers = new List<Choice<string?>> { new(null, Lang.Printer_Default) };
+        printers.AddRange(DirectPrinter.Printers().Select(n => new Choice<string?>(n, n)));
+        CmbPrinter.ItemsSource = printers;
+        CmbPrinter.SelectedValue = printers.Any(x => x.Value == p.PrinterName) ? p.PrinterName : null;
+        if (CmbPrinter.SelectedIndex < 0) CmbPrinter.SelectedIndex = 0;
+        PrinterPanel.IsEnabled = p.DirectPrint;
         _loading = false;
     }
 

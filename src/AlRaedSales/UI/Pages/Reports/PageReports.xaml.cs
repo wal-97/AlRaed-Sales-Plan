@@ -22,6 +22,7 @@ public enum ReportKind
     Sales = 1, Purchases, SaleReturns, PurchaseReturns, Quotations, StockIn, StockOut, Transfers, Damages, Adjustments,
     Receipts, Payments, Expenses, Profit, LosingSales, Statement, Stock, ItemMovement, TrialBalance, Audit,
     AccountOpenings, AccountTransfers, StockAlerts, InstallmentsLate, InstallmentsDue, CashBoxDay, DebtAging,
+    SalesSummary, BestSellers, Stagnant, Incomes,
 }
 
 public sealed record StatementSummaryRow(string Type, int Count, decimal Iqd, decimal Usd);
@@ -51,7 +52,7 @@ public partial class PageReports : UserControl
     /// <summary>Cash boxes first (the main box on top), then customers, suppliers, expenses and system accounts.</summary>
     private static int KindOrder(AccountKind k) => k switch
     {
-        AccountKind.CashBox => 0, AccountKind.Customer => 1, AccountKind.Supplier => 2, AccountKind.Expense => 3, _ => 4,
+        AccountKind.CashBox => 0, AccountKind.Customer => 1, AccountKind.Supplier => 2, AccountKind.Expense => 3, AccountKind.Revenue => 4, _ => 5,
     };
 
     private static readonly Dictionary<ReportKind, DocumentType> DocTypes = new()
@@ -61,6 +62,7 @@ public partial class PageReports : UserControl
         [ReportKind.StockIn] = DocumentType.StockIn, [ReportKind.StockOut] = DocumentType.StockOut, [ReportKind.Transfers] = DocumentType.Transfer,
         [ReportKind.Damages] = DocumentType.Damage, [ReportKind.Adjustments] = DocumentType.StockAdjustment,
         [ReportKind.Receipts] = DocumentType.Receipt, [ReportKind.Payments] = DocumentType.Payment, [ReportKind.Expenses] = DocumentType.Expense,
+        [ReportKind.Incomes] = DocumentType.Income,
         [ReportKind.AccountOpenings] = DocumentType.AccountOpening, [ReportKind.AccountTransfers] = DocumentType.AccountTransfer,
     };
 
@@ -70,14 +72,15 @@ public partial class PageReports : UserControl
         var kinds = group switch
         {
             "lists" => new[] { ReportKind.Sales, ReportKind.Purchases, ReportKind.SaleReturns, ReportKind.PurchaseReturns, ReportKind.Quotations,
-                ReportKind.Receipts, ReportKind.Payments, ReportKind.Expenses, ReportKind.AccountOpenings, ReportKind.AccountTransfers },
+                ReportKind.Receipts, ReportKind.Payments, ReportKind.Expenses, ReportKind.Incomes, ReportKind.AccountOpenings, ReportKind.AccountTransfers },
             // The logs under each menu open on their own documents first.
             "sales-log" => [ReportKind.Sales, ReportKind.SaleReturns, ReportKind.Quotations],
             "purchases-log" => [ReportKind.Purchases, ReportKind.PurchaseReturns],
-            "vouchers-log" => [ReportKind.Receipts, ReportKind.Payments, ReportKind.Expenses, ReportKind.AccountOpenings, ReportKind.AccountTransfers],
-            "stock-log" => [ReportKind.ItemMovement, ReportKind.Stock, ReportKind.StockAlerts, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
+            "vouchers-log" => [ReportKind.Receipts, ReportKind.Payments, ReportKind.Expenses, ReportKind.Incomes, ReportKind.AccountOpenings, ReportKind.AccountTransfers],
+            "stock-log" => [ReportKind.ItemMovement, ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
             "profit" => [ReportKind.Profit, ReportKind.LosingSales],
-            "stock" => [ReportKind.Stock, ReportKind.StockAlerts, ReportKind.ItemMovement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
+            "sales" => [ReportKind.SalesSummary, ReportKind.BestSellers],
+            "stock" => [ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.ItemMovement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
             "accounts" => [ReportKind.Statement, ReportKind.DebtAging, ReportKind.CashBoxDay, ReportKind.TrialBalance],
             "installments" => [ReportKind.InstallmentsLate, ReportKind.InstallmentsDue],
             _ => [ReportKind.Audit],
@@ -85,13 +88,11 @@ public partial class PageReports : UserControl
         TxtTitle.Text = group switch
         {
             "lists" => Lang.Nav_RepLists, "sales-log" or "purchases-log" => Lang.Nav_PreviousLists, "vouchers-log" => Lang.Nav_VouchersLog,
-            "stock-log" => Lang.Nav_StockLog, "installments" => Lang.Nav_RepInstallments, "profit" => Lang.Nav_RepProfit, "stock" => Lang.Nav_RepStock, "accounts" => Lang.Nav_RepAccounts,
+            "stock-log" => Lang.Nav_StockLog, "sales" => Lang.Nav_RepSales, "installments" => Lang.Nav_RepInstallments, "profit" => Lang.Nav_RepProfit, "stock" => Lang.Nav_RepStock, "accounts" => Lang.Nav_RepAccounts,
             _ => Lang.Nav_Audit,
         };
         TxtSubtitle.Text = Lang.Rep_Sub;
         CmbReport.ItemsSource = kinds.Select(k => new Choice<ReportKind>(k, EnumText.For(k))).ToList();
-        CmbBy.ItemsSource = EnumText.Items<ProfitBy>();
-        CmbBy.SelectedValue = ProfitBy.Invoice;
         DpFrom.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         DpTo.SelectedDate = DateTime.Today;
         ExportBar.Source = ScreenTable;
@@ -144,7 +145,20 @@ public partial class PageReports : UserControl
         FCurrency.Visibility = Visibility.Collapsed;
         FProduct.Visibility = k == ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
         FWarehouse.Visibility = k is ReportKind.Stock or ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
-        FBy.Visibility = k == ReportKind.Profit ? Visibility.Visible : Visibility.Collapsed;
+        FBy.Visibility = k is ReportKind.Profit or ReportKind.SalesSummary ? Visibility.Visible : Visibility.Collapsed;
+        // One "grouped by" field: profit groups by invoice, customer, product, warehouse or company; sales by day, month, user, customer or product.
+        if (k == ReportKind.Profit && CmbBy.SelectedValue is not ProfitBy)
+        {
+            CmbBy.ItemsSource = EnumText.Items<ProfitBy>();
+            CmbBy.SelectedValue = ProfitBy.Invoice;
+        }
+        else if (k == ReportKind.SalesSummary && CmbBy.SelectedValue is not SalesBy)
+        {
+            CmbBy.ItemsSource = EnumText.Items<SalesBy>();
+            CmbBy.SelectedValue = SalesBy.Day;
+        }
+        // Stagnant: no sale since the "from" date, so it has no end date.
+        if (k == ReportKind.Stagnant) FTo.Visibility = Visibility.Collapsed;
         // Vouchers have no lines, so the detailed view would be the same list.
         FDetailed.Visibility = isDocs && !DocumentService.IsVoucher(DocTypes[k]) && DocTypes[k] != DocumentType.AccountTransfer
             ? Visibility.Visible : Visibility.Collapsed;
@@ -194,7 +208,10 @@ public partial class PageReports : UserControl
         IList rows = k switch
         {
             _ when DocTypes.TryGetValue(k, out var t) => await _svc.Documents(t, from, to, account, ChkDetailed.IsChecked == true),
-            ReportKind.Profit => await _svc.Profit((ProfitBy)(CmbBy.SelectedValue ?? ProfitBy.Invoice), from, to),
+            ReportKind.Profit => await _svc.Profit(CmbBy.SelectedValue as ProfitBy? ?? ProfitBy.Invoice, from, to),
+            ReportKind.SalesSummary => await SalesRows(from, to),
+            ReportKind.BestSellers => await _svc.BestSellers(from, to),
+            ReportKind.Stagnant => await _svc.Stagnant(from),
             ReportKind.LosingSales => await _svc.LosingSales(from, to),
             ReportKind.Statement when account is not null => await _svc.StatementBothCurrencies(account.Value,
                 allStatementMovements ? null : from, allStatementMovements ? null : to),
@@ -218,6 +235,14 @@ public partial class PageReports : UserControl
             return;
         }
         ShowRows(rows, Lang.Rep_NoResults);
+    }
+
+    private SalesBy _salesShownBy;
+
+    private async Task<IList> SalesRows(DateOnly from, DateOnly to)
+    {
+        _salesShownBy = CmbBy.SelectedValue as SalesBy? ?? SalesBy.Day;
+        return await _svc.Sales(_salesShownBy, from, to);
     }
 
     private void ShowRows(IList? rows, string emptyText)
@@ -331,7 +356,22 @@ public partial class PageReports : UserControl
             e.Cancel = true;
             return;
         }
+        // Base quantities of different products do not add up: the quantity shows only when sales are grouped by product.
+        if (sender is DataGrid { ItemsSource: List<SalesRow> } && name == "Quantity" && _salesShownBy != SalesBy.Product)
+        {
+            e.Cancel = true;
+            return;
+        }
+        // Without CostProfit.View the stagnant stock has no value.
+        if (sender is DataGrid { ItemsSource: List<StagnantRow> } && name == "Value" && !SD.User.Has(Permissions.CostProfitView))
+        {
+            e.Cancel = true;
+            return;
+        }
         e.Column.Header = Lang.ResourceManager.GetString("Col_" + name, Lang.Culture) ?? name;
+        // The sales grouping names its own key column (the day, the month, the user...).
+        if (name == "Key" && sender is DataGrid { ItemsSource: List<SalesRow> })
+            e.Column.Header = EnumText.For(_salesShownBy);
         if (e.PropertyType == typeof(string) && sender is DataGrid { ItemsSource: List<StatementReportRow> })
         {
             // In a statement the note column holds the line state (opening, reversal), beside the document's own text.
@@ -422,6 +462,7 @@ public partial class PageReports : UserControl
     {
         if (_rows is null || _rows.Count == 0) return null;
         var period = Kind == ReportKind.Statement && _allStatementMovements ? Lang.Rep_AllMovements
+            : Kind == ReportKind.Stagnant ? string.Format(Lang.Rep_NoSaleSince, $"{DpFrom.SelectedDate:yyyy/MM/dd}")
             : FFrom.Visibility == Visibility.Visible ? $"{DpFrom.SelectedDate:yyyy/MM/dd} — {DpTo.SelectedDate:yyyy/MM/dd}"
             : $"{DateTime.Today:yyyy/MM/dd}";
         var subtitle = Kind == ReportKind.Statement

@@ -474,6 +474,9 @@ internal sealed partial class Child
             SD.Main.OpenPage(SM.Find(menu)!);
             var page = (PageVoucher)SD.Main.CurrentPage!;
             await Settle(1_000);
+            // The screen may still show a posted voucher (the receipt shot opens the seeded one there): start a new one.
+            Press(ButtonOf(page, Lang.Btn_New));
+            await Settle(500);
             ((ComboBox)page.FindName("CmbAccount")).SelectedValue = account;
             await Settle(500);
             ((TextBox)page.FindName("TxtAmount")).Text = amount.ToString("0");
@@ -519,7 +522,7 @@ internal sealed partial class Child
     /// </summary>
     private async Task ExerciseReports(SmokeData data)
     {
-        foreach (var menu in new[] { "rep-lists", "rep-profit", "rep-stock", "rep-accounts", "rep-installments", "audit" })
+        foreach (var menu in new[] { "rep-lists", "rep-sales", "rep-profit", "rep-stock", "rep-accounts", "rep-installments", "audit" })
         {
             SD.Main!.OpenPage(SM.Find(menu)!);
             var page = (AlRaedSales.UI.Pages.Reports.PageReports)SD.Main.CurrentPage!;

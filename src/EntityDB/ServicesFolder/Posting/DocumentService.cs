@@ -12,6 +12,8 @@ using Utility;
 namespace EntityDB.ServicesFolder.Posting;
 
 public sealed record PostResult(int DocumentId, long Number);
+/// <summary>A sale that would take its customer past the credit limit: the limit, what they owe now and after it, in dinars.</summary>
+public sealed record CreditWarning(decimal Limit, decimal Owed, decimal After);
 
 public sealed record DocRow(int Id, DocumentType Type, DocumentStatus Status, long? Number, DateOnly Date, string? AccountName,
     Currency Currency, decimal Total, decimal Paid, decimal Remaining, int? ReversalOfId, int? SourceDocumentId);
@@ -26,7 +28,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
 {
     private static string[] AllDocPermissions => [.. DocumentPermissions.All];
 
-    public static bool IsVoucher(DocumentType t) => t is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense
+    public static bool IsVoucher(DocumentType t) => t is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense or DocumentType.Income
         or DocumentType.AccountOpening or DocumentType.InstallmentDiscount or DocumentType.AccountTransfer;
 
     private static string? CleanCustomerText(string? value) =>
@@ -260,6 +262,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             DocumentType.Sale or DocumentType.SaleReturn or DocumentType.Quotation or DocumentType.InstallmentDiscount => [AccountKind.Customer],
             DocumentType.Purchase or DocumentType.PurchaseReturn => [AccountKind.Supplier],
             DocumentType.Expense => [AccountKind.Expense],
+            DocumentType.Income => [AccountKind.Revenue],
             DocumentType.Receipt or DocumentType.Payment or DocumentType.AccountOpening =>
                 [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense, AccountKind.CashBox],
             DocumentType.StockIn or DocumentType.StockOut => [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense],
@@ -303,7 +306,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
 
         if (IsVoucher(d.Type))
         {
-            if (d.Type is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense && d.CashBoxId is null)
+            if (d.Type is DocumentType.Receipt or DocumentType.Payment or DocumentType.Expense or DocumentType.Income && d.CashBoxId is null)
                 return Result.Fail(ResultCode.Invalid, "Err_CashBoxRequired");
             if (transfer)
             {
@@ -831,6 +834,10 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
                 gl.Debit(d.AccountId!.Value, c, d.Amount);
                 gl.Credit(d.CashBoxId!.Value, c, d.Amount);
                 break;
+            case DocumentType.Income:
+                gl.Debit(d.CashBoxId!.Value, c, d.Amount);
+                gl.Credit(d.AccountId!.Value, c, d.Amount);
+                break;
             case DocumentType.AccountOpening:
                 gl.Debit(d.AccountId!.Value, c, d.Amount);
                 gl.Credit(Sys(SystemAccounts.OpeningBalances), c, d.Amount);
@@ -1091,6 +1098,32 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         {
             return Result<PostResult>.Fail(r.Code, r.Detail, r.Arg);
         }
+    }
+
+    // ── credit limit ─────────────────────────────────────────────
+
+    /// <summary>
+    /// What a customer would owe, in dinars, once a sale draft is posted, when it leaves part unpaid and that crosses the
+    /// customer's credit limit (dollars at the rate of the document's date; without a rate they are left out). Null when the
+    /// customer has no limit, the sale is paid in full, or the limit holds. The limit warns: posting is not refused.
+    /// </summary>
+    [Requires(Permissions.SalesPost)]
+    public async Task<CreditWarning?> CreditCheck(int draftId)
+    {
+        ctx.Require(Permissions.SalesPost);
+        using var db = factory.Create();
+        var d = await db.Documents.AsNoTracking().Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == draftId);
+        if (d is null || d.Type != DocumentType.Sale || d.Status != DocumentStatus.Draft || d.AccountId is null) return null;
+        var limit = await db.Accounts.Where(a => a.Id == d.AccountId && a.Kind == AccountKind.Customer)
+            .Select(a => a.CreditLimit).SingleOrDefaultAsync();
+        var unpaid = d.LinesNet - d.Paid;
+        if (limit is null || unpaid <= 0) return null;
+        var rate = await rates.RateOn(d.Date) ?? 0;
+        decimal Iqd(Currency c, decimal v) => c == Currency.USD ? v * rate : v;
+        var owed = (await db.AccountBalances.AsNoTracking().Where(b => b.AccountId == d.AccountId).ToListAsync())
+            .Sum(b => Iqd(b.Currency, b.Balance));
+        var after = owed + Iqd(d.Currency, unpaid);
+        return after > limit ? new CreditWarning(limit.Value, Math.Round(owed, 0), Math.Round(after, 0)) : null;
     }
 
     // ── quotations ───────────────────────────────────────────────

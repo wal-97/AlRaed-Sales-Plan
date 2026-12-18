@@ -24,7 +24,7 @@ public partial class AppDbContext
 
     /// <summary>Fields never shown: keys, links by id, stored secrets and bookkeeping columns.</summary>
     private static readonly HashSet<string> Hidden =
-        ["Id", "PasswordHash", "PasswordSalt", "PasswordIterations", "CreatedAt", "SystemCode", "IsSystem", "Data"];
+        ["Id", "PasswordHash", "PasswordSalt", "PasswordIterations", "CreatedAt", "SystemCode", "IsSystem", "Data", "Logo"];
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

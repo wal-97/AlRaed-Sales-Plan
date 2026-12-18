@@ -65,6 +65,56 @@ public class ReportAdditionsTests : BooksTest
     }
 
     [Fact]
+    public async Task Sales_reports_and_the_home_figures_net_the_reversals()
+    {
+        var (a, aUnit, _) = await Product("Fast item");
+        var (b, bUnit, _) = await Product("Slow item");
+        var (idle, idleUnit, _) = await Product("Idle item");
+        await Purchase(a, aUnit, 100);
+        await Purchase(b, bUnit, 100);
+        await Purchase(idle, idleUnit, 7);
+        var before = await Reports.Dashboard();
+
+        await Sale(a, aUnit, 10);   // 15,000
+        await Sale(b, bUnit, 4);    //  6,000
+        await Sale(a, aUnit, 3);    //  4,500
+        var wrong = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh,
+            PriceLevel = PriceLevel.Retail, Lines = [Line(b, bUnit, 1, 1_500)] });
+        Assert.True((await Svc<DocumentService>().Reverse(wrong, "wrong item", Guid.NewGuid().ToString("N"))).IsOk);
+        await AssertBooks();
+
+        var byProduct = await Reports.Sales(SalesBy.Product, Today, Today);
+        var fast = Assert.Single(byProduct, r => r.Key == "Fast item");
+        Assert.Equal((2, 13m, 19_500m, 0m, 19_500m), (fast.Invoices, fast.Quantity, fast.Sales, fast.Returns, fast.Net));
+        var slow = Assert.Single(byProduct, r => r.Key == "Slow item");
+        Assert.Equal((1, 4m, 7_500m, 1_500m, 6_000m), (slow.Invoices, slow.Quantity, slow.Sales, slow.Returns, slow.Net));
+        Assert.Equal("Fast item", byProduct[0].Key); // the highest net first
+
+        var byUser = Assert.Single(await Reports.Sales(SalesBy.User, Today, Today));
+        Assert.Equal((3, 25_500m), (byUser.Invoices, byUser.Net));
+        Assert.False(string.IsNullOrEmpty(byUser.Key));
+        var byDay = Assert.Single(await Reports.Sales(SalesBy.Day, Today, Today));
+        Assert.Equal(Today.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture), byDay.Key);
+
+        var best = await Reports.BestSellers(Today, Today);
+        Assert.Equal([(1, "Fast item", 13m), (2, "Slow item", 4m)], best.Select(r => (r.Rank, r.Product, r.Quantity)));
+
+        var after = await Reports.Dashboard();
+        Assert.Equal(25_500m, after.SalesToday - before.SalesToday);
+        Assert.Equal(3, after.InvoicesToday - before.InvoicesToday);
+        Assert.Equal(25_500m - 17 * 1_000m, after.ProfitMonth - before.ProfitMonth);
+        Assert.Equal(25_500m, after.CustomersIqd - before.CustomersIqd);
+        Assert.True(after.SuppliersIqd >= 207_000m);
+
+        // Never sold: stagnant since it came in. Sold today: stagnant only for a date after today.
+        var stagnant = await Reports.Stagnant(Today);
+        var idleRow = Assert.Single(stagnant, r => r.ProductId == idle);
+        Assert.Equal((7m, 7_000m, (DateOnly?)null, (int?)0), (idleRow.Quantity, idleRow.Value, idleRow.LastSale, idleRow.Days));
+        Assert.DoesNotContain(stagnant, r => r.ProductId == a);
+        Assert.Contains(await Reports.Stagnant(Today.AddDays(1)), r => r.ProductId == a && r.LastSale == Today);
+    }
+
+    [Fact]
     public async Task Stock_alerts_follow_the_limits_on_the_card()
     {
         var (low, lowUnit, _) = await Product("Low item");

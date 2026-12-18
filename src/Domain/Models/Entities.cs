@@ -162,6 +162,9 @@ public class Account
     public string? Address { get; set; }
     public string? Notes { get; set; }
     public PriceLevel? DefaultPriceLevel { get; set; }
+    /// <summary>A customer's credit limit in dinars (dollars counted at the day's rate); null = no limit. Crossing it warns
+    /// before posting, it does not block.</summary>
+    public decimal? CreditLimit { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
@@ -174,6 +177,8 @@ public class StoreProfile
     public string? Address { get; set; }
     /// <summary>A short line printed under every document, such as a return policy or a thank-you note.</summary>
     public string? InvoiceFooter { get; set; }
+    /// <summary>The shop's logo (PNG or JPEG, at most 512 KB), printed at the top of documents and reports; null = none.</summary>
+    public byte[]? Logo { get; set; }
 }
 
 public class ExchangeRate

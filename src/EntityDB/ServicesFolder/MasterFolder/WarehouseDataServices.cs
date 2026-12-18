@@ -134,6 +134,7 @@ public sealed class AccountDataServices(AppDbContextFactory factory, UserContext
         if (input is null || string.IsNullOrWhiteSpace(input.Name)) return Result<int>.Fail(ResultCode.Invalid, "Err_NameRequired");
         if (!Enum.IsDefined(input.Kind) || (input.Id == 0 && input.Kind == AccountKind.System))
             return Result<int>.Fail(ResultCode.Invalid, "Err_AccountKindRequired");
+        if (input.CreditLimit < 0) return Result<int>.Fail(ResultCode.Invalid, "Err_NegativeAmount");
 
         using var db = factory.Create();
         var e = input.Id == 0 ? db.Accounts.Add(new Account()).Entity : await db.Accounts.FindAsync(input.Id);
@@ -151,6 +152,8 @@ public sealed class AccountDataServices(AppDbContextFactory factory, UserContext
         e.Address = Clean(input.Address);
         e.Notes = Clean(input.Notes);
         e.DefaultPriceLevel = input.Kind == AccountKind.Customer ? input.DefaultPriceLevel : null;
+        // Only customers have a limit; zero or empty means none.
+        e.CreditLimit = input.Kind == AccountKind.Customer && input.CreditLimit > 0 ? input.CreditLimit : null;
         e.IsActive = input.IsActive;
         return Persist.WithId(await Persist.Save(db), e.Id);
     }

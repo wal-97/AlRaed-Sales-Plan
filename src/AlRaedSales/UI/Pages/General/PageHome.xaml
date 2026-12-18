@@ -30,6 +30,9 @@
             </DockPanel>
 
             <DockPanel Grid.Row="1">
+                <!-- Today's and the month's figures, for users who may see reports. -->
+                <!-- Three even columns; the negative end margin takes back the gap after the last column. -->
+                <UniformGrid x:Name="Kpis" DockPanel.Dock="Top" Columns="3" Margin="0,0,-12,2" Visibility="Collapsed" />
                 <!-- Stock alerts from the product cards: shown only when there is something to act on. -->
                 <Border x:Name="AlertsStrip" DockPanel.Dock="Top" Style="{StaticResource Panel.Tint}" Margin="0,0,0,14" Padding="12,8"
                         Visibility="Collapsed">

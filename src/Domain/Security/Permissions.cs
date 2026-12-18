@@ -46,7 +46,7 @@ public static class DocumentPermissions
         Utility.DocumentType.OpeningStock or Utility.DocumentType.StockIn or Utility.DocumentType.StockOut or Utility.DocumentType.Transfer
             or Utility.DocumentType.Damage or Utility.DocumentType.StockAdjustment => Permissions.StockPost,
         Utility.DocumentType.Receipt => Permissions.ReceiptPost,
-        Utility.DocumentType.Payment or Utility.DocumentType.Expense or Utility.DocumentType.AccountOpening => Permissions.VouchersPost,
+        Utility.DocumentType.Payment or Utility.DocumentType.Expense or Utility.DocumentType.Income or Utility.DocumentType.AccountOpening => Permissions.VouchersPost,
         Utility.DocumentType.InstallmentPlan => Permissions.InstallmentsManage,
         Utility.DocumentType.InstallmentDiscount => Permissions.InstallmentsDiscount,
         Utility.DocumentType.AccountTransfer => Permissions.AccountTransferPost,

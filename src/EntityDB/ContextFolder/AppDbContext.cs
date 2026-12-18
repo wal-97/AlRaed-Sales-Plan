@@ -160,6 +160,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.HasIndex(x => x.SystemCode).IsUnique().HasFilter("[SystemCode] IS NOT NULL");
             e.Property(x => x.Phone).HasMaxLength(40);
             e.Property(x => x.Notes).HasMaxLength(1000);
+            e.ToTable(t => t.HasCheckConstraint("CK_Accounts_CreditLimit", "[CreditLimit] IS NULL OR [CreditLimit] >= 0"));
         });
 
         m.Entity<StoreProfile>(e =>

@@ -28,6 +28,7 @@ public sealed class StoreProfileDataServices(AppDbContextFactory factory, UserCo
         if ((name.Length > 200) || (input.Phone?.Trim().Length ?? 0) > 50 || (input.Address?.Trim().Length ?? 0) > 400
             || (input.InvoiceFooter?.Trim().Length ?? 0) > 500)
             return Result.Fail(ResultCode.Invalid, "Err_FieldTooLong");
+        if (input.Logo is { } logo && !IsLogo(logo)) return Result.Fail(ResultCode.Invalid, "Err_LogoInvalid");
 
         using var db = factory.Create();
         var e = await db.StoreProfiles.FindAsync(ProfileId);
@@ -36,8 +37,15 @@ public sealed class StoreProfileDataServices(AppDbContextFactory factory, UserCo
         e.Phone = Clean(input.Phone);
         e.Address = Clean(input.Address);
         e.InvoiceFooter = Clean(input.InvoiceFooter);
+        e.Logo = input.Logo is { Length: > 0 } ? input.Logo : null;
         return await Persist.Save(db);
     }
+
+    public const int MaxLogoBytes = 512 * 1024;
+
+    /// <summary>A PNG or JPEG picture (by its first bytes) of at most 512 KB; an empty array clears the logo.</summary>
+    public static bool IsLogo(byte[] data) => data.Length == 0 || (data.Length <= MaxLogoBytes
+        && (data.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }) || data.AsSpan().StartsWith(new byte[] { 0xFF, 0xD8, 0xFF })));
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

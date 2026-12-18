@@ -59,6 +59,7 @@ public partial class PageVoucher : UserControl, IDirtyAware
             DocumentType.Receipt => Lang.Vch_From,
             DocumentType.Payment => Lang.Vch_To,
             DocumentType.Expense => Lang.Vch_ExpenseAccount,
+            DocumentType.Income => Lang.Vch_RevenueAccount,
             _ => Lang.Lbl_Account,
         };
         LblAmount.Text = type == DocumentType.AccountOpening ? Lang.Vch_OpeningAmount : Lang.Lbl_Amount;
@@ -122,6 +123,7 @@ public partial class PageVoucher : UserControl, IDirtyAware
             AccountKind[] kinds = _type switch
             {
                 DocumentType.Expense => [AccountKind.Expense],
+                DocumentType.Income => [AccountKind.Revenue],
                 DocumentType.InstallmentDiscount => [AccountKind.Customer],
                 DocumentType.AccountOpening => [AccountKind.Customer, AccountKind.Supplier, AccountKind.CashBox, AccountKind.Expense],
                 _ => [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense],

@@ -16,6 +16,10 @@ public sealed class UiPreferences
     public bool? NavCollapsed { get; set; }
     /// <summary>Printing paper of this device (A4 or an 80 mm receipt printer).</summary>
     public PaperSize PaperSize { get; set; } = PaperSize.A4;
+    /// <summary>Print straight to the printer, without the browser and its print dialog.</summary>
+    public bool DirectPrint { get; set; }
+    /// <summary>The printer for direct printing; null = this device's default printer.</summary>
+    public string? PrinterName { get; set; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

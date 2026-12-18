@@ -29,6 +29,7 @@ public partial class PageAccounts : UserControl, IDirtyAware
             AccountKind.Supplier => Lang.Nav_Suppliers,
             AccountKind.CashBox => Lang.Nav_CashBoxes,
             AccountKind.Expense => Lang.Nav_Expenses,
+            AccountKind.Revenue => Lang.Nav_Revenues,
             _ => Lang.Nav_SystemAccounts,
         };
         Layout.Subtitle = kind == AccountKind.System ? Lang.Sub_SystemAccounts : Lang.Sub_Accounts;
@@ -89,7 +90,7 @@ public partial class PageAccounts : UserControl, IDirtyAware
     {
         _current = null;
         Layout.FormTitle = Lang.Form_New;
-        TxtName.Text = TxtPhone.Text = TxtAddress.Text = TxtNotes.Text = "";
+        TxtName.Text = TxtPhone.Text = TxtAddress.Text = TxtNotes.Text = TxtCreditLimit.Text = "";
         CmbPriceLevel.SelectedIndex = 0;
         ChkActive.IsChecked = true;
         ChkActive.IsEnabled = true;
@@ -110,6 +111,7 @@ public partial class PageAccounts : UserControl, IDirtyAware
         TxtAddress.Text = a.Address ?? "";
         TxtNotes.Text = a.Notes ?? "";
         if (a.DefaultPriceLevel is null) CmbPriceLevel.SelectedIndex = 0; else CmbPriceLevel.SelectedValue = a.DefaultPriceLevel;
+        TxtCreditLimit.Text = a.CreditLimit is { } limit ? Numbers.Edit(limit) : "";
         ChkActive.IsChecked = a.IsActive;
         ChkActive.IsEnabled = !a.IsSystem;
         BtnDelete.IsEnabled = !a.IsSystem;
@@ -120,11 +122,23 @@ public partial class PageAccounts : UserControl, IDirtyAware
     private async Task Save()
     {
         if (_current is null && _kind == AccountKind.System) return;
+        decimal? creditLimit = null;
+        if (!string.IsNullOrWhiteSpace(TxtCreditLimit.Text))
+        {
+            if (!Numbers.TryParse(TxtCreditLimit.Text, out var limit))
+            {
+                SD.Notify(Lang.Err_NumberFormat, NotifyKind.Error);
+                TxtCreditLimit.Focus();
+                return;
+            }
+            creditLimit = limit;
+        }
         var r = await _svc.Save(new Account
         {
             Id = _current?.Id ?? 0, Name = TxtName.Text, Kind = _current?.Kind ?? _kind, Phone = TxtPhone.Text,
             Address = TxtAddress.Text, Notes = TxtNotes.Text,
             DefaultPriceLevel = _kind == AccountKind.Customer || _current?.Kind == AccountKind.Customer ? (PriceLevel?)CmbPriceLevel.SelectedValue : null,
+            CreditLimit = creditLimit,
             IsActive = ChkActive.IsChecked == true,
         });
         if (!SD.Report(r, Lang.Msg_Saved)) return;

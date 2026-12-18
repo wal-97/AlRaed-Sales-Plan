@@ -32,13 +32,22 @@ public static class Printing
           + " th,td{padding:3px 2px} .totals{width:100%} @media print{body{margin:0}}"
         : BaseCss;
 
-    /// <summary>The shop's name (or the program's, until it is set), with its phone and address under it.</summary>
+    /// <summary>The shop's name (or the program's, until it is set), with its phone and address under it, beside its logo.</summary>
     private static string StoreHeader()
     {
-        var sb = new StringBuilder($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
+        var sb = new StringBuilder($"<div style=\"display:flex;align-items:center;gap:12px\">{Logo(56)}<div>");
+        sb.Append($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
         var contact = string.Join(" · ", new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
         if (contact.Length > 0) sb.Append($"<div class=\"muted\">{E(contact)}</div>");
-        return sb.ToString();
+        return sb.Append("</div></div>").ToString();
+    }
+
+    /// <summary>The shop's logo as an inline picture at most <paramref name="height"/> pixels high; empty when there is none.</summary>
+    private static string Logo(int height, string style = "")
+    {
+        if (Store.Logo is not { Length: > 0 } logo) return "";
+        var mime = logo[0] == 0x89 ? "image/png" : "image/jpeg";
+        return $"<img src=\"data:{mime};base64,{Convert.ToBase64String(logo)}\" alt=\"\" style=\"max-height:{height}px;max-width:{height * 3}px;{style}\">";
     }
 
 
@@ -162,11 +171,11 @@ public static class Printing
     {
         var sb = new StringBuilder(Head(d, InvoiceCss));
         var contact = string.Join(" · ", new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
-        sb.Append("<div class=\"top\"><div>")
+        sb.Append($"<div class=\"top\"><div style=\"display:flex;gap:14px;align-items:flex-start\">{Logo(70)}<div>")
           .Append($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>")
           .Append(contact.Length > 0 ? $"<div class=\"muted\">{E(contact)}</div>" : "")
           .Append(d.ReversalOfId is not null ? $"<div style=\"margin-top:6px\"><span class=\"badge\">{E(Lang.Doc_StatusReversed)}</span></div>" : "")
-          .Append("</div><div class=\"docbox\">")
+          .Append("</div></div><div class=\"docbox\">")
           .Append($"<div class=\"title\">{E(EnumText.For(d.Type))}</div><table>")
           .Append($"<tr><td>{E(Lang.Col_Number)}</td><td class=\"num\">{d.Number}</td></tr>")
           .Append($"<tr><td>{E(Lang.Lbl_Date)}</td><td class=\"num\">{d.Date:yyyy/MM/dd}</td></tr>")
@@ -213,7 +222,8 @@ public static class Printing
     private static string ReceiptHtml(Document d)
     {
         var sb = new StringBuilder(Head(d, ReceiptCss));
-        sb.Append($"<div class=\"c\"><h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
+        // A thermal printer prints in black only: the logo is printed in greys.
+        sb.Append($"<div class=\"c\">{Logo(54, "display:block;margin:0 auto 4px;filter:grayscale(1)")}<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
         foreach (var x in new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x))) sb.Append($"<div>{E(x)}</div>");
         sb.Append("</div><div class=\"rule\"></div>")
           .Append($"<div class=\"row title\"><span>{E(EnumText.For(d.Type))}</span><span class=\"num\">#{d.Number}</span></div>")
@@ -302,6 +312,32 @@ public static class Printing
         var path = Path.Combine(dir, $"print-{DateTime.Now:yyyyMMdd-HHmmss-fff}.html");
         File.WriteAllText(path, html, new UTF8Encoding(true));
         if (Headless.Active) return; // the smoke check keeps the page and opens no browser
-        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        if (SD.Prefs.DirectPrint)
+        {
+            _ = PrintDirect(html, path);
+            return;
+        }
+        OpenInBrowser(path);
+    }
+
+    private static void OpenInBrowser(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+
+    /// <summary>Sends the page to the chosen printer; if that fails (no printer, no WebView2), the browser opens as before.</summary>
+    private static async Task PrintDirect(string html, string path)
+    {
+        try
+        {
+            if (await DirectPrinter.Print(html, SD.Prefs.PrinterName, SD.Prefs.PaperSize == PaperSize.Receipt80))
+            {
+                SD.Notify(Lang.Msg_SentToPrinter, NotifyKind.Success);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex);
+        }
+        SD.Notify(Lang.Err_DirectPrintFailed, NotifyKind.Info);
+        OpenInBrowser(path);
     }
 }

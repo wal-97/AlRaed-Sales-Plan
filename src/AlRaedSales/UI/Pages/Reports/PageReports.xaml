@@ -32,6 +32,10 @@
                     <Setter Property="Background" Value="{DynamicResource Danger.Subtle}" />
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource Danger}" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static u:AccountKind.Revenue}">
+                    <Setter Property="Background" Value="{DynamicResource Primary.Subtle}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Primary}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <DataTemplate x:Key="AccountItem">

@@ -34,6 +34,10 @@ namespace EntityDB.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<decimal?>("CreditLimit")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int?>("DefaultPriceLevel")
                         .HasColumnType("int");
 
@@ -72,7 +76,10 @@ namespace EntityDB.Migrations
                     b.HasIndex("Kind", "Name")
                         .IsUnique();
 
-                    b.ToTable("Accounts");
+                    b.ToTable("Accounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Accounts_CreditLimit", "[CreditLimit] IS NULL OR [CreditLimit] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Models.AccountBalance", b =>
@@ -1146,6 +1153,9 @@ namespace EntityDB.Migrations
                     b.Property<string>("InvoiceFooter")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("Logo")
+                        .HasColumnType("varbinary(max)");
 
                     b.Property<string>("Name")
                         .IsRequired()

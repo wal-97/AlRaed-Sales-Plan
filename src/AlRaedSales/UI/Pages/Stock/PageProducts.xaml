@@ -88,9 +88,10 @@
                                 <ColumnDefinition Width="92" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Static l:Lang.Lbl_CostMethod}" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static l:Lang.Lbl_CostMethod}" Style="{StaticResource Text.Label}" VerticalAlignment="Center"
+                                       ToolTip="{x:Static l:Lang.Hint_CostMethod}" />
                             <ComboBox x:Name="CmbCostMethod" Grid.Column="1" DisplayMemberPath="Text" SelectedValuePath="Value"
-                                      SelectionChanged="CostMethod_Changed" />
+                                      ToolTip="{x:Static l:Lang.Hint_CostMethod}" SelectionChanged="CostMethod_Changed" />
                         </Grid>
                         <Grid x:Name="PurchaseCurrencyPanel" Margin="0,6,0,0">
                             <Grid.ColumnDefinitions>
@@ -455,6 +456,17 @@
                 </TabItem>
             </TabControl>
         </c:DefinitionLayout.Form>
+        <!-- Under the card like every other definition screen: save and new at the start, delete apart at the end. -->
+        <c:DefinitionLayout.FormActions>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static l:Lang.Btn_Delete}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash"
+                        Margin="0" Click="Delete_Click" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{x:Static l:Lang.Btn_Save}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
+                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
+                </StackPanel>
+            </DockPanel>
+        </c:DefinitionLayout.FormActions>
         <c:DefinitionLayout.Toolbar>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -481,16 +493,7 @@
             </DataGrid>
         </c:DefinitionLayout.List>
         <c:DefinitionLayout.Footer>
-            <DockPanel>
-                <TextBlock x:Name="TxtCount" DockPanel.Dock="Left" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
-                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
-                    <Button Content="{x:Static l:Lang.Btn_Save}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="save"
-                            c:Ui.Hint="Ctrl+S" Click="Save_Click" />
-                    <Button Content="{x:Static l:Lang.Btn_Delete}" Style="{StaticResource Btn.DangerSolid}" c:Ui.Icon="trash"
-                            Margin="0" Click="Delete_Click" />
-                </StackPanel>
-            </DockPanel>
+            <TextBlock x:Name="TxtCount" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
         </c:DefinitionLayout.Footer>
     </c:DefinitionLayout>
 </UserControl>

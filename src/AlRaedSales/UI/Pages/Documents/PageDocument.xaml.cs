@@ -230,10 +230,11 @@ public partial class PageDocument : UserControl, IDirtyAware
             TxtBarcode.Visibility = Visibility.Collapsed;
             EntryBarcodeColumn.Width = new GridLength(0);
             FEntryQuantity.Visibility = FEntryPrice.Visibility = FEntryDiscount.Visibility = FEntryTotal.Visibility = Visibility.Visible;
+            // Short texts: the kind box beside the line discount is narrow.
             CmbEntryDiscountKind.ItemsSource = new[]
             {
-                new Choice<bool>(false, Lang.Doc_DiscountAmount),
-                new Choice<bool>(true, Lang.Doc_DiscountPercent),
+                new Choice<bool>(false, Lang.Doc_DiscountAmountShort),
+                new Choice<bool>(true, Lang.Doc_DiscountPercentShort),
             };
             CmbEntryDiscountKind.SelectedValue = false;
         }
@@ -1452,6 +1453,11 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (!Editable) return;
         var id = await SaveDraft(notify: false);
         if (id is null) return;
+        // A sale on credit past the customer's limit asks first; the limit warns, it does not block.
+        if (_type == DocumentType.Sale && await _docs.CreditCheck(id.Value) is { } over
+            && !DialogWindow.Confirm(string.Format(Lang.Ask_CreditLimit, AppCulture.FormatMoney(over.Limit, Currency.IQD),
+                AppCulture.FormatMoney(over.Owed, Currency.IQD), AppCulture.FormatMoney(over.After, Currency.IQD))))
+            return;
         _postKey ??= Guid.NewGuid().ToString("N");
         BtnPost.IsEnabled = false;
         BtnPlan.IsEnabled = false;
@@ -1460,6 +1466,8 @@ public partial class PageDocument : UserControl, IDirtyAware
             var r = await _docs.Post(id.Value, _postKey);
             if (!SD.Report(r)) return;
             SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number), NotifyKind.Success);
+            // A sale's button reads "receive and print": the posted invoice is printed from the stored document.
+            if (_type == DocumentType.Sale && await _docs.Get(id.Value) is { } posted) Printing.Open(Printing.DocumentHtml(posted));
             await LoadHelper();
             if (openPlan) await OpenInstallmentPlan(id.Value);
             NewDocument();
