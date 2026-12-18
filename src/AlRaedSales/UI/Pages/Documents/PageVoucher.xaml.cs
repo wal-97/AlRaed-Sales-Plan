@@ -54,7 +54,7 @@ public partial class PageVoucher : UserControl, IDirtyAware
         _type = type;
         TxtTitle.Text = EnumText.For(type);
         TxtSubtitle.Text = Lang.ResourceManager.GetString("DocSub_" + type, Lang.Culture) ?? "";
-        LblAccount.Text = type switch
+        FAccount.Label = type switch
         {
             DocumentType.Receipt => Lang.Vch_From,
             DocumentType.Payment => Lang.Vch_To,
@@ -62,13 +62,13 @@ public partial class PageVoucher : UserControl, IDirtyAware
             DocumentType.Income => Lang.Vch_RevenueAccount,
             _ => Lang.Lbl_Account,
         };
-        LblAmount.Text = type == DocumentType.AccountOpening ? Lang.Vch_OpeningAmount : Lang.Lbl_Amount;
+        FAmount.Label = type == DocumentType.AccountOpening ? Lang.Vch_OpeningAmount : Lang.Lbl_Amount;
         FCashBox.Visibility = type is DocumentType.AccountOpening or DocumentType.InstallmentDiscount ? Visibility.Collapsed : Visibility.Visible;
         FSource.Visibility = type == DocumentType.InstallmentDiscount ? Visibility.Visible : Visibility.Collapsed;
         if (IsTransfer)
         {
-            LblAccount.Text = Lang.Vch_FromAccount;
-            LblAmount.Text = Lang.Lbl_AmountIqd;
+            FAccount.Label = Lang.Vch_FromAccount;
+            FAmount.Label = Lang.Lbl_AmountIqd;
             FCashBox.Visibility = FCurrency.Visibility = Visibility.Collapsed;
             FTarget.Visibility = FUsdAmount.Visibility = Visibility.Visible;
             BalanceFooter.Visibility = Visibility.Collapsed;
@@ -90,7 +90,6 @@ public partial class PageVoucher : UserControl, IDirtyAware
             Grid.SetColumn(PreviousDocumentsPanel, 0);
             Grid.SetColumnSpan(PreviousDocumentsPanel, 3);
         }
-        BtnReverse.Visibility = SD.User.Has(Permissions.PostingCancel) ? Visibility.Visible : Visibility.Collapsed;
         CmbCurrency.ItemsSource = EnumText.Items<Currency>();
 
         AllocGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Vch_Invoice, Binding = new Binding(nameof(AllocVm.Caption)), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
@@ -222,10 +221,14 @@ public partial class PageVoucher : UserControl, IDirtyAware
         foreach (var c in new Control[] { CmbAccount, CmbTarget, CmbCashBox, CmbCurrency, CmbSource, DpDate, TxtAmount, TxtUsdAmount, TxtNotes })
             c.IsEnabled = editable;
         AllocGrid.IsReadOnly = !editable;
-        BtnPost.IsEnabled = BtnSave.IsEnabled = editable;
-        BtnDelete.Visibility = editable && _doc is not null ? Visibility.Visible : Visibility.Collapsed;
-        BtnReverse.IsEnabled = _doc?.Status == DocumentStatus.Posted && _doc.ReversalOfId is null;
-        BtnPrint.IsEnabled = _doc?.Status is DocumentStatus.Posted or DocumentStatus.Reversed;
+        // Only the actions that work for the voucher as it is show (no disabled buttons left on the bar).
+        var posted = _doc?.Status is DocumentStatus.Posted or DocumentStatus.Reversed;
+        Show(BtnPost, editable);
+        Show(BtnSave, editable);
+        Show(BtnDelete, editable && _doc is not null);
+        Show(BtnReverse, SD.User.Has(Permissions.PostingCancel) && _doc?.Status == DocumentStatus.Posted && _doc.ReversalOfId is null);
+        Show(BtnPrint, posted && SD.User.Has(Permissions.Print));
+        Show(BtnPdf, posted && SD.User.Has(Permissions.Export));
         TxtNumber.Text = _doc?.Number is null ? "" : $"#{_doc.Number}";
         var (text, fg, bg) = _doc?.Status switch
         {
@@ -493,6 +496,16 @@ public partial class PageVoucher : UserControl, IDirtyAware
     {
         if (_doc is not null) Printing.Open(Printing.DocumentHtml(_doc));
     }
+
+    private async void Pdf_Click(object sender, RoutedEventArgs e)
+    {
+        if (_doc is null) return;
+        BtnPdf.IsEnabled = false;
+        try { await Exporter.SavePdf(Printing.DocumentHtml(_doc), $"{EnumText.For(_doc.Type)} #{_doc.Number}"); }
+        finally { BtnPdf.IsEnabled = true; }
+    }
+
+    private static void Show(UIElement e, bool show) => e.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
 
     private async void Docs_DoubleClick(object sender, MouseButtonEventArgs e)
     {

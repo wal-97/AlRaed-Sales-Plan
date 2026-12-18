@@ -39,69 +39,33 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="user" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock x:Name="LblAccount" Text="{x:Static l:Lang.Lbl_Account}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    <c:Field x:Name="FAccount" Icon="user" Label="{x:Static l:Lang.Lbl_Account}" Margin="4,6">
                         <ComboBox x:Name="CmbAccount" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
-                    </StackPanel>
-                    <StackPanel x:Name="FTarget" Margin="4" Visibility="Collapsed">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="users" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Vch_ToAccount}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field x:Name="FTarget" Visibility="Collapsed" Icon="users" Label="{x:Static l:Lang.Vch_ToAccount}" Margin="4,6">
                         <ComboBox x:Name="CmbTarget" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Account_Changed" />
-                    </StackPanel>
-                    <StackPanel x:Name="FCashBox" Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="wallet" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Lbl_CashBox}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field x:Name="FCashBox" Icon="wallet" Label="{x:Static l:Lang.Lbl_CashBox}" Margin="4,6">
                         <ComboBox x:Name="CmbCashBox" DisplayMemberPath="Name" SelectedValuePath="Id" />
-                    </StackPanel>
-                    <StackPanel x:Name="FSource" Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="layers" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Lbl_SourceDocument}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field x:Name="FSource" Icon="layers" Label="{x:Static l:Lang.Lbl_SourceDocument}" Margin="4,6">
                         <ComboBox x:Name="CmbSource" DisplayMemberPath="Text" SelectedValuePath="Value" />
-                    </StackPanel>
-                    <StackPanel x:Name="FCurrency" Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Lbl_Currency}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field x:Name="FCurrency" Icon="currency" Label="{x:Static l:Lang.Lbl_Currency}" Margin="4,6">
                         <ComboBox x:Name="CmbCurrency" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Account_Changed" />
-                    </StackPanel>
-                    <StackPanel Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="calendar" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Lbl_Date}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field Icon="calendar" Label="{x:Static l:Lang.Lbl_Date}" Margin="4,6">
                         <DatePicker x:Name="DpDate" />
-                    </StackPanel>
-                    <StackPanel Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock x:Name="LblAmount" Text="{x:Static l:Lang.Lbl_Amount}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field x:Name="FAmount" Icon="currency" Label="{x:Static l:Lang.Lbl_Amount}" Margin="4,6">
                         <TextBox x:Name="TxtAmount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amount_Changed" />
-                    </StackPanel>
-                    <StackPanel x:Name="FUsdAmount" Margin="4" Visibility="Collapsed">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="currency" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Lbl_AmountUsd}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field x:Name="FUsdAmount" Visibility="Collapsed" Icon="currency" Label="{x:Static l:Lang.Lbl_AmountUsd}" Margin="4,6">
                         <TextBox x:Name="TxtUsdAmount" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Amount_Changed" />
-                    </StackPanel>
-                    <StackPanel Margin="4">
-                        <DockPanel FlowDirection="RightToLeft">
-                            <c:Icon Kind="edit" Size="14" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,6,0" />
-                            <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" />
-                        </DockPanel>
+                    </c:Field>
+                    <c:Field Icon="edit" Label="{x:Static l:Lang.Lbl_Notes}" Margin="4,6">
                         <TextBox x:Name="TxtNotes" MaxLength="1000" />
-                    </StackPanel>
+                    </c:Field>
                 </Grid>
             </StackPanel>
         </Border>
@@ -184,23 +148,27 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="12,8">
-            <DockPanel>
-                <Button x:Name="BtnPost" DockPanel.Dock="Left" Style="{StaticResource Btn.Large}" Content="{x:Static l:Lang.Doc_Post}" c:Ui.Icon="check"
-                        c:Ui.Hint="F9" Click="Post_Click" Margin="0,0,20,0" />
-                <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="BtnSave" Content="{x:Static l:Lang.Doc_SaveDraft}" c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
-                    <Button Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
-                    <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="printer" Click="Print_Click" />
-                    <Button x:Name="BtnReverse" Content="{x:Static l:Lang.Doc_Reverse}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="refresh" Click="Reverse_Click" />
-                    <Button x:Name="BtnDelete" Content="{x:Static l:Lang.Doc_DeleteDraft}" Style="{StaticResource Btn.Danger}" c:Ui.Icon="trash" Click="Delete_Click" Margin="0" />
-                </WrapPanel>
-                <StackPanel x:Name="BalanceFooter" VerticalAlignment="Center">
-                    <TextBlock Text="{x:Static l:Lang.Vch_AccountBalance}" Style="{StaticResource Text.Caption}" />
-                    <TextBlock x:Name="TxtBalance" Style="{StaticResource Text.Display}" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Stretch" TextAlignment="Right" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
+        <!-- The action bar of the document screens: post (green, largest), save draft, new, print and PDF; the
+             cautious actions on the far side; the account balance closes the bar. Only buttons that work show. -->
+        <DockPanel Grid.Row="3" Margin="0,8,0,0">
+            <Button x:Name="BtnPost" DockPanel.Dock="Left" Style="{StaticResource Btn.Post}" Content="{x:Static l:Lang.Doc_Post}" c:Ui.Icon="check"
+                    c:Ui.Hint="F9" Click="Post_Click" />
+            <Button x:Name="BtnSave" DockPanel.Dock="Left" Style="{StaticResource Btn.Primary}" Content="{x:Static l:Lang.Doc_SaveDraft}"
+                    c:Ui.Icon="save" c:Ui.Hint="Ctrl+S" Click="Save_Click" />
+            <Button x:Name="BtnNew" DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_New}" c:Ui.Icon="plus" c:Ui.Hint="F1" Click="New_Click" />
+            <Button x:Name="BtnPrint" DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_Print}" c:Ui.Icon="printer" Click="Print_Click" />
+            <Button x:Name="BtnPdf" DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_Pdf}" c:Ui.Icon="file-pdf" c:Ui.IconBrush="{DynamicResource Danger}"
+                    Click="Pdf_Click" />
+            <Button x:Name="BtnReverse" DockPanel.Dock="Left" Style="{StaticResource Btn.DangerSoft}" Content="{x:Static l:Lang.Doc_Reverse}"
+                    c:Ui.Icon="refresh" Click="Reverse_Click" />
+            <Button x:Name="BtnDelete" DockPanel.Dock="Left" Style="{StaticResource Btn.Danger}" Content="{x:Static l:Lang.Doc_DeleteDraft}"
+                    c:Ui.Icon="trash" Click="Delete_Click" />
+            <StackPanel x:Name="BalanceFooter" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{x:Static l:Lang.Vch_AccountBalance}" FontSize="{StaticResource Size.Body}" Foreground="{DynamicResource Text.Secondary}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock x:Name="TxtBalance" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border />
+        </DockPanel>
     </Grid>
 </UserControl>

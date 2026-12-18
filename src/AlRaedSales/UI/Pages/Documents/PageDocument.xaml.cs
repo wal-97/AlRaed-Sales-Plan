@@ -101,6 +101,9 @@ public partial class PageDocument : UserControl, IDirtyAware
     private bool TakesStock => _type is DocumentType.Sale or DocumentType.StockOut or DocumentType.Damage or DocumentType.Transfer;
     /// <summary>Documents whose invoice discount can be typed as a percent of the total (it is stored as the amount).</summary>
     private bool HasDiscountKind => _type is DocumentType.Sale or DocumentType.Purchase or DocumentType.Quotation;
+    /// <summary>Documents with an account field (transfer, damage, adjustment and opening stock have none).</summary>
+    private bool UsesAccount => _type is not (DocumentType.Transfer or DocumentType.Damage or DocumentType.StockAdjustment
+        or DocumentType.OpeningStock);
     private bool IsCashCustomer => CmbAccount.SelectedItem is Account { SystemCode: SystemAccounts.CashCustomer };
 
     public PageDocument(DocumentType type, bool cashier = false)
@@ -292,7 +295,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         var trimmedLtr = TextStyle((Style)FindResource("Grid.Text.Ltr"));
         LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_ProductName, HeaderStyle = HeaderStyle("box"),
             Binding = new Binding(nameof(LineVm.ProductName)), ElementStyle = trimmed,
-            IsReadOnly = true, Width = new DataGridLength(2.2, DataGridLengthUnitType.Star), MinWidth = 180 });
+            IsReadOnly = true, Width = new DataGridLength(2.2, DataGridLengthUnitType.Star), MinWidth = 160 });
         var unitCol = new DataGridComboBoxColumn
         {
             Header = Lang.Lbl_UnitName, HeaderStyle = HeaderStyle("box"), DisplayMemberPath = "Name", SelectedValuePath = "Id",
@@ -344,7 +347,7 @@ public partial class PageDocument : UserControl, IDirtyAware
                 EditingElementStyle = (Style)FindResource("Grid.CheckBox") });
         LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_Notes, HeaderStyle = HeaderStyle("edit"),
             Binding = new Binding(nameof(LineVm.Notes)), ElementStyle = trimmed,
-            IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 120 });
+            IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 100 });
 
         // The red bin of each line: removes it (after asking) and the totals follow at once.
         var remove = new DataGridTemplateColumn { Width = new DataGridLength(52), IsReadOnly = true, CanUserResize = false };
@@ -360,6 +363,9 @@ public partial class PageDocument : UserControl, IDirtyAware
         }));
         remove.CellTemplate = new DataTemplate { VisualTree = factory };
         LinesGrid.Columns.Add(remove);
+        // A fixed column never shrinks under its width, so no header is cut: a list with many columns scrolls
+        // sideways inside its table instead.
+        foreach (var column in LinesGrid.Columns.Where(c => !c.Width.IsStar)) column.MinWidth = column.Width.Value;
     }
 
     /// <summary>One line of text per cell: a long value ends in an ellipsis and shows whole as a tip.</summary>
@@ -571,7 +577,7 @@ public partial class PageDocument : UserControl, IDirtyAware
     {
         var title = _cashier ? Lang.Nav_Cashier : EnumText.For(_type);
         if (IsSaleSide && CustomerPicker.SearchText.Trim() is { Length: > 0 } customer) title = $"{title} / {customer}";
-        else if (CmbAccount.SelectedItem is Account account) title = $"{title} / {account.Name}";
+        else if (UsesAccount && CmbAccount.SelectedItem is Account account) title = $"{title} / {account.Name}";
         SD.Main?.SetTabTitle(this, title);
     }
 
@@ -1161,7 +1167,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         var d = new Document
         {
             Id = _doc?.Id ?? 0, Type = _type, Date = DateOnly.FromDateTime(DpDate.SelectedDate ?? DateTime.Today),
-            AccountId = CmbAccount.SelectedValue as int?, WarehouseId = CmbWarehouse.SelectedValue as int?,
+            AccountId = UsesAccount ? CmbAccount.SelectedValue as int? : null, WarehouseId = CmbWarehouse.SelectedValue as int?,
             CustomerName = IsSaleSide ? CleanCustomerText(CustomerPicker.SearchText) : null,
             CustomerPhone = IsSaleSide ? CleanCustomerText(TxtCustomerPhone.Text) : null,
             TargetWarehouseId = CmbTarget.SelectedValue as int?, SourceDocumentId = CmbSource.SelectedValue as int?,

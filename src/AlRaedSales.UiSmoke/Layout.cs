@@ -38,6 +38,7 @@ internal sealed partial class Child
                          "stock-out", "damage", "transfer", "adjustment" })
                 await ExerciseListLayout(menu, tea);
             await ExercisePurchaseReturnLayout();
+            await ExerciseVoucherLayout(data);
         }
         finally
         {
@@ -238,6 +239,21 @@ internal sealed partial class Child
         var hint = (TextBlock)page.FindName("TxtEntryHint");
         Record("purchase-return", Lang.Hint_PurchaseReturnLines, hint.IsVisible && !((FrameworkElement)page.FindName("EntryBar")).IsVisible);
         Shot(SD.Main!, "light/layout-purchase-return");
+    }
+
+    /// <summary>A posted receipt: the same action bar (only working buttons, each with a text) and its PDF.</summary>
+    private async Task ExerciseVoucherLayout(SmokeData data)
+    {
+        await SD.Main!.OpenDocument(DocumentType.Receipt, data.PostedReceipt);
+        var page = (PageVoucher)SD.Main.CurrentPage!;
+        await Settle(800);
+        var bar = (Panel)((FrameworkElement)page.FindName("BtnPost")).Parent;
+        var shown = bar.Children.OfType<Button>().Where(b => b.Visibility == Visibility.Visible).ToList();
+        Record("receipt", "action bar", shown.All(b => b.Content is string { Length: > 0 } && b.IsEnabled)
+            && !((Button)page.FindName("BtnPost")).IsVisible, string.Join(" ", shown.Select(b => b.Content)));
+        var pdf = await FileAfter("*.pdf", () => Press((Button)page.FindName("BtnPdf")), 120_000);
+        Record("receipt", Lang.Btn_Pdf, pdf is not null, pdf is null ? "no file" : System.IO.Path.GetFileName(pdf));
+        Shot(SD.Main, "light/layout-receipt");
     }
 
     // ── helpers ──────────────────────────────────────────────────
