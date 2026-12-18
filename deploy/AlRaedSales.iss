@@ -19,6 +19,7 @@ Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
 UninstallDisplayIcon={app}\{#AppExe}
+SetupIconFile=..\src\AlRaedSales\Assets\logo.ico
 WizardStyle=modern
 
 [Languages]

@@ -11,11 +11,9 @@ public sealed class BrandHeader : StackPanel
     {
         Orientation = Orientation.Horizontal;
         Margin = new Thickness(0, 0, 0, 20);
-        var tile = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(12) };
-        tile.SetResourceReference(Border.BackgroundProperty, "Primary");
-        var icon = new Icon { Kind = "cart", Size = 24 };
-        icon.SetResourceReference(Control.ForegroundProperty, "Primary.On");
-        tile.Child = icon;
+        var tile = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Child = Logo.Image(34) };
+        tile.SetResourceReference(Border.BackgroundProperty, "White");
+        tile.SetResourceReference(Border.BorderBrushProperty, "Border");
         var name = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         var title = new TextBlock { Text = Lang.AppTitle };
         title.SetResourceReference(StyleProperty, "Text.H2");

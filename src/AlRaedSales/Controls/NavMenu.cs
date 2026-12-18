@@ -40,10 +40,8 @@ public sealed class NavMenu : Border
         var header = new DockPanel { Margin = new Thickness(14, 0, 14, 0) };
         header.SetResourceReference(HeightProperty, "Height.TopBar");
         var logo = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), VerticalAlignment = VerticalAlignment.Center };
-        logo.SetResourceReference(Border.BackgroundProperty, "Nav.Open");
-        var logoIcon = new Icon { Kind = "cart", Size = 18 };
-        logoIcon.SetResourceReference(Control.ForegroundProperty, "Nav.Fg");
-        logo.Child = logoIcon;
+        logo.SetResourceReference(Border.BackgroundProperty, "White");
+        logo.Child = Logo.Image(26);
         DockPanel.SetDock(logo, Dock.Left);
         header.Children.Add(logo);
         _title = new TextBlock

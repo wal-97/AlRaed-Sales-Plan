@@ -14,6 +14,7 @@
   <!-- Cairo is embedded as a WPF resource (SIL OFL 1.1; the licence ships next to the program). -->
   <ItemGroup>
     <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Assets\logo.png" />
     <None Include="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -23,6 +24,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- The program's logo: the exe, its shortcuts, the taskbar and every window take it from here. -->
+    <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>
