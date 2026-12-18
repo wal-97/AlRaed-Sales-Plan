@@ -21,6 +21,8 @@ internal sealed class SmokeData
     public int TeaProduct { get; private set; }
     public int TeaUnit { get; private set; }
     public int CustomerAccount { get; private set; }
+    public int SupplierAccount { get; private set; }
+    public int MainWarehouse { get; private set; }
 
     public async Task Seed()
     {
@@ -35,6 +37,7 @@ internal sealed class SmokeData
         var customer = Ok(await acc.Save(new Account { Name = "أحمد علي", Kind = AccountKind.Customer, Phone = "07701234567" }), "customer");
         CustomerAccount = customer;
         var supplier = Ok(await acc.Save(new Account { Name = "مورد البصرة", Kind = AccountKind.Supplier }), "supplier");
+        SupplierAccount = supplier;
         Ok(await acc.Save(new Account { Name = "إيجار المحل", Kind = AccountKind.Expense }), "expense");
 
         var products = SD.Get<ProductDataServices>();
@@ -62,6 +65,7 @@ internal sealed class SmokeData
         int mainWh, saleId;
         await using (var db = SD.Get<AppDbContextFactory>().Create())
             mainWh = await db.Warehouses.Where(w => w.SystemCode == SystemWarehouses.Main).Select(w => w.Id).SingleAsync();
+        MainWarehouse = mainWh;
 
         var docs = SD.Get<DocumentService>();
         async Task<int> Posted(Document d)

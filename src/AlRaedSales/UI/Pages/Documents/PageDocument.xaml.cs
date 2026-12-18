@@ -211,7 +211,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         BtnReverse.Visibility = SD.User.Has(Permissions.PostingCancel) ? Visibility.Visible : Visibility.Collapsed;
         CmbCurrency.ItemsSource = EnumText.Items<Currency>();
         CmbLevel.ItemsSource = EnumText.Items<PriceLevel>();
-        if (type == DocumentType.Sale)
+        if (HasDiscountKind)
         {
             FDiscount.Width = 240;
             LblHeaderDiscount.Text = Lang.Doc_DiscountType;
@@ -222,6 +222,9 @@ public partial class PageDocument : UserControl, IDirtyAware
             };
             CmbHeaderDiscountKind.SelectedValue = false;
             CmbHeaderDiscountKind.Visibility = Visibility.Visible;
+        }
+        if (type == DocumentType.Sale)
+        {
             FSaleBarcode.Visibility = Visibility.Visible;
             FNotes.Visibility = Visibility.Collapsed;
             TxtBarcode.Visibility = Visibility.Collapsed;
@@ -554,7 +557,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         TxtNotes.Text = TxtDiscount.Text = TxtPaid.Text = "";
         CmbCurrency.SelectedValue = currency ?? Currency.IQD;
         CmbLevel.SelectedValue = priceLevel ?? PriceLevel.Retail;
-        if (_type == DocumentType.Sale) CmbHeaderDiscountKind.SelectedValue = false;
+        if (HasDiscountKind) CmbHeaderDiscountKind.SelectedValue = false;
         CmbWarehouse.SelectedValue = warehouseId ?? (CmbWarehouse.ItemsSource as List<Warehouse>)?.FirstOrDefault(w => w.IsDefault)?.Id
                                      ?? (CmbWarehouse.ItemsSource as List<Warehouse>)?.FirstOrDefault()?.Id;
         CmbTarget.SelectedValue = targetWarehouseId;
@@ -613,7 +616,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         CmbTarget.SelectedValue = d.TargetWarehouseId;
         CmbCurrency.SelectedValue = d.Currency;
         CmbLevel.SelectedValue = d.PriceLevel ?? PriceLevel.Retail;
-        if (_type == DocumentType.Sale) CmbHeaderDiscountKind.SelectedValue = false;
+        if (HasDiscountKind) CmbHeaderDiscountKind.SelectedValue = false; // stored as an amount
         CmbCashBox.SelectedValue = d.CashBoxId;
         TxtNotes.Text = d.Notes ?? "";
         TxtDiscount.Text = d.HeaderDiscount == 0 ? "" : AppCulture.FormatInput(d.HeaderDiscount);
@@ -1297,9 +1300,12 @@ public partial class PageDocument : UserControl, IDirtyAware
         UpdateTotals();
     }
 
+    /// <summary>Documents whose invoice discount can be typed as a percent of the total (it is stored as the amount).</summary>
+    private bool HasDiscountKind => _type is DocumentType.Sale or DocumentType.Purchase or DocumentType.Quotation;
+
     private decimal HeaderDiscountAmount(decimal gross, decimal entered)
     {
-        return _type == DocumentType.Sale && CmbHeaderDiscountKind.SelectedValue is true
+        return HasDiscountKind && CmbHeaderDiscountKind.SelectedValue is true
             ? Math.Round(gross * entered / 100, 4)
             : entered;
     }

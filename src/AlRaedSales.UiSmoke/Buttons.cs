@@ -9,6 +9,7 @@ using AlRaedSales.UI.Pages.Stock;
 using AlRaedSales.Utils;
 using ClosedXML.Excel;
 using EntityDB.ServicesFolder.MasterFolder;
+using EntityDB.ServicesFolder.Posting;
 using Utility.Properties.Langs;
 
 namespace AlRaedSales.UiSmoke;
@@ -101,6 +102,7 @@ internal sealed partial class Child
 
         if (!pdf) return;
         var file = await FileAfter("*.pdf", () => Press(bar.PdfButton), 120_000);
+        await Until(() => bar.PdfButton.IsEnabled, 30_000); // the conversion ends with a notice: let it land on this screen
         var pdfOk = file is not null && File.ReadAllBytes(file).Take(4).SequenceEqual("%PDF"u8.ToArray());
         Record(screen, Lang.Btn_Pdf, pdfOk, file is null ? "no file" : Path.GetFileName(file));
     }
@@ -222,7 +224,7 @@ internal sealed partial class Child
                 Record("sale", $"{Lang.Btn_Print} {name}", ok, $"{lines} lines");
                 if (html is not null)
                 {
-                    var pdf = await FileAfter("*.pdf", () => _ = Exporter.SavePdf(text.Replace("onload=\"window.print()\"", ""), $"invoice-{name}"), 120_000);
+                    var pdf = await PrintoutPdf(text, $"invoice-{name}");
                     Record("sale", $"PDF {name}", pdf is not null, pdf is null ? "no file" : Path.GetFileName(pdf));
                 }
             }
@@ -234,6 +236,118 @@ internal sealed partial class Child
         var grid = (DataGrid)log.FindName("ResultGrid");
         await Until(() => grid.Items.Count > 0, 15_000);
         await ExerciseExport("sales-log", (ExportBar)log.FindName("ExportBar"), grid);
+    }
+
+    /// <summary>A printout kept as PDF to be looked at; waits for the conversion to end (its notice included).</summary>
+    private async Task<string?> PrintoutPdf(string html, string title)
+    {
+        Task<bool>? convert = null;
+        var file = await FileAfter("*.pdf", () => convert = Exporter.SavePdf(html.Replace("onload=\"window.print()\"", ""), title), 120_000);
+        if (convert is not null) await convert;
+        return file;
+    }
+
+    /// <summary>Opens a document screen of the type and waits until it is ready.</summary>
+    private static async Task<PageDocument> OpenNew(string menu)
+    {
+        SD.Main!.OpenPage(SM.Find(menu)!);
+        var page = SD.Main.CurrentPage as PageDocument ?? throw new InvalidOperationException($"{menu} did not open");
+        if (!await Until(() => page.IsReady, 15_000)) throw new InvalidOperationException($"{menu} did not finish loading");
+        return page;
+    }
+
+    private static System.Collections.ObjectModel.ObservableCollection<LineVm> Lines(PageDocument page) =>
+        (System.Collections.ObjectModel.ObservableCollection<LineVm>)typeof(PageDocument)
+            .GetField("_lines", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(page)!;
+
+    /// <summary>Fills a purchase: the supplier, one tea line, and the invoice discount as a percent.</summary>
+    private static async Task FillPurchase(PageDocument page, SmokeData data, string quantity, string price, string percent, string paid)
+    {
+        ((ComboBox)page.FindName("CmbAccount")).SelectedValue = data.SupplierAccount;
+        var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+        Lines(page).Add(new LineVm
+        {
+            ProductId = data.TeaProduct, ProductName = product.Name, Units = product.Units,
+            UnitId = data.TeaUnit, Quantity = quantity, Price = price, Discount = "0",
+        });
+        ((ComboBox)page.FindName("CmbHeaderDiscountKind")).SelectedValue = true;
+        ((TextBox)page.FindName("TxtDiscount")).Text = percent;
+        ((TextBox)page.FindName("TxtPaid")).Text = paid;
+        var box = (ComboBox)page.FindName("CmbCashBox");
+        if (paid.Length > 0 && box.SelectedValue is null && box.Items.Count > 0) box.SelectedIndex = 0;
+        await Settle(200);
+    }
+
+    private static async Task<decimal> TeaStock(SmokeData data) =>
+        (await SD.Get<ReportService>().CountSheet(data.MainWarehouse, null))
+            .Where(r => r.ProductId == data.TeaProduct).Sum(r => r.Quantity);
+
+    private static async Task<decimal> Balance(int account) =>
+        (await SD.Get<EntityDB.ServicesFolder.Posting.DocumentService>().AccountBalances(account)).GetValueOrDefault(Utility.Currency.IQD);
+
+    private static async Task<Domain.Models.Document?> LatestDocument(Utility.DocumentType type)
+    {
+        var docs = SD.Get<EntityDB.ServicesFolder.Posting.DocumentService>();
+        var row = (await docs.List(type)).OrderByDescending(r => r.Id).FirstOrDefault();
+        return row is null ? null : await docs.Get(row.Id);
+    }
+
+    /// <summary>
+    /// The purchase section through its buttons: a draft saved with a 10% invoice discount, a draft deleted, a purchase
+    /// posted with part paid (stock and supplier balance checked), the posted purchase printed, and the list exported.
+    /// </summary>
+    private async Task ExercisePurchases(SmokeData data)
+    {
+        var page = await OpenNew("purchase");
+        await FillPurchase(page, data, "10", "3000", "10", "");
+        var net = (TextBlock)page.FindName("TxtNet");
+        Record("purchase", Lang.Doc_DiscountPercent, net.Text.Replace(",", "") == "27000", $"net shown {net.Text}");
+        Press((Button)page.FindName("BtnSave"));
+        await Until(() => Lines(page).Count == 0, 10_000);
+        var draft = await LatestDocument(Utility.DocumentType.Purchase);
+        Record("purchase", Lang.Doc_SaveDraft, draft is { Status: Domain.Models.DocumentStatus.Draft, HeaderDiscount: 3000 },
+            $"draft {draft?.Id}, discount {draft?.HeaderDiscount}");
+
+        await SD.Main!.OpenDocument(Utility.DocumentType.Purchase, draft!.Id);
+        page = (PageDocument)SD.Main.CurrentPage!;
+        await Until(() => page.IsReady && Lines(page).Count == 1, 10_000);
+        Headless.AnsweredDialog = null;
+        Headless.AnswerNextDialog = true;
+        Press((Button)page.FindName("BtnDelete"));
+        await Until(() => Headless.AnsweredDialog is not null && Lines(page).Count == 0, 10_000);
+        var gone = (await SD.Get<EntityDB.ServicesFolder.Posting.DocumentService>().Get(draft.Id)) is null;
+        Record("purchase", Lang.Doc_DeleteDraft, gone, Headless.AnsweredDialog ?? "no confirmation");
+        Headless.AnswerNextDialog = null;
+
+        var stockBefore = await TeaStock(data);
+        var balanceBefore = await Balance(data.SupplierAccount);
+        page = await OpenNew("purchase");
+        Press((Button)page.FindName("BtnNew"));
+        await FillPurchase(page, data, "20", "3000", "10", "20000");
+        Press((Button)page.FindName("BtnPost"));
+        await Until(() => Lines(page).Count == 0, 15_000);
+        var posted = await LatestDocument(Utility.DocumentType.Purchase);
+        var stockAfter = await TeaStock(data);
+        var balanceAfter = await Balance(data.SupplierAccount);
+        // 20 x 3,000 = 60,000; 10% off = 54,000 owed; 20,000 paid leaves 34,000 on the supplier.
+        Record("purchase", Lang.Doc_Post, posted is { Status: Domain.Models.DocumentStatus.Posted, HeaderDiscount: 6000, Paid: 20000 }
+            && stockAfter - stockBefore == 20 && Math.Abs(balanceAfter - balanceBefore) == 34000,
+            $"#{posted?.Number}: discount {posted?.HeaderDiscount}, paid {posted?.Paid}, stock +{stockAfter - stockBefore}, "
+            + $"supplier balance {balanceBefore:0} -> {balanceAfter:0}");
+
+        await SD.Main.OpenDocument(Utility.DocumentType.Purchase, posted!.Id);
+        page = (PageDocument)SD.Main.CurrentPage!;
+        await Until(() => page.IsReady, 10_000);
+        var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPrint")));
+        var text = html is null ? "" : File.ReadAllText(html);
+        Record("purchase", Lang.Btn_Print, text.Contains(Lang.Lbl_Supplier) && text.Contains(Lang.Doc_HeaderDiscount) && text.Contains("34,000")
+            && text.Contains("<td class=\"num\">60,000</td></tr>"),
+            html is null ? "no printout" : "supplier, line 60,000, discount, 34,000 remaining");
+        if (html is not null) await PrintoutPdf(text, "purchase-A4");
+
+        await ShowReport("purchases-log", AlRaedSales.UI.Pages.Reports.ReportKind.Purchases);
+        var log = (FrameworkElement)SD.Main.CurrentPage!;
+        await ExerciseExport("purchases-log", (ExportBar)log.FindName("ExportBar"), (DataGrid)log.FindName("ResultGrid"));
     }
 
     /// <summary>The count: load the sheet, count one product two more than the books, create the adjustment draft.</summary>

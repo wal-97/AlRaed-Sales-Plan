@@ -89,6 +89,9 @@ public static class Printing
         .big{font-size:14px;font-weight:700} .badge{border:1px solid #000;padding:0 6px;font-weight:700}
         """;
 
+    /// <summary>A line as typed: quantity times its price after its own discount (the invoice discount is shown once, under the lines).</summary>
+    private static decimal LineAmount(DocumentLine l) => l.Quantity * (l.Price - l.LineDiscount);
+
     private static string Money(Document d, decimal v) => AppCulture.FormatMoney(v, d.Currency);
 
     /// <summary>The label of the document's account: customer, supplier, or plain account.</summary>
@@ -133,7 +136,7 @@ public static class Printing
             else t.Add((Lang.Lbl_Amount, d.Amount, "big"));
             return t;
         }
-        var gross = d.Lines.Sum(l => l.Quantity * (l.Price - l.LineDiscount));
+        var gross = d.Lines.Sum(LineAmount);
         if (d.HeaderDiscount != 0)
         {
             t.Add((Lang.Doc_Total, gross, ""));
@@ -189,7 +192,7 @@ public static class Printing
                 sb.Append($"<tr><td>{++n}</td><td>{E(l.Product?.Name)}</td><td>{E(l.Unit?.Name)}</td>")
                   .Append($"<td class=\"num\">{AppCulture.FormatQuantity(l.Quantity)}</td><td class=\"num\">{Money(d, l.Price)}</td>")
                   .Append(discounts ? $"<td class=\"num\">{Money(d, l.LineDiscount)}</td>" : "")
-                  .Append($"<td class=\"num\">{Money(d, l.NetAmount)}</td></tr>");
+                  .Append($"<td class=\"num\">{Money(d, LineAmount(l))}</td></tr>");
             sb.Append("</tbody></table>");
         }
 
@@ -225,7 +228,7 @@ public static class Printing
             var price = l.LineDiscount != 0 ? $"{Money(d, l.Price)} - {Money(d, l.LineDiscount)}" : Money(d, l.Price);
             sb.Append($"<div class=\"item\"><div class=\"name\">{E(l.Product?.Name)} <span style=\"font-weight:400\">({E(l.Unit?.Name)})</span></div>")
               .Append($"<div class=\"row\"><span class=\"num\">{AppCulture.FormatQuantity(l.Quantity)} &#215; {price}</span>")
-              .Append($"<span class=\"num\">{Money(d, l.NetAmount)}</span></div></div>");
+              .Append($"<span class=\"num\">{Money(d, LineAmount(l))}</span></div></div>");
         }
         if (d.Lines.Count > 0) sb.Append("<div class=\"rule\"></div>");
 
