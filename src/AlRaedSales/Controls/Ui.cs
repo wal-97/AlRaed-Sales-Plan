@@ -11,6 +11,15 @@ public static class Ui
     public static string? GetIcon(DependencyObject o) => (string?)o.GetValue(IconProperty);
     public static void SetIcon(DependencyObject o, string? v) => o.SetValue(IconProperty, v);
 
+    /// <summary>
+    /// A colour for a button's icon only, when the icon names a kind the user knows by its colour (Excel green,
+    /// PDF red). Unset, the icon takes the button's text colour.
+    /// </summary>
+    public static readonly DependencyProperty IconBrushProperty = DependencyProperty.RegisterAttached(
+        "IconBrush", typeof(Brush), typeof(Ui), new PropertyMetadata(null));
+    public static Brush? GetIconBrush(DependencyObject o) => (Brush?)o.GetValue(IconBrushProperty);
+    public static void SetIconBrush(DependencyObject o, Brush? v) => o.SetValue(IconBrushProperty, v);
+
     /// <summary>Small secondary text inside a button, e.g. its shortcut ("Ctrl+S").</summary>
     public static readonly DependencyProperty HintProperty = DependencyProperty.RegisterAttached(
         "Hint", typeof(string), typeof(Ui), new PropertyMetadata(null));

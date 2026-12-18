@@ -12,10 +12,13 @@
         <c:DefinitionLayout.HeaderActions>
             <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
                 <Button x:Name="BtnLabels" Content="{x:Static l:Lang.Labels_Print}" c:Ui.Icon="barcode" Click="Labels_Click" />
-                <Button x:Name="BtnImport" Content="{x:Static l:Lang.Imp_Import}" c:Ui.Icon="sheet" Click="Import_Click" />
+                <Border x:Name="DividerImport" Style="{StaticResource Toolbar.Divider}" />
+                <Button x:Name="BtnImport" Content="{x:Static l:Lang.Imp_Import}" c:Ui.Icon="upload" Click="Import_Click"
+                        c:Ui.IconBrush="{DynamicResource Success}" />
                 <Button x:Name="BtnTemplate" Content="{x:Static l:Lang.Imp_Template}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="download"
                         Click="Template_Click" />
-                <c:ExportBar x:Name="ExportBar" Margin="8,0,0,0" Target="{Binding ElementName=ListGrid}" />
+                <Border x:Name="DividerExport" Style="{StaticResource Toolbar.Divider}" />
+                <c:ExportBar x:Name="ExportBar" Target="{Binding ElementName=ListGrid}" />
             </StackPanel>
         </c:DefinitionLayout.HeaderActions>
         <c:DefinitionLayout.Form>

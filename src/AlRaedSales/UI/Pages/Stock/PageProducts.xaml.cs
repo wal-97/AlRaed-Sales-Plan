@@ -139,6 +139,7 @@ public partial class PageProducts : UserControl, IDirtyAware
             .Concat(unitNames.Select(x => x.Name)).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
 
         BtnAddWarehouse.Visibility = SD.User.Has(Permissions.WarehousesManage) ? Visibility.Visible : Visibility.Collapsed;
+        BtnLabels.Visibility = DividerImport.Visibility = SD.User.Has(Permissions.Print) ? Visibility.Visible : Visibility.Collapsed;
         _loadingForm = wasLoading;
     }
 

@@ -44,8 +44,10 @@ public sealed class ExportBar : StackPanel
                 finally { PdfButton.IsEnabled = true; }
             }
         });
-        ExcelButton = Make(Lang.Btn_Excel, "sheet", (_, _) => Run(t => Exporter.SaveExcel(t)));
+        ExcelButton = Make(Lang.Btn_Excel, "file-excel", (_, _) => Run(t => Exporter.SaveExcel(t)));
         ExcelButton.Margin = new Thickness(0);
+        PdfButton.SetResourceReference(Ui.IconBrushProperty, "Danger");
+        ExcelButton.SetResourceReference(Ui.IconBrushProperty, "Success");
         Loaded += (_, _) => ApplyPermissions();
     }
 

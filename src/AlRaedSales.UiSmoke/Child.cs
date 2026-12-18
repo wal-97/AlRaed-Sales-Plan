@@ -335,9 +335,38 @@ internal sealed partial class Child(string desktop, string connection, string ou
             if (TypeName.IsMatch(text)) Fail("type-name", $"shown text is a type name: {text}");
             else if (EnumNames.Contains(text)) Fail("enum-name", $"shown text is an untranslated enum value: {text}");
 
+        foreach (var clipped in ClippedButtons(element)) Fail("clipped", $"button is cut off: {clipped}");
+
         var path = Path.Combine(outDir, name.Replace('/', Path.DirectorySeparatorChar) + ".png");
         if (Capture.Save(element, path)) _shots.Add(name);
         else Fail("blank", $"empty capture: {path}");
+    }
+
+    /// <summary>
+    /// Visible buttons that their layout cuts off: a bar wider than its slot clips its last buttons, which then look
+    /// like they are there but cannot be read or pressed whole. Content that scrolls is clipped on purpose and skipped.
+    /// </summary>
+    private static IEnumerable<string> ClippedButtons(FrameworkElement root)
+    {
+        foreach (var button in Descendants<System.Windows.Controls.Primitives.ButtonBase>(root))
+        {
+            if (!button.IsVisible || button.ActualWidth < 1 || button is System.Windows.Controls.Primitives.DataGridColumnHeader) continue;
+            var box = new Rect(0, 0, button.ActualWidth, button.ActualHeight);
+            for (DependencyObject? p = System.Windows.Media.VisualTreeHelper.GetParent(button); p is not null && p != root;
+                 p = System.Windows.Media.VisualTreeHelper.GetParent(p))
+            {
+                if (p is ScrollContentPresenter or ScrollViewer or System.Windows.Controls.Primitives.TabPanel or DataGrid) break;
+                if (p is not FrameworkElement fe) continue;
+                var clip = System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(fe)?.Bounds ?? (fe.ClipToBounds ? new Rect(fe.RenderSize) : Rect.Empty);
+                if (clip.IsEmpty) continue;
+                var inParent = button.TransformToAncestor(fe).TransformBounds(box);
+                if (inParent.Left < clip.Left - 2 || inParent.Right > clip.Right + 2 || inParent.Top < clip.Top - 2 || inParent.Bottom > clip.Bottom + 2)
+                {
+                    yield return $"{button.Content ?? button.Name} in {fe.GetType().Name} {fe.Name}";
+                    break;
+                }
+            }
+        }
     }
 
     private static IEnumerable<string> Texts(DependencyObject root)

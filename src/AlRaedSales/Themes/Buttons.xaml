@@ -17,7 +17,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                         VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                 <c:Icon x:Name="icon" Kind="{TemplateBinding c:Ui.Icon}" Size="16" Margin="0,0,8,0"
-                        Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                        Foreground="{TemplateBinding c:Ui.IconBrush}" VerticalAlignment="Center" />
                 <ContentPresenter x:Name="content" VerticalAlignment="Center" RecognizesAccessKey="True"
                                   TextElement.Foreground="{TemplateBinding Foreground}" />
                 <TextBlock x:Name="hint" Text="{TemplateBinding c:Ui.Hint}" Margin="8,1,0,0" Opacity="0.7"
@@ -28,6 +28,9 @@
         <ControlTemplate.Triggers>
             <Trigger Property="c:Ui.Icon" Value="{x:Null}">
                 <Setter TargetName="icon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="c:Ui.IconBrush" Value="{x:Null}">
+                <Setter TargetName="icon" Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
             </Trigger>
             <Trigger Property="Content" Value="{x:Null}">
                 <Setter TargetName="icon" Property="Margin" Value="0" />
@@ -132,6 +135,15 @@
         <Setter Property="Height" Value="48" />
         <Setter Property="Padding" Value="24,0" />
         <Setter Property="FontSize" Value="{StaticResource Size.H3}" />
+    </Style>
+
+    <!-- A thin upright line between groups of toolbar buttons -->
+    <Style x:Key="Toolbar.Divider" TargetType="Border">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Margin" Value="4,0,12,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Border.Strong}" />
     </Style>
 
     <!-- Compact toolbar button (32 high) -->
