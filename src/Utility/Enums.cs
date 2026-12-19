@@ -4,6 +4,9 @@ namespace Utility;
 
 public enum Currency { IQD = 1, USD = 2 }
 
+/// <summary>How this machine reaches its database: a SQL Server instance by name, or LocalDB on this machine only.</summary>
+public enum DbConnectionMode { SqlServer = 1, LocalDb = 2 }
+
 public enum PriceLevel { Retail = 1, Wholesale = 2, Installment = 3 }
 
 public enum ProductPriceKind { Purchase = 1, Sale = 2 }

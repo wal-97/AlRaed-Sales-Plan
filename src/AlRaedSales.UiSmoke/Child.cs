@@ -148,6 +148,7 @@ internal sealed partial class Child(string desktop, string connection, string ou
         await Screen("light/admin-voucher-buttons", () => ExerciseVouchers(data));
         await Screen("light/admin-report-buttons", () => ExerciseReports(data));
         await Screen("light/admin-addition-buttons", () => ExerciseAdditions(data));
+        await Screen("light/admin-settings-connection", ExerciseConnection);
         await Screen("light/admin-layout-buttons", () => ExerciseDocumentLayout(data));
         WriteButtonTable();
 

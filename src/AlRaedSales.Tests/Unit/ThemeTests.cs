@@ -110,6 +110,35 @@ public class LocalSettingsTests
         Assert.Empty(settings.UserID);
         Assert.Empty(settings.Password);
     }
+
+    [Fact]
+    public void LocalDb_mode_connects_to_the_local_instance_and_keeps_the_saved_server()
+    {
+        var s = new LocalSettings { Mode = DbConnectionMode.LocalDb, Server = @"SALES-SERVER\SQLEXPRESS", Database = "AlRaedSales" };
+        var cs = new SqlConnectionStringBuilder(s.ConnectionString);
+
+        Assert.Equal(@"(localdb)\MSSQLLocalDB", cs.DataSource);
+        Assert.Equal("AlRaedSales", cs.InitialCatalog);
+        Assert.True(cs.IntegratedSecurity);
+        Assert.True(cs.ConnectTimeout >= 30); // the instance starts on the first connection
+
+        s.Mode = DbConnectionMode.SqlServer;
+        Assert.Equal(@"SALES-SERVER\SQLEXPRESS", new SqlConnectionStringBuilder(s.ConnectionString).DataSource);
+    }
+
+    [Fact]
+    public void Mode_is_saved_and_a_file_without_it_means_sql_server()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new LocalSettings { Mode = DbConnectionMode.LocalDb, Server = "PC1" });
+        var back = System.Text.Json.JsonSerializer.Deserialize<LocalSettings>(json)!;
+        Assert.Equal(DbConnectionMode.LocalDb, back.Mode);
+        Assert.Equal("PC1", back.Server);
+        Assert.DoesNotContain("EffectiveServer", json);
+
+        var old = System.Text.Json.JsonSerializer.Deserialize<LocalSettings>("""{"Server":"PC1","Database":"X"}""")!;
+        Assert.Equal(DbConnectionMode.SqlServer, old.Mode);
+        Assert.Equal("PC1", old.EffectiveServer);
+    }
 }
 
 public class UserContextTests

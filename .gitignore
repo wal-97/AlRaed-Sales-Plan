@@ -6,3 +6,4 @@ obj/
 TestResults/
 *.log
 artifacts/
+deploy/prereq/

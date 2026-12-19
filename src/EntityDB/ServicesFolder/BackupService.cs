@@ -30,6 +30,13 @@ public sealed class BackupService(AppDbContextFactory factory, UserContext ctx)
     {
         await using var db = factory.Create();
         var cn = db.Database.GetDbConnection();
+        // LocalDB has no backup folder of its own; it runs on this machine as this user, so a folder of the user's.
+        if (LocalSettings.IsLocalDb(cn.DataSource))
+        {
+            var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlRaedSales", "Backup");
+            Directory.CreateDirectory(local);
+            return local;
+        }
         await cn.OpenAsync();
         await using var cmd = cn.CreateCommand();
         // InstanceDefaultBackupPath exists from SQL Server 2019; older versions keep the folder in the instance registry.

@@ -224,6 +224,43 @@ internal sealed partial class Child
             && html is not null && File.ReadAllText(html).Contains($">{sale.Number}<"), $"#{sale?.Number}: cash box +{after - before:0}, printed");
     }
 
+    /// <summary>
+    /// The connection card: LocalDB shows its fixed server read-only, SQL Server brings the typed name back, and
+    /// saving in the smoke run neither writes this machine's settings nor restarts. Ends scrolled to the card for the shot.
+    /// </summary>
+    private async Task ExerciseConnection()
+    {
+        SD.Main!.OpenPage(SM.Find("settings")!);
+        var page = (FrameworkElement)SD.Main.CurrentPage!;
+        var card = (FrameworkElement)page.FindName("ConnectionCard");
+        await Until(() => card.IsVisible, 10_000);
+        await Settle(300);
+        var mode = (ComboBox)page.FindName("CmbConnMode");
+        var server = (TextBox)page.FindName("TxtConnServer");
+        var hint = (TextBlock)page.FindName("TxtConnHint");
+
+        mode.SelectedValue = DbConnectionMode.SqlServer;
+        server.Text = @"SALES-PC\SQLEXPRESS";
+        mode.SelectedValue = DbConnectionMode.LocalDb;
+        await Settle(150);
+        Record("settings", Lang.ConnMode_LocalDb, server.Text == LocalSettings.LocalDbServer && !server.IsEnabled && hint.Text == Lang.Hint_LocalDb,
+            $"server '{server.Text}', enabled {server.IsEnabled}");
+        mode.SelectedValue = DbConnectionMode.SqlServer;
+        await Settle(150);
+        Record("settings", Lang.ConnMode_SqlServer, server.Text == @"SALES-PC\SQLEXPRESS" && server.IsEnabled && hint.Text == Lang.Hint_NetworkServer,
+            $"server '{server.Text}'");
+
+        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlRaedSales", "settings.json");
+        var before = File.Exists(file) ? File.ReadAllText(file) : null;
+        mode.SelectedValue = DbConnectionMode.LocalDb;
+        var errors = await Notices(async () => { Press((Button)page.FindName("BtnSaveConnection")); await Settle(300); });
+        Record("settings", Lang.Btn_SaveRestart, (File.Exists(file) ? File.ReadAllText(file) : null) == before && errors.Count == 0,
+            errors.Count > 0 ? string.Join(" | ", errors) : "settings untouched in the smoke run");
+
+        card.BringIntoView();
+        await Settle(400);
+    }
+
     /// <summary>A logo picked in the settings and saved prints on the invoice; removed, it is gone. The test page prints.</summary>
     private async Task ExerciseLogo(SmokeData data)
     {

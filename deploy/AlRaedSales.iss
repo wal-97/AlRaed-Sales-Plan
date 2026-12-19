@@ -2,6 +2,8 @@
 #define AppName "نظام الرائد للمبيعات"
 #define AppExe "AlRaedSales.exe"
 #define AppVersion "1.0.0"
+; SQL Server Express LocalDB, copied here by publish.ps1; when present it is installed silently on a machine without LocalDB.
+#define LocalDbMsi AddBackslash(SourcePath) + "..\artifacts\prereq\SqlLocalDB.msi"
 
 [Setup]
 AppId={{6F2B6C31-5C1E-4C61-9D51-6A0E3D1B7A42}
@@ -30,6 +32,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\artifacts\AlRaedSales\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#if FileExists(LocalDbMsi)
+Source: "{#LocalDbMsi}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsLocalDb
+#endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -37,4 +42,16 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
+#if FileExists(LocalDbMsi)
+Filename: "msiexec.exe"; Parameters: "/i ""{tmp}\SqlLocalDB.msi"" /qn /norestart IACCEPTSQLLOCALDBLICENSETERMS=YES"; StatusMsg: "SQL Server Express LocalDB..."; Flags: waituntilterminated; Check: NeedsLocalDb
+#endif
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// LocalDB registers each installed version under this key (15.0 for SQL Server 2019); any version is enough.
+function NeedsLocalDb: Boolean;
+var Versions: TArrayOfString;
+begin
+  Result := not (RegGetSubkeyNames(HKLM64, 'SOFTWARE\Microsoft\Microsoft SQL Server Local DB\Installed Versions', Versions)
+                 and (GetArrayLength(Versions) > 0));
+end;

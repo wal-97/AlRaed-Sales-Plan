@@ -2998,4 +2998,31 @@ F9  الدفع في القوائم</value>
   <data name="Err_ChooseProduct" xml:space="preserve">
     <value>اختر المادة أولاً من البحث أو بالباركود.</value>
   </data>
+  <data name="Settings_Connection" xml:space="preserve">
+    <value>الاتصال بقاعدة البيانات</value>
+  </data>
+  <data name="Settings_ConnectionHint" xml:space="preserve">
+    <value>إعداد هذا الجهاز وحده، ويُطبَّق بعد إعادة تشغيل البرنامج.</value>
+  </data>
+  <data name="Lbl_ConnectionMode" xml:space="preserve">
+    <value>نوع الاتصال</value>
+  </data>
+  <data name="ConnMode_SqlServer" xml:space="preserve">
+    <value>SQL Server (خادم أو شبكة)</value>
+  </data>
+  <data name="ConnMode_LocalDb" xml:space="preserve">
+    <value>LocalDB (هذا الجهاز فقط)</value>
+  </data>
+  <data name="Hint_LocalDb" xml:space="preserve">
+    <value>LocalDB نسخة خفيفة من SQL Server تعمل على هذا الجهاز وحده، ولا تتصل بها أجهزة أخرى. القاعدة تُنشأ فارغة في أول تشغيل، والدخول بالمستخدم 1 وكلمة المرور 1. أول اتصال قد يستغرق دقيقة.</value>
+  </data>
+  <data name="Btn_SaveRestart" xml:space="preserve">
+    <value>حفظ وإعادة التشغيل</value>
+  </data>
+  <data name="Ask_ConnectionRestart" xml:space="preserve">
+    <value>سيُغلق البرنامج ويُعاد تشغيله بالاتصال الجديد. هل تريد المتابعة؟</value>
+  </data>
+  <data name="Err_ServerDatabaseRequired" xml:space="preserve">
+    <value>أدخل اسم الخادم واسم القاعدة.</value>
+  </data>
 </root>

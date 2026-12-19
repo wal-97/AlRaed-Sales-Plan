@@ -17,7 +17,9 @@
                     <TextBlock x:Name="TxtError" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Danger}" />
                 </DockPanel>
             </Border>
-            <TextBlock Text="{x:Static l:Lang.Hint_NetworkServer}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,8" />
+            <TextBlock Text="{x:Static l:Lang.Lbl_ConnectionMode}" Style="{StaticResource Text.Label}" />
+            <ComboBox x:Name="CmbMode" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Mode_Changed" />
+            <TextBlock x:Name="TxtModeHint" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
             <TextBlock Text="{x:Static l:Lang.Lbl_Server}" Style="{StaticResource Text.Label}" />
             <TextBox x:Name="TxtServer" Style="{StaticResource Input.Ltr}" MaxLength="128" />
             <TextBlock Text="{x:Static l:Lang.Lbl_Database}" Style="{StaticResource Text.Label}" />

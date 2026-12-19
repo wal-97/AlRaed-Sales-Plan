@@ -76,6 +76,8 @@ dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/Ent
    - الدينار يُعرض بلا كسور في الجداول فقط. حقول التحرير تعرض القيمة المخزنة كاملة عبر `Numbers.Edit`.
 10. **كلمات المرور:** تجزئة PBKDF2 مع SHA-256، و600,000 تكرار، وعدد التكرارات محفوظ لكل مستخدم. لا تشفير عكسي.
 11. **الاتصال بالقاعدة:** بمصادقة Windows فقط، والإعداد في `%LOCALAPPDATA%\AlRaedSales\settings.json` خارج المستودع.
+    - `Mode` فيه: SQL Server بالاسم (الافتراضي) أو LocalDB على الجهاز نفسه (`LocalSettings.EffectiveServer`).
+    - الاختبارات والفحص الآلي يعملان على LocalDB أيضاً بـ `ALRAED_TEST_SERVER=(localdb)\MSSQLLocalDB`.
 
 ## محرك الترحيل (`EntityDB/ServicesFolder/Posting`)
 

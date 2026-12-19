@@ -36,8 +36,9 @@ public partial class PageSettings : UserControl
         {
             Show();
             var admin = SD.User.Has(Permissions.SettingsManage);
-            BackupCard.Visibility = StoreCard.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
+            BackupCard.Visibility = StoreCard.Visibility = ConnectionCard.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
             ShowAutoBackup();
+            ShowConnection();
             if (admin) await ShowStore();
         };
     }
@@ -65,6 +66,49 @@ public partial class PageSettings : UserControl
         if (_loading || Headless.Active || CmbAutoBackup.SelectedValue is not int days) return;
         LocalSettings.Update(s => s.AutoBackupDays = days);
         SD.Notify(Lang.Msg_Saved, NotifyKind.Success);
+    }
+
+    /// <summary>The saved connection of this machine as stored (not a database override from the environment).</summary>
+    private void ShowConnection()
+    {
+        var s = LocalSettings.Load();
+        _loading = true;
+        CmbConnMode.ItemsSource = ConnectionChoices.Modes();
+        TxtConnServer.IsReadOnly = false;
+        TxtConnServer.Text = s.Server;
+        TxtConnDatabase.Text = s.Database;
+        CmbConnMode.SelectedValue = s.Mode;
+        _loading = false;
+        ConnMode_Changed(CmbConnMode, null);
+    }
+
+    private void ConnMode_Changed(object sender, SelectionChangedEventArgs? e)
+    {
+        if (_loading) return;
+        ConnectionChoices.ShowMode(CmbConnMode, TxtConnServer, TxtConnHint, LocalSettings.Load().Server);
+    }
+
+    /// <summary>Saves the mode, server and database, then restarts so the startup screen connects (and migrates) anew.</summary>
+    private void SaveConnection_Click(object sender, RoutedEventArgs e)
+    {
+        var mode = CmbConnMode.SelectedValue is DbConnectionMode m ? m : DbConnectionMode.SqlServer;
+        var server = mode == DbConnectionMode.LocalDb ? TxtConnServer.Tag as string ?? LocalSettings.Load().Server : TxtConnServer.Text.Trim();
+        var database = TxtConnDatabase.Text.Trim();
+        if (string.IsNullOrWhiteSpace(server) || string.IsNullOrWhiteSpace(database))
+        {
+            SD.Notify(Lang.Err_ServerDatabaseRequired, NotifyKind.Error);
+            return;
+        }
+        // The smoke check never writes this machine's settings nor restarts.
+        if (Headless.Active || !SD.Confirm(Lang.Ask_ConnectionRestart)) return;
+        LocalSettings.Update(s =>
+        {
+            s.Mode = mode;
+            s.Server = server.Trim();
+            s.Database = database;
+        });
+        if (Environment.ProcessPath is { } exe) System.Diagnostics.Process.Start(exe);
+        Application.Current.Shutdown();
     }
 
     private async Task ShowStore()

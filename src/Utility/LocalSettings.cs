@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.SqlClient;
 
 namespace Utility;
@@ -9,7 +10,17 @@ namespace Utility;
 /// </summary>
 public sealed class LocalSettings
 {
+    /// <summary>SQL Server or LocalDB; <see cref="Server"/> is kept while LocalDB is chosen, so switching back restores it.</summary>
+    public DbConnectionMode Mode { get; set; } = DbConnectionMode.SqlServer;
+
     public string Server { get; set; } = ".";
+
+    /// <summary>The automatic LocalDB instance that SqlLocalDB.msi installs; it starts by itself on the first connection.</summary>
+    public const string LocalDbServer = @"(localdb)\MSSQLLocalDB";
+
+    /// <summary>The server actually connected to: the LocalDB instance in LocalDB mode, otherwise <see cref="Server"/>.</summary>
+    [JsonIgnore]
+    public string EffectiveServer => Mode == DbConnectionMode.LocalDb ? LocalDbServer : Server;
     public string Database { get; set; } = "AlRaedSales";
 
     /// <summary>Days between automatic backups taken at sign-in on this machine; 0 turns them off.</summary>
@@ -58,7 +69,10 @@ public sealed class LocalSettings
         File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    public string ConnectionString => Build(Server, Database);
+    [JsonIgnore]
+    public string ConnectionString => Build(EffectiveServer, Database);
+
+    public static bool IsLocalDb(string server) => server.TrimStart().StartsWith("(localdb)", StringComparison.OrdinalIgnoreCase);
 
     public static string Build(string server, string database) => new SqlConnectionStringBuilder
     {
@@ -67,6 +81,7 @@ public sealed class LocalSettings
         IntegratedSecurity = true,
         TrustServerCertificate = true,
         MultipleActiveResultSets = false,
-        ConnectTimeout = 8,
+        // LocalDB starts its instance on the first connection, which can take far longer than a running server.
+        ConnectTimeout = IsLocalDb(server) ? 60 : 8,
     }.ConnectionString;
 }
