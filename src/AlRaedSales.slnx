@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="AlRaedSales.Demo/AlRaedSales.Demo.csproj" />
+  <Project Path="AlRaedSales.KeyGen/AlRaedSales.KeyGen.csproj" />
   <Project Path="AlRaedSales.Tests/AlRaedSales.Tests.csproj" />
   <Project Path="AlRaedSales.UiSmoke/AlRaedSales.UiSmoke.csproj" />
   <Project Path="AlRaedSales/AlRaedSales.csproj" />

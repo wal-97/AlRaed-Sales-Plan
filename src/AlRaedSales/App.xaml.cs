@@ -30,7 +30,10 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, args) => { ErrorLog.Write(args.Exception); args.SetObserved(); };
 
         base.OnStartup(e);
-        new FrmWait().Show();
+        // Activated, or the trial still runs: straight on. Otherwise the activation window, which can only exit or activate.
+        LicenseGate.Check();
+        if (LicenseGate.Usable) new FrmWait().Show();
+        else new FrmActivation(atStartup: true).Show();
     }
 
     /// <summary>Culture, font, input commands and theme. Shared by startup and the screen smoke check (which passes defaults).</summary>

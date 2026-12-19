@@ -3025,4 +3025,83 @@ F9  الدفع في القوائم</value>
   <data name="Err_ServerDatabaseRequired" xml:space="preserve">
     <value>أدخل اسم الخادم واسم القاعدة.</value>
   </data>
+  <data name="Activation_Title" xml:space="preserve">
+    <value>تفعيل البرنامج</value>
+  </data>
+  <data name="Activation_Intro" xml:space="preserve">
+    <value>أرسل رمز هذا الجهاز إلى البائع ليرسل لك مفتاح التفعيل الخاص به، ثم الصقه هنا. المفتاح يعمل على هذا الجهاز وحده.</value>
+  </data>
+  <data name="Activation_Done" xml:space="preserve">
+    <value>البرنامج مفعّل على هذا الجهاز.</value>
+  </data>
+  <data name="Trial_DaysLeft" xml:space="preserve">
+    <value>نسخة تجريبية، الأيام المتبقية: {0}</value>
+  </data>
+  <data name="Trial_Expired" xml:space="preserve">
+    <value>انتهت الفترة التجريبية (7 أيام). أدخل مفتاح التفعيل للمتابعة.</value>
+  </data>
+  <data name="Trial_Tampered" xml:space="preserve">
+    <value>تغيّر تاريخ الجهاز أو بيانات الفترة التجريبية، فانتهت التجربة. أدخل مفتاح التفعيل للمتابعة.</value>
+  </data>
+  <data name="Lbl_MachineCode" xml:space="preserve">
+    <value>رمز الجهاز</value>
+  </data>
+  <data name="Lbl_ActivationKey" xml:space="preserve">
+    <value>مفتاح التفعيل</value>
+  </data>
+  <data name="Btn_Copy" xml:space="preserve">
+    <value>نسخ</value>
+  </data>
+  <data name="Msg_Copied" xml:space="preserve">
+    <value>تم النسخ</value>
+  </data>
+  <data name="Btn_Activate" xml:space="preserve">
+    <value>تفعيل</value>
+  </data>
+  <data name="Btn_EnterKey" xml:space="preserve">
+    <value>إدخال مفتاح التفعيل</value>
+  </data>
+  <data name="Btn_ContinueTrial" xml:space="preserve">
+    <value>متابعة التجربة</value>
+  </data>
+  <data name="Err_ActivationKeyRequired" xml:space="preserve">
+    <value>الصق مفتاح التفعيل أولاً.</value>
+  </data>
+  <data name="Err_ActivationKeyInvalid" xml:space="preserve">
+    <value>المفتاح غير صحيح، أو صُنع لجهاز آخر. تأكد أنك أرسلت رمز هذا الجهاز نفسه.</value>
+  </data>
+  <data name="KeyGen_Title" xml:space="preserve">
+    <value>مولّد مفاتيح التفعيل - نظام الرائد</value>
+  </data>
+  <data name="KeyGen_Intro" xml:space="preserve">
+    <value>الصق رمز الجهاز الذي أرسله الزبون، ثم اضغط توليد وأرسل له المفتاح. كل مفتاح يعمل على جهازه وحده، ويُحفظ في القائمة أدناه.</value>
+  </data>
+  <data name="KeyGen_Customer" xml:space="preserve">
+    <value>اسم الزبون</value>
+  </data>
+  <data name="KeyGen_Generate" xml:space="preserve">
+    <value>توليد المفتاح</value>
+  </data>
+  <data name="KeyGen_Issued" xml:space="preserve">
+    <value>المفاتيح المولّدة</value>
+  </data>
+  <data name="KeyGen_KeyFound" xml:space="preserve">
+    <value>المفتاح الخاص: {0}. احتفظ بنسخة منه في مكان آمن؛ من دونه لا يمكن توليد مفاتيح جديدة.</value>
+  </data>
+  <data name="KeyGen_KeyMissing" xml:space="preserve">
+    <value>لم يُعثر على ملف المفتاح الخاص private-key.txt. ضعه في أحد هذين المجلدين:
+{0}</value>
+  </data>
+  <data name="KeyGen_KeyMismatch" xml:space="preserve">
+    <value>ملف المفتاح الخاص {0} لا يطابق البرنامج، فالمفاتيح التي يولّدها لن تُقبل.</value>
+  </data>
+  <data name="KeyGen_BadCode" xml:space="preserve">
+    <value>رمز الجهاز 16 حرفاً ورقماً، مثل ABCD-1234-EFGH-5678.</value>
+  </data>
+  <data name="KeyGen_SelfCheckFailed" xml:space="preserve">
+    <value>فشل التحقق من المفتاح المولّد؛ لا ترسله.</value>
+  </data>
+  <data name="KeyGen_LogFailed" xml:space="preserve">
+    <value>وُلّد المفتاح لكن تعذّر حفظه في القائمة: {0}</value>
+  </data>
 </root>

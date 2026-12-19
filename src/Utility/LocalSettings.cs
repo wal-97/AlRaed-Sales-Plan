@@ -32,6 +32,9 @@ public sealed class LocalSettings
     private static string FilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlRaedSales", "settings.json");
 
+    /// <summary>Installed with the program (deploy/defaults.json): the first-run connection of a new machine.</summary>
+    private static string DefaultsPath => Path.Combine(AppContext.BaseDirectory, "defaults.json");
+
     public static LocalSettings Load()
     {
         var s = Read();
@@ -47,6 +50,9 @@ public sealed class LocalSettings
         {
             if (File.Exists(FilePath))
                 return JsonSerializer.Deserialize<LocalSettings>(File.ReadAllText(FilePath)) ?? new LocalSettings();
+            // Nothing saved on this machine yet: the defaults the installer put beside the program (LocalDB), if any.
+            if (File.Exists(DefaultsPath))
+                return JsonSerializer.Deserialize<LocalSettings>(File.ReadAllText(DefaultsPath)) ?? new LocalSettings();
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {

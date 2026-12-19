@@ -1,0 +1,31 @@
+<c:AppWindow x:Class="AlRaedSales.UI.Pages.General.FrmActivation"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+             Title="{x:Static l:Lang.Activation_Title}" Width="520" SizeToContent="Height" CaptionHeight="40"
+             WindowStartupLocation="CenterScreen" ResizeMode="NoResize" Background="{DynamicResource Surface}">
+    <StackPanel Margin="32,44,32,32">
+        <c:BrandHeader />
+        <TextBlock Text="{x:Static l:Lang.Activation_Title}" Style="{StaticResource Text.H1}" />
+        <TextBlock x:Name="TxtState" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,4,0,4" />
+        <TextBlock Text="{x:Static l:Lang.Activation_Intro}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+        <TextBlock Text="{x:Static l:Lang.Lbl_MachineCode}" Style="{StaticResource Text.Label}" />
+        <DockPanel>
+            <Button x:Name="BtnCopy" DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_Copy}" Margin="0,0,8,0" Click="Copy_Click" />
+            <TextBox x:Name="TxtMachineCode" Style="{StaticResource Input.Ltr}" IsReadOnly="True" FontFamily="Consolas" FontSize="16" />
+        </DockPanel>
+
+        <TextBlock Text="{x:Static l:Lang.Lbl_ActivationKey}" Style="{StaticResource Text.Label}" />
+        <TextBox x:Name="TxtKey" Style="{StaticResource Input.Ltr}" FontFamily="Consolas" TextWrapping="Wrap" AcceptsReturn="False"
+                 Height="76" VerticalContentAlignment="Top" />
+        <TextBlock x:Name="TxtError" Style="{StaticResource Text.Error}" FontSize="{StaticResource Size.Body}" Margin="0,12,0,0" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+            <Button x:Name="BtnActivate" Content="{x:Static l:Lang.Btn_Activate}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="lock"
+                    Click="Activate_Click" IsDefault="True" />
+            <Button x:Name="BtnContinue" Content="{x:Static l:Lang.Btn_ContinueTrial}" Click="Continue_Click" />
+            <Button x:Name="BtnExit" Content="{x:Static l:Lang.Btn_Exit}" Click="Exit_Click" />
+        </StackPanel>
+    </StackPanel>
+</c:AppWindow>

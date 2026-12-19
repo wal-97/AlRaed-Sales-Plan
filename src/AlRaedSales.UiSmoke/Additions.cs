@@ -261,6 +261,37 @@ internal sealed partial class Child
         await Settle(400);
     }
 
+    /// <summary>
+    /// The activation card shows this machine's code; the activation window shows it too and refuses a wrong key
+    /// (a right key is never entered here: it would activate this machine). Ends scrolled to the card for the shot.
+    /// </summary>
+    private async Task ExerciseActivation()
+    {
+        SD.Main!.OpenPage(SM.Find("settings")!);
+        var page = (FrameworkElement)SD.Main.CurrentPage!;
+        var card = (FrameworkElement)page.FindName("ActivationCard");
+        await Until(() => card.IsVisible, 10_000);
+        await Settle(300);
+        var code = ((TextBox)page.FindName("TxtLicenseMachine")).Text;
+        Record("settings", Lang.Lbl_MachineCode, code == LicenseGate.MachineCode && code.Length == 19, code);
+
+        var window = new FrmActivation(atStartup: false);
+        window.Show();
+        await Until(() => window.IsLoaded, 10_000);
+        await Settle(400);
+        Shot(window, "light/activation");
+        ((TextBox)window.FindName("TxtKey")).Text = "ABCDE-FGHJK-MNPQR";
+        Press((Button)window.FindName("BtnActivate"));
+        await Settle(200);
+        var error = ((TextBlock)window.FindName("TxtError")).Text;
+        Record("activation", Lang.Btn_Activate, error == Lang.Err_ActivationKeyInvalid && !LicenseGate.Activated
+                                               && ((TextBox)window.FindName("TxtMachineCode")).Text == code, error);
+        window.Close();
+
+        card.BringIntoView();
+        await Settle(400);
+    }
+
     /// <summary>A logo picked in the settings and saved prints on the invoice; removed, it is gone. The test page prints.</summary>
     private async Task ExerciseLogo(SmokeData data)
     {

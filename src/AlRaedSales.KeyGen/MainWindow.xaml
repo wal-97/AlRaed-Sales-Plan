@@ -1,0 +1,44 @@
+<Window x:Class="AlRaedSales.KeyGen.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+        Title="{x:Static l:Lang.KeyGen_Title}" Width="820" Height="680" MinWidth="640" MinHeight="520"
+        WindowStartupLocation="CenterScreen" FlowDirection="RightToLeft" FontFamily="Segoe UI" FontSize="14" Background="#F6F7FA">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="{x:Static l:Lang.KeyGen_Title}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Primary}" />
+            <TextBlock Text="{x:Static l:Lang.KeyGen_Intro}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <Border x:Name="KeyState" CornerRadius="6" Padding="12,8" Margin="0,12,0,0" Background="#E8EEFC">
+                <TextBlock x:Name="TxtKeyState" TextWrapping="Wrap" />
+            </Border>
+
+            <TextBlock Text="{x:Static l:Lang.KeyGen_Customer}" Style="{StaticResource Label}" />
+            <TextBox x:Name="TxtCustomer" FlowDirection="RightToLeft" FontFamily="Segoe UI" MaxLength="100" />
+            <TextBlock Text="{x:Static l:Lang.Lbl_MachineCode}" Style="{StaticResource Label}" />
+            <TextBox x:Name="TxtMachine" MaxLength="40" />
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                <Button x:Name="BtnGenerate" Content="{x:Static l:Lang.KeyGen_Generate}" Style="{StaticResource Btn.Primary}" IsDefault="True" Click="Generate_Click" />
+                <Button x:Name="BtnCopy" Content="{x:Static l:Lang.Btn_Copy}" Click="Copy_Click" IsEnabled="False" />
+            </StackPanel>
+            <TextBlock x:Name="TxtError" Foreground="#C62828" TextWrapping="Wrap" Margin="0,8,0,0" />
+
+            <TextBlock Text="{x:Static l:Lang.Lbl_ActivationKey}" Style="{StaticResource Label}" />
+            <TextBox x:Name="TxtKey" IsReadOnly="True" TextWrapping="Wrap" Height="64" VerticalContentAlignment="Top" Background="White" />
+
+            <TextBlock Text="{x:Static l:Lang.KeyGen_Issued}" Style="{StaticResource Label}" Margin="0,18,0,4" />
+        </StackPanel>
+        <DataGrid x:Name="GridIssued" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="{StaticResource Line}" BorderBrush="{StaticResource Line}" Background="White" RowHeight="30"
+                  SelectionMode="Single" SelectionChanged="Issued_SelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static l:Lang.Col_Date}" Binding="{Binding Date}" Width="150">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock"><Setter Property="FlowDirection" Value="LeftToRight" /><Setter Property="TextAlignment" Value="Right" /></Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="{x:Static l:Lang.KeyGen_Customer}" Binding="{Binding Customer}" Width="240" />
+                <DataGridTextColumn Header="{x:Static l:Lang.Lbl_MachineCode}" Binding="{Binding Machine}" Width="220" FontFamily="Consolas" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

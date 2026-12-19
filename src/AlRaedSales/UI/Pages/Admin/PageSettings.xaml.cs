@@ -36,9 +36,10 @@ public partial class PageSettings : UserControl
         {
             Show();
             var admin = SD.User.Has(Permissions.SettingsManage);
-            BackupCard.Visibility = StoreCard.Visibility = ConnectionCard.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
+            BackupCard.Visibility = StoreCard.Visibility = ConnectionCard.Visibility = ActivationCard.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
             ShowAutoBackup();
             ShowConnection();
+            ShowLicense();
             if (admin) await ShowStore();
         };
     }
@@ -109,6 +110,21 @@ public partial class PageSettings : UserControl
         });
         if (Environment.ProcessPath is { } exe) System.Diagnostics.Process.Start(exe);
         Application.Current.Shutdown();
+    }
+
+    private void ShowLicense()
+    {
+        TxtLicenseMachine.Text = LicenseGate.MachineCode;
+        TxtLicenseState.Text = LicenseGate.Activated ? Lang.Activation_Done
+            : LicenseGate.Trial is { } t ? (t.Expired ? Lang.Trial_Expired : string.Format(Lang.Trial_DaysLeft, t.DaysLeft)) : "";
+        BtnActivate.Visibility = LicenseGate.Activated ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void Activate_Click(object sender, RoutedEventArgs e)
+    {
+        if (Headless.Active) return;
+        new UI.Pages.General.FrmActivation(atStartup: false) { Owner = Window.GetWindow(this) }.ShowDialog();
+        ShowLicense();
     }
 
     private async Task ShowStore()

@@ -19,5 +19,10 @@
                     Click="Login_Click" IsDefault="True" />
             <Button Content="{x:Static l:Lang.Btn_Exit}" Click="Exit_Click" />
         </StackPanel>
+        <!-- Trial only: the days left and the way to activate. -->
+        <DockPanel x:Name="PanelTrial" Margin="0,20,0,0" Visibility="Collapsed">
+            <Button DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_Activate}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="lock" Click="Activate_Click" />
+            <TextBlock x:Name="TxtTrial" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
     </StackPanel>
 </c:AppWindow>

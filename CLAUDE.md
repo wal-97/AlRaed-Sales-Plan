@@ -12,6 +12,7 @@ dotnet build src/AlRaedSales.slnx
 dotnet test src/AlRaedSales.Tests
 dotnet run --project src/AlRaedSales.UiSmoke
 dotnet run --project src/AlRaedSales.Demo -- seed | scenarios | remove --yes
+dotnet run --project src/AlRaedSales.KeyGen                  # مولّد مفاتيح التفعيل (للبائع فقط)
 dotnet tool restore
 powershell -ExecutionPolicy Bypass -File deploy/publish.ps1   # مجلد البرنامج للتسليم، وملف التثبيت إن وُجد Inno Setup
 dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/EntityDB
@@ -46,6 +47,7 @@ dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/Ent
 | `AlRaedSales.Tests` | `Tests` | اختبارات xUnit: وحدة، وتكامل على قاعدة مؤقتة |
 | `AlRaedSales.UiSmoke` | — | الفحص الآلي للواجهة على سطح مكتب مخفي (برنامج، لا اختبارات xUnit) |
 | `AlRaedSales.Demo` | — | أداة البيانات التجريبية والسيناريوهات على `AlRaedSales_Demo` (برنامج) |
+| `AlRaedSales.KeyGen` | — | مولّد مفاتيح التفعيل (WPF، يشير إلى `Utility` فقط)، لا يدخل ملف التثبيت |
 
 **ممنوع:** أي مرجع من `EntityDB` إلى الواجهة، أو من الاختبارات إلى الواجهة.
 - **الاستثناء الوحيد:** الفحص الآلي للواجهة `AlRaedSales.UiSmoke` يشير إلى الواجهة، ويعمل على سطح مكتب مخفي.
@@ -76,8 +78,13 @@ dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/Ent
    - الدينار يُعرض بلا كسور في الجداول فقط. حقول التحرير تعرض القيمة المخزنة كاملة عبر `Numbers.Edit`.
 10. **كلمات المرور:** تجزئة PBKDF2 مع SHA-256، و600,000 تكرار، وعدد التكرارات محفوظ لكل مستخدم. لا تشفير عكسي.
 11. **الاتصال بالقاعدة:** بمصادقة Windows فقط، والإعداد في `%LOCALAPPDATA%\AlRaedSales\settings.json` خارج المستودع.
-    - `Mode` فيه: SQL Server بالاسم (الافتراضي) أو LocalDB على الجهاز نفسه (`LocalSettings.EffectiveServer`).
+    - `Mode` فيه: SQL Server بالاسم أو LocalDB على الجهاز نفسه (`LocalSettings.EffectiveServer`).
+    - بلا ملف محفوظ يُقرأ `defaults.json` بجانب البرنامج (يضعه ملف التثبيت: LocalDB)، وإلا فـ SQL Server.
     - الاختبارات والفحص الآلي يعملان على LocalDB أيضاً بـ `ALRAED_TEST_SERVER=(localdb)\MSSQLLocalDB`.
+12. **التفعيل** (`Utility/Licensing.cs` و`Utils/LicenseGate.cs`): تجربة 7 أيام ثم مفتاح موقّع لرمز الجهاز.
+    - المفتاح الخاص في `%LOCALAPPDATA%\AlRaedSales.KeyGen\private-key.txt` على جهاز البائع، **ولا يُودَع أبداً**. فقدانه يعني عدم القدرة على توليد مفاتيح.
+    - تغيير `Licensing.PublicKey` يبطل كل المفاتيح الصادرة.
+    - الفحص الآلي لا يمر بالتفعيل (`Headless`)، ولا يُدخل مفتاحاً صحيحاً.
 
 ## محرك الترحيل (`EntityDB/ServicesFolder/Posting`)
 

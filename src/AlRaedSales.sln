@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlRaedSales.UiSmoke", "AlRa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlRaedSales.Demo", "AlRaedSales.Demo\AlRaedSales.Demo.csproj", "{D25097AD-2A94-4496-86E8-9E4F32015646}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlRaedSales.KeyGen", "AlRaedSales.KeyGen\AlRaedSales.KeyGen.csproj", "{62979624-174B-4992-BD54-200477D49A58}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -111,6 +113,18 @@ Global
 		{D25097AD-2A94-4496-86E8-9E4F32015646}.Release|x64.Build.0 = Release|Any CPU
 		{D25097AD-2A94-4496-86E8-9E4F32015646}.Release|x86.ActiveCfg = Release|Any CPU
 		{D25097AD-2A94-4496-86E8-9E4F32015646}.Release|x86.Build.0 = Release|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Debug|x64.Build.0 = Debug|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Debug|x86.Build.0 = Debug|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Release|x64.ActiveCfg = Release|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Release|x64.Build.0 = Release|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Release|x86.ActiveCfg = Release|Any CPU
+		{62979624-174B-4992-BD54-200477D49A58}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
