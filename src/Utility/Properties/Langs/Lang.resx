@@ -906,7 +906,7 @@ F9  الدفع في القوائم</value>
     <value>كشف حساب</value>
   </data>
   <data name="Nav_CashBoxBalances" xml:space="preserve">
-    <value>أرصدة الحسابات</value>
+    <value>أرصدة الصناديق</value>
   </data>
   <data name="CashBoxBalances_Title" xml:space="preserve">
     <value>أرصدة الصناديق</value>
@@ -3103,5 +3103,62 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="KeyGen_LogFailed" xml:space="preserve">
     <value>وُلّد المفتاح لكن تعذّر حفظه في القائمة: {0}</value>
+  </data>
+  <data name="Login_Welcome" xml:space="preserve">
+    <value>مرحباً بك في</value>
+  </data>
+  <data name="Login_Subtitle" xml:space="preserve">
+    <value>أدخل اسم الدخول وكلمة المرور للمتابعة</value>
+  </data>
+  <data name="Login_LogNameHint" xml:space="preserve">
+    <value>أدخل اسم الدخول الخاص بك</value>
+  </data>
+  <data name="Login_PasswordHint" xml:space="preserve">
+    <value>أدخل كلمة المرور</value>
+  </data>
+  <data name="Login_Remember" xml:space="preserve">
+    <value>تذكرني</value>
+  </data>
+  <data name="Login_Forgot" xml:space="preserve">
+    <value>نسيت كلمة المرور؟</value>
+  </data>
+  <data name="Login_ForgotInfo" xml:space="preserve">
+    <value>كلمة المرور لا تُستعاد لأنها محفوظة مجزّأة. اطلب من مدير النظام أن يعيّن لحسابك كلمة مرور جديدة من شاشة المستخدمين.</value>
+  </data>
+  <data name="Login_ShowPassword" xml:space="preserve">
+    <value>إظهار كلمة المرور</value>
+  </data>
+  <data name="Login_HidePassword" xml:space="preserve">
+    <value>إخفاء كلمة المرور</value>
+  </data>
+  <data name="Login_ThemeLight" xml:space="preserve">
+    <value>الوضع النهاري</value>
+  </data>
+  <data name="Login_ThemeDark" xml:space="preserve">
+    <value>الوضع الليلي</value>
+  </data>
+  <data name="Login_Headline" xml:space="preserve">
+    <value>مبيعاتك ومخزونك وحساباتك في مكان واحد</value>
+  </data>
+  <data name="Login_FeatureSecure" xml:space="preserve">
+    <value>أمان عالي</value>
+  </data>
+  <data name="Login_FeatureSecureText" xml:space="preserve">
+    <value>لحماية بياناتك</value>
+  </data>
+  <data name="Login_FeatureFast" xml:space="preserve">
+    <value>سرعة في الأداء</value>
+  </data>
+  <data name="Login_FeatureFastText" xml:space="preserve">
+    <value>لإدارة أسهل</value>
+  </data>
+  <data name="Login_FeatureComplete" xml:space="preserve">
+    <value>إدارة متكاملة</value>
+  </data>
+  <data name="Login_FeatureCompleteText" xml:space="preserve">
+    <value>لجميع أعمالك</value>
+  </data>
+  <data name="Login_Slogan" xml:space="preserve">
+    <value>معاً نحو إدارة أسهل</value>
   </data>
 </root>

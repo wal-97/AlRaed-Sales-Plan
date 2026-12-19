@@ -383,6 +383,20 @@ public partial class PageReports : UserControl
         // A plain enum gets a combo box column, which shows the raw name: show its text instead.
         if (t.IsEnum && e.Column is not DataGridTextColumn)
             e.Column = new DataGridTextColumn { Header = e.Column.Header, Binding = new Binding(name), IsReadOnly = true };
+        // A statement has twelve columns: fixed widths that fit the page at the default window size, so the last
+        // balance is not cut off (star widths wrapped the date and still overflowed). A narrower window scrolls.
+        if (sender is DataGrid { ItemsSource: List<StatementReportRow> })
+            e.Column.Width = name switch
+            {
+                "Date" => 104,
+                "Type" => 95,
+                "Number" => 58,
+                "Counterparty" => 100,
+                "Note" => 104,
+                "Description" => 90,
+                "BalanceIqd" or "BalanceUsd" => 90,
+                _ => 80,
+            };
         if (e.Column is not DataGridTextColumn col || col.Binding is not Binding b) return;
         // A new plan's value is worded ("4 installments, 120,000 financed"); the other values are single numbers.
         if (sender is DataGrid { ItemsSource: List<AuditRow> } && name is "Before" or "After")

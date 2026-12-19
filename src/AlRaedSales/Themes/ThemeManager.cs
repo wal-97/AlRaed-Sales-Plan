@@ -42,6 +42,47 @@ public static class ThemeManager
         ("Doc.In", "#27AE60"), ("Doc.Out", "#D03B3B"), ("Doc.Transfer", "#1A8F8A"), ("Doc.Return", "#C9A227"),
     ];
 
+    // Sign-in window only (FrmLogin): its navy brand panel, drawn dashboard and blue sign-in button.
+    // Fixed hues like the section colours; the brand panel deepens in the dark theme.
+    private static readonly (string Key, string Hex, byte Alpha)[] LoginFixed =
+    [
+        ("Login.OnBrand", "#FFFFFF", 0xFF), ("Login.OnBrandMuted", "#C9D7FF", 0xFF), ("Login.Accent", "#8EB4FF", 0xFF),
+        ("Login.Haze", "#FFFFFF", 0x12), ("Login.Glass", "#FFFFFF", 0x26), ("Login.GlassLine", "#FFFFFF", 0x38),
+        ("Login.Shade", "#000000", 0xFF), ("Login.DeepShadow", "#06143F", 0xFF),
+        ("Login.Blue", "#1D4ED8", 0xFF), ("Login.BlueLight", "#2563EB", 0xFF),
+        ("Login.CardLine", "#E2E8F5", 0xFF), ("Login.CardTile", "#EEF3FF", 0xFF), ("Login.CardTileGreen", "#E9FBF3", 0xFF),
+        ("Login.GreenMuted", "#8FD9B8", 0xFF), ("Login.Bar1", "#C7D7FB", 0xFF), ("Login.Bar2", "#9DB8F7", 0xFF), ("Login.Bar3", "#6F97F2", 0xFF),
+    ];
+
+    private static void ApplyLogin(ResourceDictionary res, bool dark, Action<string, string, byte> setHex)
+    {
+        foreach (var (key, hex, alpha) in LoginFixed) setHex(key, hex, alpha);
+
+        static Color C(string hex, byte alpha = 0xFF)
+        {
+            Rgb.TryParse(hex, out var c);
+            return Color.FromArgb(alpha, c.R, c.G, c.B);
+        }
+        static Brush Linear(Point start, Point end, params (Color Color, double Offset)[] stops)
+        {
+            var brush = new LinearGradientBrush { StartPoint = start, EndPoint = end };
+            foreach (var (color, offset) in stops) brush.GradientStops.Add(new GradientStop(color, offset));
+            brush.Freeze();
+            return brush;
+        }
+
+        res["Login.Brand"] = dark
+            ? Linear(new Point(0, 0), new Point(1, 1), (C("#16337F"), 0), (C("#0E2461"), 0.55), (C("#081640"), 1))
+            : Linear(new Point(0, 0), new Point(1, 1), (C("#1D4ED8"), 0), (C("#1239A6"), 0.55), (C("#0B2470"), 1));
+        res["Login.SubmitFill"] = Linear(new Point(1, 0), new Point(0, 1), (C("#2563EB"), 0), (C("#1D4ED8"), 1));
+        res["Login.Area"] = Linear(new Point(0, 0), new Point(0, 1), (C("#2563EB", 0x55), 0), (C("#2563EB", 0x00), 1));
+        var glow = new RadialGradientBrush();
+        glow.GradientStops.Add(new GradientStop(C("#3B82F6", 0x55), 0));
+        glow.GradientStops.Add(new GradientStop(C("#3B82F6", 0x00), 1));
+        glow.Freeze();
+        res["Login.Glow"] = glow;
+    }
+
     public static void Apply(string? primaryHex, ThemeMode mode)
     {
         if (!Rgb.TryParse(primaryHex, out var primary)) Rgb.TryParse(PrimaryShades.DefaultHex, out primary);
@@ -86,6 +127,7 @@ public static class ThemeManager
         SetHex("Shadow", n.Shadow);
         SetHex("White", "#FFFFFF");
         foreach (var (key, hex) in Fixed) SetHex(key, hex);
+        ApplyLogin(res, dark, SetHex);
 
         // Side menu: coloured with the primary in light mode (translucent overlays work with any primary);
         // a dark surface in dark mode, where the primary is light and its text may turn black.

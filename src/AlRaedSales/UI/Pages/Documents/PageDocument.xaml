@@ -203,7 +203,7 @@
                     <ColumnDefinition x:Name="DiscountColumn" Width="1.7*" MinWidth="170" />
                     <ColumnDefinition x:Name="NetColumn" Width="1.2*" MinWidth="110" />
                     <ColumnDefinition x:Name="PaidColumn" Width="1.1*" MinWidth="100" />
-                    <ColumnDefinition x:Name="CashBoxColumn" Width="1.3*" MinWidth="120" />
+                    <ColumnDefinition x:Name="CashBoxColumn" Width="1.6*" MinWidth="150" />
                     <ColumnDefinition x:Name="RemainingColumn" Width="1.1*" MinWidth="100" />
                     <ColumnDefinition x:Name="PreviousColumn" Width="1.1*" MinWidth="100" />
                     <ColumnDefinition x:Name="CurrentColumn" Width="1.1*" MinWidth="100" />

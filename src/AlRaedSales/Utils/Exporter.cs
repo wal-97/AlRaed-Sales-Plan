@@ -131,6 +131,12 @@ public static class Exporter
     }
 
     /// <summary>Asks for a file to open; null when cancelled.</summary>
+    /// <summary>
+    /// A file name inside an Arabic sentence, kept left to right as Windows shows it: without the embedding its digits,
+    /// "#1" and ".pdf" are reordered by the right-to-left text around them (e.g. "pdf.1-...").
+    /// </summary>
+    public static string ShownName(string path) => "\u202A" + Path.GetFileName(path) + "\u202C";
+
     public static string? AskOpenPath(string filter)
     {
         if (Headless.Active) return Headless.OpenFile;
@@ -188,7 +194,7 @@ public static class Exporter
         try
         {
             await HtmlToPdf(html, path);
-            SD.Notify(string.Format(Lang.Export_Saved, Path.GetFileName(path)), NotifyKind.Success);
+            SD.Notify(string.Format(Lang.Export_Saved, ShownName(path)), NotifyKind.Success);
             return true;
         }
         catch (Exception ex)
@@ -248,7 +254,7 @@ public static class Exporter
         try
         {
             WriteExcel(t, path);
-            SD.Notify(string.Format(Lang.Export_Saved, Path.GetFileName(path)), NotifyKind.Success);
+            SD.Notify(string.Format(Lang.Export_Saved, ShownName(path)), NotifyKind.Success);
             return true;
         }
         catch (IOException ex)

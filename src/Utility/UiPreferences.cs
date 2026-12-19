@@ -20,6 +20,8 @@ public sealed class UiPreferences
     public bool DirectPrint { get; set; }
     /// <summary>The printer for direct printing; null = this device's default printer.</summary>
     public string? PrinterName { get; set; }
+    /// <summary>The log name the sign-in window fills in ("remember me"); null = remember nothing. Never the password.</summary>
+    public string? RememberedLogName { get; set; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

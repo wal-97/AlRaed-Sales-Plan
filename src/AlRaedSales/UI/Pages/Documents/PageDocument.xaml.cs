@@ -87,6 +87,8 @@ public partial class PageDocument : UserControl, IDirtyAware
     private bool HasMoney => _type is DocumentType.Sale or DocumentType.Purchase or DocumentType.SaleReturn or DocumentType.PurchaseReturn
         or DocumentType.Quotation;
     private bool Editable => _doc is null || _doc.Status == DocumentStatus.Draft;
+
+    private DataGridColumn? _removeColumn;
     private bool IsStockDocument => _type is DocumentType.StockIn or DocumentType.StockOut or DocumentType.Transfer
         or DocumentType.Damage or DocumentType.StockAdjustment or DocumentType.OpeningStock;
     /// <summary>Documents whose lines carry a price (the quantity-only stock documents do not).</summary>
@@ -311,7 +313,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         unitCol.EditingElementStyle = editSource;
         LinesGrid.Columns.Add(unitCol);
         LinesGrid.Columns.Add(Num(_type == DocumentType.StockAdjustment ? Lang.Doc_Difference : Lang.Doc_Quantity,
-            nameof(LineVm.Quantity), 100, icon: "box"));
+            nameof(LineVm.Quantity), _type == DocumentType.StockAdjustment ? 130 : 100, icon: "box")); // the adjustment's difference title is longer
         if (ShowsPrice)
             LinesGrid.Columns.Add(Num(Lang.Lbl_Price, nameof(LineVm.Price), 120, _type == DocumentType.PurchaseReturn, "tag"));
         if (ShowsDiscount)
@@ -366,6 +368,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         }));
         remove.CellTemplate = new DataTemplate { VisualTree = factory };
         LinesGrid.Columns.Add(remove);
+        _removeColumn = remove;
         // A fixed column never shrinks under its width, so no header is cut: a list with many columns scrolls
         // sideways inside its table instead.
         foreach (var column in LinesGrid.Columns.Where(c => !c.Width.IsStar)) column.MinWidth = column.Width.Value;
@@ -555,6 +558,8 @@ public partial class PageDocument : UserControl, IDirtyAware
         TxtPaid.IsReadOnly = IsCashCustomer;
         UpdateContact();
         LinesGrid.IsReadOnly = !editable;
+        // A posted document's lines cannot be removed: no bin that would only refuse.
+        if (_removeColumn is not null) _removeColumn.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
         var posted = _doc?.Status is DocumentStatus.Posted or DocumentStatus.Reversed;
         Show(BtnPost, editable);
         Show(BtnSave, editable);

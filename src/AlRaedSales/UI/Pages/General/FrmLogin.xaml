@@ -3,26 +3,479 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:AlRaedSales.Controls"
              xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
-             Title="{x:Static l:Lang.Login_Title}" Width="440" SizeToContent="Height" CaptionHeight="40"
+             Title="{x:Static l:Lang.Login_Title}" Width="1040" Height="640" CaptionHeight="40"
              WindowStartupLocation="CenterScreen" ResizeMode="NoResize" Background="{DynamicResource Surface}">
-    <StackPanel Margin="32,44,32,32">
-        <c:BrandHeader />
-        <TextBlock Text="{x:Static l:Lang.Login_Title}" Style="{StaticResource Text.H1}" />
-        <TextBlock Text="{x:Static l:Lang.Login_Intro}" Style="{StaticResource Text.Caption}" Margin="0,4,0,8" />
-        <TextBlock Text="{x:Static l:Lang.Lbl_LogName}" Style="{StaticResource Text.Label}" />
-        <TextBox x:Name="TxtLogName" Style="{StaticResource Input.Ltr}" MaxLength="100" />
-        <TextBlock Text="{x:Static l:Lang.Lbl_Password}" Style="{StaticResource Text.Label}" />
-        <PasswordBox x:Name="TxtPassword" />
-        <TextBlock x:Name="TxtError" Style="{StaticResource Text.Error}" FontSize="{StaticResource Size.Body}" Margin="0,12,0,0" />
-        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-            <Button x:Name="BtnLogin" Content="{x:Static l:Lang.Btn_SignIn}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="lock"
-                    Click="Login_Click" IsDefault="True" />
-            <Button Content="{x:Static l:Lang.Btn_Exit}" Click="Exit_Click" />
-        </StackPanel>
-        <!-- Trial only: the days left and the way to activate. -->
-        <DockPanel x:Name="PanelTrial" Margin="0,20,0,0" Visibility="Collapsed">
-            <Button DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_Activate}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="lock" Click="Activate_Click" />
-            <TextBlock x:Name="TxtTrial" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" />
-        </DockPanel>
-    </StackPanel>
+    <!-- Sign-in window: the brand panel (navy, deeper in the dark theme) and the sign-in form (follows the theme).
+         Its colours are the Login.* keys in ThemeManager; the rest of the program keeps its own tokens. -->
+    <c:AppWindow.Resources>
+
+        <!-- A bare text box: the field's frame, icon and placeholder are drawn around it. -->
+        <Style x:Key="Login.Bare" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Primary}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Size.Body}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Login.BarePassword" TargetType="PasswordBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Primary}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Size.Body}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The field frame: a soft icon tile at the start, a primary border while the field has the focus. -->
+        <Style x:Key="Login.Field" TargetType="Border">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Border.Strong}" />
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="Padding" Value="6,0" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Primary.Border}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Login.FieldIcon" TargetType="Border">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{DynamicResource Primary.Subtle}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Primary}" />
+        </Style>
+        <Style x:Key="Login.Placeholder" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Margin" Value="12,0" />
+        </Style>
+
+        <!-- A borderless icon button (show / hide the password). -->
+        <Style x:Key="Login.IconButton" TargetType="Button">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" CornerRadius="9" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Surface.Hover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Surface.Hover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A text link (forgot password). -->
+        <Style x:Key="Login.Link" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Primary}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="Transparent" CornerRadius="6" Padding="4,2">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Primary.Hover}" />
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Primary.Subtle}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Primary.Subtle}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The sign-in button: a blue gradient, lifted on hover. -->
+        <Style x:Key="Login.Submit" TargetType="Button">
+            <Setter Property="Height" Value="50" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource White}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="ring" Margin="-3" CornerRadius="15" BorderThickness="3" BorderBrush="{DynamicResource Focus.Ring}" Opacity="0" />
+                            <Border x:Name="bg" CornerRadius="12" Background="{DynamicResource Login.SubmitFill}">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="{DynamicResource Login.Blue.Color}" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.30" />
+                                </Border.Effect>
+                            </Border>
+                            <!-- Lighter on hover, darker while pressed. -->
+                            <Border x:Name="tint" CornerRadius="12" Background="{DynamicResource White}" Opacity="0" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="tint" Property="Opacity" Value="0.12" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="tint" Property="Background" Value="{DynamicResource Login.Shade}" />
+                                <Setter TargetName="tint" Property="Opacity" Value="0.12" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ring" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- One half of the theme switch: a circle, filled while its theme is the current one. -->
+        <Style x:Key="Login.ThemeButton" TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" CornerRadius="16" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Login.FeatureTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Login.OnBrand}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+        </Style>
+        <Style x:Key="Login.FeatureText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Login.OnBrandMuted}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Style x:Key="Login.FeatureIcon" TargetType="Border">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="CornerRadius" Value="23" />
+            <Setter Property="Background" Value="{DynamicResource Login.Glass}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Login.GlassLine}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Login.OnBrand}" />
+        </Style>
+    </c:AppWindow.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <!-- Right-to-left: the first column is the right-hand side, as in the reference. -->
+            <ColumnDefinition Width="470" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ── Brand panel ─────────────────────────────────────────── -->
+        <Border x:Name="BrandPanel" Background="{DynamicResource Login.Brand}" ClipToBounds="True">
+            <Grid>
+                <!-- Soft light shapes in the corners. -->
+                <Ellipse Width="420" Height="420" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-190,-210,0,0" Fill="{DynamicResource Login.Haze}" />
+                <Ellipse Width="300" Height="300" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-140,-150" Fill="{DynamicResource Login.Haze}" />
+                <Ellipse Width="340" Height="340" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-60,0,0" Fill="{DynamicResource Login.Glow}" />
+
+                <DockPanel Margin="36,36,36,28">
+                    <!-- The logo and the program's name. -->
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                        <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource White}">
+                            <Border.Effect>
+                                <DropShadowEffect Color="{DynamicResource Login.Shade.Color}" BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.25" />
+                            </Border.Effect>
+                            <Image x:Name="BrandLogo" Width="42" Height="42" Source="/AlRaedSales;component/Assets/logo.png"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static l:Lang.AppTitle}" Foreground="{DynamicResource Login.OnBrand}" FontSize="22" FontWeight="Bold" />
+                            <TextBlock Text="{x:Static l:Lang.AppTagline}" Foreground="{DynamicResource Login.OnBrandMuted}" FontSize="12" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- The slogan, under a light curve. -->
+                    <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,22,0,0">
+                        <TextBlock Text="{x:Static l:Lang.Login_Slogan}" Foreground="{DynamicResource Login.Accent}" FontSize="20" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <Path Data="M0,8 Q90,-2 190,6" Stroke="{DynamicResource Login.Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              HorizontalAlignment="Center" Margin="0,2,0,0" Opacity="0.8" />
+                    </StackPanel>
+
+                    <!-- Three features. -->
+                    <Grid DockPanel.Dock="Bottom" Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <Border Style="{StaticResource Login.FeatureIcon}"><c:Icon Kind="cloud" Size="22" /></Border>
+                            <TextBlock Text="{x:Static l:Lang.Login_FeatureComplete}" Style="{StaticResource Login.FeatureTitle}" />
+                            <TextBlock Text="{x:Static l:Lang.Login_FeatureCompleteText}" Style="{StaticResource Login.FeatureText}" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Width="1" Fill="{DynamicResource Login.GlassLine}" Margin="0,6" />
+                        <StackPanel Grid.Column="2">
+                            <Border Style="{StaticResource Login.FeatureIcon}"><c:Icon Kind="bolt" Size="22" /></Border>
+                            <TextBlock Text="{x:Static l:Lang.Login_FeatureFast}" Style="{StaticResource Login.FeatureTitle}" />
+                            <TextBlock Text="{x:Static l:Lang.Login_FeatureFastText}" Style="{StaticResource Login.FeatureText}" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Width="1" Fill="{DynamicResource Login.GlassLine}" Margin="0,6" />
+                        <StackPanel Grid.Column="4">
+                            <Border Style="{StaticResource Login.FeatureIcon}"><c:Icon Kind="shield" Size="22" /></Border>
+                            <TextBlock Text="{x:Static l:Lang.Login_FeatureSecure}" Style="{StaticResource Login.FeatureTitle}" />
+                            <TextBlock Text="{x:Static l:Lang.Login_FeatureSecureText}" Style="{StaticResource Login.FeatureText}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock DockPanel.Dock="Bottom" Text="{x:Static l:Lang.Login_Headline}" Foreground="{DynamicResource Login.OnBrand}"
+                               FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0" />
+
+                    <!-- The illustration: a dashboard card with the rising chart, drawn (it follows the window, never blurs). -->
+                    <Viewbox Stretch="Uniform" MaxHeight="250" Margin="0,18,0,0">
+                        <Canvas Width="380" Height="250" FlowDirection="LeftToRight">
+                            <!-- The rising arrow. -->
+                            <Path Data="M40,120 L120,92 L170,104 L250,52 L300,40" Stroke="{DynamicResource Login.Accent}" StrokeThickness="4" StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.9" />
+                            <Path Data="M286,30 L314,36 L298,58 Z" Fill="{DynamicResource Login.Accent}" Opacity="0.9" />
+                            <!-- The back card. -->
+                            <Border Canvas.Left="70" Canvas.Top="66" Width="250" Height="160" CornerRadius="16" Background="{DynamicResource Login.Glass}"
+                                    BorderBrush="{DynamicResource Login.GlassLine}" BorderThickness="1" />
+                            <!-- The dashboard card. -->
+                            <Border Canvas.Left="46" Canvas.Top="84" Width="270" Height="160" CornerRadius="16" Background="{DynamicResource White}">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="{DynamicResource Login.DeepShadow.Color}" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.35" />
+                                </Border.Effect>
+                                <Canvas>
+                                    <Ellipse Canvas.Left="16" Canvas.Top="14" Width="8" Height="8" Fill="{DynamicResource Danger}" />
+                                    <Ellipse Canvas.Left="28" Canvas.Top="14" Width="8" Height="8" Fill="{DynamicResource Warning}" />
+                                    <Ellipse Canvas.Left="40" Canvas.Top="14" Width="8" Height="8" Fill="{DynamicResource Success}" />
+                                    <Rectangle Canvas.Left="180" Canvas.Top="14" Width="74" Height="8" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.CardLine}" />
+                                    <!-- Three figures. -->
+                                    <Border Canvas.Left="16" Canvas.Top="34" Width="72" Height="36" CornerRadius="8" Background="{DynamicResource Login.CardTile}">
+                                        <StackPanel Margin="8,6">
+                                            <Rectangle Width="30" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Login.Bar2}" HorizontalAlignment="Left" />
+                                            <Rectangle Width="46" Height="8" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.Blue}" HorizontalAlignment="Left" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Canvas.Left="98" Canvas.Top="34" Width="72" Height="36" CornerRadius="8" Background="{DynamicResource Login.CardTile}">
+                                        <StackPanel Margin="8,6">
+                                            <Rectangle Width="30" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Login.Bar2}" HorizontalAlignment="Left" />
+                                            <Rectangle Width="40" Height="8" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.BlueLight}" HorizontalAlignment="Left" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Canvas.Left="180" Canvas.Top="34" Width="74" Height="36" CornerRadius="8" Background="{DynamicResource Login.CardTileGreen}">
+                                        <StackPanel Margin="8,6">
+                                            <Rectangle Width="30" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource Login.GreenMuted}" HorizontalAlignment="Left" />
+                                            <Rectangle Width="44" Height="8" RadiusX="4" RadiusY="4" Fill="{DynamicResource Success}" HorizontalAlignment="Left" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- The bars. -->
+                                    <Rectangle Canvas.Left="20" Canvas.Top="116" Width="18" Height="30" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.Bar1}" />
+                                    <Rectangle Canvas.Left="46" Canvas.Top="104" Width="18" Height="42" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.Bar2}" />
+                                    <Rectangle Canvas.Left="72" Canvas.Top="110" Width="18" Height="36" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.Bar1}" />
+                                    <Rectangle Canvas.Left="98" Canvas.Top="94" Width="18" Height="52" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.Bar3}" />
+                                    <Rectangle Canvas.Left="124" Canvas.Top="84" Width="18" Height="62" RadiusX="4" RadiusY="4" Fill="{DynamicResource Login.BlueLight}" />
+                                    <!-- A line chart. -->
+                                    <Path Data="M162,134 L184,120 L204,126 L226,100 L252,88" Stroke="{DynamicResource Login.Blue}" StrokeThickness="3" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Path Data="M162,134 L184,120 L204,126 L226,100 L252,88 L252,146 L162,146 Z" Fill="{DynamicResource Login.Area}" />
+                                </Canvas>
+                            </Border>
+                            <!-- The logo on its tile, beside the card. -->
+                            <Border Canvas.Left="282" Canvas.Top="150" Width="78" Height="78" CornerRadius="18" Background="{DynamicResource White}">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="{DynamicResource Login.DeepShadow.Color}" BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.35" />
+                                </Border.Effect>
+                                <Image Width="58" Height="58" Source="/AlRaedSales;component/Assets/logo.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+                        </Canvas>
+                    </Viewbox>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- ── Sign-in form ────────────────────────────────────────── -->
+        <Grid Grid.Column="1">
+            <!-- Light / dark switch, beside the window's close button. -->
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,56,0" Padding="3" CornerRadius="19"
+                    Background="{DynamicResource Surface.Alt}" BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BtnThemeLight" Style="{StaticResource Login.ThemeButton}" Click="ThemeLight_Click"
+                            ToolTip="{x:Static l:Lang.Login_ThemeLight}" AutomationProperties.Name="{x:Static l:Lang.Login_ThemeLight}">
+                        <c:Icon Kind="sun" Size="16" />
+                    </Button>
+                    <Button x:Name="BtnThemeDark" Style="{StaticResource Login.ThemeButton}" Click="ThemeDark_Click" Margin="2,0,0,0"
+                            ToolTip="{x:Static l:Lang.Login_ThemeDark}" AutomationProperties.Name="{x:Static l:Lang.Login_ThemeDark}">
+                        <c:Icon Kind="moon" Size="16" />
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <DockPanel Width="400" Margin="0,40,0,20" HorizontalAlignment="Center">
+                <!-- Footer. -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
+                    <Rectangle Height="1" Fill="{DynamicResource Border}" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <c:Icon Kind="shield" Size="15" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBlock Text="{x:Static l:Lang.AppTagline}" Style="{StaticResource Text.Caption}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel VerticalAlignment="Center">
+                    <Border Width="70" Height="70" CornerRadius="18" HorizontalAlignment="Center" Background="{DynamicResource White}"
+                            BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect Color="{DynamicResource Login.Blue.Color}" BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.15" />
+                        </Border.Effect>
+                        <Image Width="50" Height="50" Source="/AlRaedSales;component/Assets/logo.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+                    <TextBlock Text="{x:Static l:Lang.Login_Welcome}" FontSize="17" Foreground="{DynamicResource Text.Secondary}"
+                               HorizontalAlignment="Center" Margin="0,14,0,0" />
+                    <TextBlock Text="{x:Static l:Lang.Login_Title}" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource Text.Primary}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static l:Lang.Login_Subtitle}" Style="{StaticResource Text.Caption}" FontSize="13"
+                               HorizontalAlignment="Center" Margin="0,4,0,18" />
+
+                    <!-- Log name. -->
+                    <TextBlock Text="{x:Static l:Lang.Lbl_LogName}" Style="{StaticResource Text.Label}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <Border Style="{StaticResource Login.Field}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource Login.FieldIcon}"><c:Icon Kind="user" Size="18" /></Border>
+                            <Grid>
+                                <TextBox x:Name="TxtLogName" Style="{StaticResource Login.Bare}" MaxLength="100" Margin="8,0"
+                                         FlowDirection="LeftToRight" TextAlignment="Right" TextChanged="LogName_TextChanged"
+                                         AutomationProperties.Name="{x:Static l:Lang.Lbl_LogName}" />
+                                <TextBlock x:Name="HintLogName" Text="{x:Static l:Lang.Login_LogNameHint}" Style="{StaticResource Login.Placeholder}" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Password, with show / hide. -->
+                    <TextBlock Text="{x:Static l:Lang.Lbl_Password}" Style="{StaticResource Text.Label}" FontWeight="SemiBold" Margin="0,16,0,6" />
+                    <Border Style="{StaticResource Login.Field}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource Login.FieldIcon}"><c:Icon Kind="lock" Size="18" /></Border>
+                            <Button x:Name="BtnShowPassword" DockPanel.Dock="Right" Style="{StaticResource Login.IconButton}" Click="ShowPassword_Click"
+                                    ToolTip="{x:Static l:Lang.Login_ShowPassword}" AutomationProperties.Name="{x:Static l:Lang.Login_ShowPassword}">
+                                <c:Icon x:Name="IconShowPassword" Kind="eye" Size="18" />
+                            </Button>
+                            <Grid>
+                                <PasswordBox x:Name="TxtPassword" Style="{StaticResource Login.BarePassword}" Margin="8,0" MaxLength="200"
+                                             FlowDirection="LeftToRight" HorizontalContentAlignment="Right" PasswordChanged="Password_Changed"
+                                             AutomationProperties.Name="{x:Static l:Lang.Lbl_Password}" />
+                                <TextBox x:Name="TxtPasswordShown" Style="{StaticResource Login.Bare}" Margin="8,0" MaxLength="200" Visibility="Collapsed"
+                                         FlowDirection="LeftToRight" TextAlignment="Right" TextChanged="PasswordShown_TextChanged"
+                                         AutomationProperties.Name="{x:Static l:Lang.Lbl_Password}" />
+                                <TextBlock x:Name="HintPassword" Text="{x:Static l:Lang.Login_PasswordHint}" Style="{StaticResource Login.Placeholder}" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Remember me, and what to do about a forgotten password. -->
+                    <DockPanel Margin="0,14,0,0">
+                        <CheckBox x:Name="ChkRemember" DockPanel.Dock="Left" Content="{x:Static l:Lang.Login_Remember}" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Login.Link}" HorizontalAlignment="Right" Click="Forgot_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Kind="key" Size="15" />
+                                <TextBlock Text="{x:Static l:Lang.Login_Forgot}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </DockPanel>
+
+                    <!-- Takes no room until there is an error to show. -->
+                    <TextBlock x:Name="TxtError" FontSize="{StaticResource Size.Body}" Margin="0,10,0,0" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Error}">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <Button x:Name="BtnLogin" Style="{StaticResource Login.Submit}" Margin="0,18,0,0" Click="Login_Click" IsDefault="True"
+                            AutomationProperties.Name="{x:Static l:Lang.Btn_SignIn}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Kind="login" Size="20" Foreground="{DynamicResource White}" StrokeThickness="2" />
+                            <TextBlock Text="{x:Static l:Lang.Btn_SignIn}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Trial only: the days left and the way to activate. -->
+                    <Border x:Name="PanelTrial" Margin="0,14,0,0" Padding="12,8" CornerRadius="10" Visibility="Collapsed"
+                            Background="{DynamicResource Warning.Subtle}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Left" Content="{x:Static l:Lang.Btn_Activate}" Style="{StaticResource Btn.Ghost}" c:Ui.Icon="lock"
+                                    Click="Activate_Click" />
+                            <TextBlock x:Name="TxtTrial" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+    </Grid>
 </c:AppWindow>

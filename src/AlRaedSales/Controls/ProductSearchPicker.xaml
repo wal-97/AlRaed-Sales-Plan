@@ -31,11 +31,11 @@
                         <TextBlock Text="{x:Static l:Lang.Lbl_ProductName}" FontWeight="SemiBold" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="1" Text="{x:Static l:Lang.Doc_Quantity}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextAlignment="Right" Margin="4,0" />
+                                   VerticalAlignment="Center" Margin="4,0" />
                         <TextBlock Grid.Column="2" Text="{x:Static l:Lang.Lbl_PurchasePrice}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" Margin="4,0" />
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="3" Text="{x:Static l:Lang.Lbl_SalePrice}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" Margin="4,0" />
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="4" Text="{x:Static l:Lang.Lbl_Warehouse}" FontWeight="SemiBold"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0" />
                         <TextBlock Grid.Column="5" Text="{x:Static l:Lang.Lbl_Notes}" FontWeight="SemiBold"

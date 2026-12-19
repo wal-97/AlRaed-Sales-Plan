@@ -199,7 +199,6 @@
                             Background="{DynamicResource QuickAccess.Green}" Foreground="{DynamicResource QuickAccess.White}"
                             Click="StatementAll_Click" Visibility="Collapsed" />
                     <Button x:Name="BtnStatementPeriod" Content="{x:Static l:Lang.Rep_PeriodMovements}" Style="{StaticResource Btn.Primary}"
-                            Background="{DynamicResource QuickAccess.Danger}" Foreground="{DynamicResource QuickAccess.White}"
                             Click="StatementPeriod_Click" Visibility="Collapsed" />
                     <c:ExportBar x:Name="ExportBar" Margin="8,0,0,0" />
                 </StackPanel>

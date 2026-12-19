@@ -55,13 +55,25 @@ public static class AppCulture
 
     /// <summary>
     /// Reads a number as typed in an input: Latin digits, '.' as the decimal point, optional leading sign.
-    /// A comma is rejected rather than read as a thousands separator ("1,5" must not become 15).
+    /// A comma is accepted only as a well-formed thousands separator ("30,000"); anything else
+    /// with a comma is rejected rather than guessed ("1,5" must not become 15).
     /// </summary>
-    public static bool TryParseInput(string? text, out decimal value) =>
-        decimal.TryParse((text ?? "").Trim(),
+    public static bool TryParseInput(string? text, out decimal value)
+    {
+        var s = (text ?? "").Trim();
+        if (s.Contains(','))
+        {
+            if (!Grouped.IsMatch(s)) { value = 0; return false; }
+            s = s.Replace(",", "");
+        }
+        return decimal.TryParse(s,
             NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
             Culture, out value);
+    }
 
-    /// <summary>Full stored value for editable fields (no grouping, no rounding).</summary>
-    public static string FormatInput(decimal value) => value.ToString("0.####", Culture);
+    private static readonly System.Text.RegularExpressions.Regex Grouped =
+        new(@"^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Full stored value for editable fields, with thousands separators and no rounding.</summary>
+    public static string FormatInput(decimal value) => value.ToString("#,0.####", Culture);
 }

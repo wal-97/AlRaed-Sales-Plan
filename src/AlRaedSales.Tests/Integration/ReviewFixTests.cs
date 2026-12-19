@@ -141,11 +141,28 @@ public class NumberInputTests
     [InlineData("-2", true, -2)]
     [InlineData(" 12 ", true, 12)]
     [InlineData("1,5", false, 0)]
-    [InlineData("1,500", false, 0)]
+    [InlineData("1,500", true, 1500)]
+    [InlineData("1,234,567.25", true, 1234567.25)]
+    [InlineData("-30,000", true, -30000)]
+    [InlineData("15,00", false, 0)]
+    [InlineData("1,5000", false, 0)]
+    [InlineData(",500", false, 0)]
     [InlineData("abc", false, 0)]
     public void Input_numbers_use_dot_decimal_and_reject_commas(string text, bool ok, double expected)
     {
         Assert.Equal(ok, AppCulture.TryParseInput(text, out var v));
         if (ok) Assert.Equal((decimal)expected, v);
+    }
+
+    [Theory]
+    [InlineData(30000, "30,000")]
+    [InlineData(1234.5678, "1,234.5678")]
+    [InlineData(0.25, "0.25")]
+    public void Input_format_groups_thousands_and_round_trips(double raw, string shown)
+    {
+        var value = (decimal)raw;
+        Assert.Equal(shown, AppCulture.FormatInput(value));
+        Assert.True(AppCulture.TryParseInput(AppCulture.FormatInput(value), out var back));
+        Assert.Equal(value, back);
     }
 }

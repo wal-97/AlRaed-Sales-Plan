@@ -397,7 +397,7 @@ internal sealed partial class Child
         source.SelectedValue = purchase!.Id;
         await Until(() => Lines(page).Count > 0, 10_000);
         var loaded = Lines(page)[0];
-        Record("purchase-return", Lang.Lbl_SourceOptional, loaded.MaxQuantity == 20 && loaded.Price == "2700",
+        Record("purchase-return", Lang.Lbl_SourceOptional, loaded.MaxQuantity == 20 && loaded.Price == "2,700",
             $"source lines loaded: max {loaded.MaxQuantity}, price {loaded.Price} (after the 10% invoice discount)");
         loaded.Quantity = "5";
         await Settle(200);

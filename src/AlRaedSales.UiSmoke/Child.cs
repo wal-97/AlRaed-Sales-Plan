@@ -137,7 +137,11 @@ internal sealed partial class Child(string desktop, string connection, string ou
             await Settle(400);
             var results = picker.FindName("PopupBorder") as FrameworkElement
                 ?? throw new InvalidOperationException("product search results panel was not found");
-            Shot(results, "light/admin-product-search-results");
+            // The popup's own root, as the screen shows it: the panel alone renders mirrored (its right-to-left flip
+            // is applied by the root above it).
+            var root = (DependencyObject)results;
+            while (System.Windows.Media.VisualTreeHelper.GetParent(root) is { } up) root = up;
+            Shot(root as FrameworkElement ?? results, "light/admin-product-search-results");
         });
         await Screen("light/admin-customer-input", () => ExerciseCustomerInput(data));
         await Screen("light/admin-stock-buttons", () => ExerciseStock(data));
@@ -296,6 +300,7 @@ internal sealed partial class Child(string desktop, string connection, string ou
         Shot(login, $"light/{role}-login");
         login.TxtLogName.Text = logName;
         login.TxtPassword.Password = password;
+        if (role == "admin") await ExerciseLogin(login, password);
         login.BtnLogin.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         At($"light/{role}-home");
         if (!await Until(() => SD.Main is { IsLoaded: true }, 30_000)) throw new InvalidOperationException($"{role}: main window did not open");
@@ -304,6 +309,30 @@ internal sealed partial class Child(string desktop, string connection, string ou
         SD.Main.Height = 900;
         await Settle(800);
         Shot(SD.Main, $"light/{role}-home");
+    }
+
+    /// <summary>
+    /// The sign-in window's own controls: the password shown and hidden again (one value in both boxes), and the
+    /// window in the dark theme. The theme is applied directly and never saved.
+    /// </summary>
+    private async Task ExerciseLogin(FrmLogin login, string password)
+    {
+        var show = (Button)login.FindName("BtnShowPassword");
+        var shown = (TextBox)login.FindName("TxtPasswordShown");
+        show.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        await Settle(300);
+        if (shown.Visibility != Visibility.Visible || shown.Text != password || login.TxtPassword.Visibility == Visibility.Visible)
+            throw new InvalidOperationException("login: showing the password did not show the typed value");
+        Shot(login, "light/admin-login-password-shown");
+        show.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        await Settle(200);
+        if (login.TxtPassword.Visibility != Visibility.Visible || login.TxtPassword.Password != password)
+            throw new InvalidOperationException("login: hiding the password lost the typed value");
+        ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Dark); // never saved
+        await Settle(500);
+        Shot(login, "dark/admin-login");
+        ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);
+        await Settle(300);
     }
 
     /// <summary>Opens a screen in its tab, waits for its data, captures the window, and closes the tab.</summary>

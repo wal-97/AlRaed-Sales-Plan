@@ -1447,7 +1447,7 @@ public partial class PageProducts : UserControl, IDirtyAware
         try
         {
             ProductImport.WriteTemplate(path);
-            SD.Notify(string.Format(Lang.Export_Saved, Path.GetFileName(path)), NotifyKind.Success);
+            SD.Notify(string.Format(Lang.Export_Saved, Exporter.ShownName(path)), NotifyKind.Success);
         }
         catch (IOException) { SD.Notify(Lang.Export_FileBusy, NotifyKind.Error); }
     }
