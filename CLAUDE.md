@@ -82,7 +82,7 @@ dotnet ef migrations add <Name> --project src/EntityDB --startup-project src/Ent
     - بلا ملف محفوظ يُقرأ `defaults.json` بجانب البرنامج (يضعه ملف التثبيت: LocalDB)، وإلا فـ SQL Server.
     - الاختبارات والفحص الآلي يعملان على LocalDB أيضاً بـ `ALRAED_TEST_SERVER=(localdb)\MSSQLLocalDB`.
 12. **التفعيل** (`Utility/Licensing.cs` و`Utils/LicenseGate.cs`): تجربة 7 أيام ثم مفتاح موقّع لرمز الجهاز.
-    - المفتاح الخاص في `%LOCALAPPDATA%\AlRaedSales.KeyGen\private-key.txt` على جهاز البائع، **ولا يُودَع أبداً**. فقدانه يعني عدم القدرة على توليد مفاتيح.
+    - المفتاح الخاص في `%LOCALAPPDATA%\AlRaedSales.KeyGen\private-key.txt` على جهاز البائع، ونسخة منه مودعة في `keys/private-key.txt` بقرار المالك (المستودع عام: من يقرؤه يستطيع توليد مفاتيح). فقدانه يعني عدم القدرة على توليد مفاتيح.
     - تغيير `Licensing.PublicKey` يبطل كل المفاتيح الصادرة.
     - الفحص الآلي لا يمر بالتفعيل (`Headless`)، ولا يُدخل مفتاحاً صحيحاً.
 

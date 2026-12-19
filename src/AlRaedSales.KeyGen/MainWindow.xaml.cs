@@ -12,7 +12,7 @@ namespace AlRaedSales.KeyGen;
 /// <summary>
 /// Makes the activation key of a customer's machine code with the private key, and keeps a list of every key made
 /// (issued-keys.csv beside the private key). The private key is read from private-key.txt beside this program, or
-/// from %LOCALAPPDATA%\AlRaedSales.KeyGen; it must match the public key built into the program.
+/// from %LOCALAPPDATA%\AlRaedSales.KeyGen, or from the repository's keys folder; it must match the public key built into the program.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -29,11 +29,18 @@ public partial class MainWindow : Window
         Loaded += (_, _) => TxtMachine.Focus();
     }
 
-    private static IEnumerable<string> KeyPlaces() =>
-    [
-        AppContext.BaseDirectory,
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlRaedSales.KeyGen"),
-    ];
+    private static IEnumerable<string> KeyPlaces()
+    {
+        yield return AppContext.BaseDirectory;
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlRaedSales.KeyGen");
+        // Run from the repository (dotnet run): the copy kept in its keys folder.
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "keys", "private-key.txt")))
+            {
+                yield return Path.Combine(dir.FullName, "keys");
+                yield break;
+            }
+    }
 
     private void LoadPrivateKey()
     {
