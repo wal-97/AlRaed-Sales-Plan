@@ -39,12 +39,17 @@ public partial class PageReports : UserControl
     private bool _allStatementMovements;
     private bool _detailedShown;
     private AccountChoice? _statementAccount;
-    private ReportKind? _pendingReport;
+    private (ReportKind Kind, DateTime? From, DateTime? To)? _pendingReport;
 
-    /// <summary>Selects a report of this page and runs it (for links from other screens, such as the home alerts).</summary>
-    public async Task ShowReport(ReportKind kind)
+    /// <summary>
+    /// Selects a report of this page and runs it (for links from other screens, such as the home alerts and figures),
+    /// over the given days when they are given.
+    /// </summary>
+    public async Task ShowReport(ReportKind kind, DateTime? from = null, DateTime? to = null)
     {
-        if (!_initialized || CmbWarehouse.ItemsSource is null) { _pendingReport = kind; return; }
+        if (!_initialized || CmbWarehouse.ItemsSource is null) { _pendingReport = (kind, from, to); return; }
+        if (from is not null) DpFrom.SelectedDate = from;
+        if (to is not null) DpTo.SelectedDate = to;
         CmbReport.SelectedValue = kind;
         if (Kind == kind) await RefreshReports(false);
     }
@@ -125,7 +130,7 @@ public partial class PageReports : UserControl
             if (_pendingReport is { } pending)
             {
                 _pendingReport = null;
-                await ShowReport(pending);
+                await ShowReport(pending.Kind, pending.From, pending.To);
             }
         };
     }
@@ -159,6 +164,7 @@ public partial class PageReports : UserControl
         }
         // Stagnant: no sale since the "from" date, so it has no end date.
         if (k == ReportKind.Stagnant) FTo.Visibility = Visibility.Collapsed;
+        FPeriods.Visibility = FTo.Visibility;
         // Vouchers have no lines, so the detailed view would be the same list.
         FDetailed.Visibility = isDocs && !DocumentService.IsVoucher(DocTypes[k]) && DocTypes[k] != DocumentType.AccountTransfer
             ? Visibility.Visible : Visibility.Collapsed;
@@ -179,6 +185,86 @@ public partial class PageReports : UserControl
     private async void Detailed_Changed(object sender, RoutedEventArgs e)
     {
         if (_initialized && _rows is List<DocReportRow>) await RefreshReports(false);
+    }
+
+    /// <summary>The heading of a document's lines in a detailed list: its type, number, date, party and net.</summary>
+    private static GroupStyle DocumentGroupStyle()
+    {
+        var text = new FrameworkElementFactory(typeof(TextBlock));
+        text.SetBinding(TextBlock.TextProperty, new Binding { Converter = new DocGroupText() });
+        text.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+        text.SetResourceReference(TextBlock.ForegroundProperty, "Text.Primary");
+        var band = new FrameworkElementFactory(typeof(Border));
+        band.SetResourceReference(Border.BackgroundProperty, "Surface.Alt");
+        band.SetResourceReference(Border.BorderBrushProperty, "Border");
+        band.SetValue(Border.BorderThicknessProperty, new Thickness(0, 1, 0, 1));
+        band.SetValue(Border.PaddingProperty, new Thickness(12, 7, 12, 7));
+        band.AppendChild(text);
+        return new GroupStyle { HeaderTemplate = new DataTemplate { VisualTree = band } };
+    }
+
+    private sealed class DocGroupText : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            if (value is not CollectionViewGroup { Items.Count: > 0 } g || g.Items[0] is not DocReportRow r) return "";
+            var net = g.Items.OfType<DocReportRow>().Sum(x => x.Net);
+            return string.Format(Lang.Rep_DocGroup, EnumText.For(r.Type) + (r.IsReversal ? " " + Lang.Rep_ReversalTag : ""),
+                r.Number, r.Date.ToString("yyyy/MM/dd", AppCulture.Culture), r.Account ?? "",
+                AppCulture.FormatMoney(net, r.Currency) + " " + EnumText.For(r.Currency));
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>A quick period: sets "from" and "to" (the week starts on Saturday) and runs the report over it.</summary>
+    private async void Period_Click(object sender, RoutedEventArgs e)
+    {
+        var today = DateTime.Today;
+        var month = new DateTime(today.Year, today.Month, 1);
+        (DateTime From, DateTime To) period = (sender as FrameworkElement)?.Tag switch
+        {
+            "yesterday" => (today.AddDays(-1), today.AddDays(-1)),
+            "week" => (today.AddDays(-(((int)today.DayOfWeek + 1) % 7)), today),
+            "month" => (month, today),
+            "last-month" => (month.AddMonths(-1), month.AddDays(-1)),
+            "year" => (new DateTime(today.Year, 1, 1), today),
+            _ => (today, today),
+        };
+        DpFrom.SelectedDate = period.From;
+        DpTo.SelectedDate = period.To;
+        await RefreshReports(false);
+    }
+
+    /// <summary>The document a report row stands for: its type and id, when the row has them.</summary>
+    private (DocumentType Type, int Id)? DocumentOf(object? row)
+    {
+        if (row is null) return null;
+        var t = row.GetType();
+        if (t.GetProperty("DocumentId")?.GetValue(row) is not int id || id <= 0) return null;
+        // A losing sale names no type: it is a sale line.
+        if (t.GetProperty("Type")?.GetValue(row) is DocumentType type) return (type, id);
+        return row is LosingRow ? (DocumentType.Sale, id) : null;
+    }
+
+    private async Task OpenRow(object? row)
+    {
+        if (DocumentOf(row) is { } doc) await SD.Main!.OpenDocument(doc.Type, doc.Id);
+    }
+
+    private async void Result_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a double click on a row (not on a header or the scroll bar) opens its document.
+        if (e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(ResultGrid, source) is DataGridRow row)
+            await OpenRow(row.Item);
+    }
+
+    private async void Result_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter || ResultGrid.SelectedItem is null) return;
+        e.Handled = true;
+        await OpenRow(ResultGrid.SelectedItem);
     }
 
     private async void StatementAll_Click(object sender, RoutedEventArgs e)
@@ -248,7 +334,19 @@ public partial class PageReports : UserControl
     private void ShowRows(IList? rows, string emptyText)
     {
         _rows = rows;
+        ResultGrid.GroupStyle.Clear();
+        // A detailed list: the lines of each document under one heading (its type, number, date, party and net)
+        // instead of repeating those on every line.
+        if (_detailedShown && rows is List<DocReportRow> { Count: > 0 } detailed)
+        {
+            CollectionViewSource.GetDefaultView(detailed).GroupDescriptions.Add(new PropertyGroupDescription(nameof(DocReportRow.DocumentId)));
+            ResultGrid.GroupStyle.Add(DocumentGroupStyle());
+        }
         ResultGrid.ItemsSource = rows;
+        TxtOpenHint.Visibility = rows?.Cast<object>().Take(1).Any(r => DocumentOf(r) is not null) == true ? Visibility.Visible : Visibility.Collapsed;
+        // Before a report runs the table has no columns: its header would be an empty grey bar above the hint.
+        if (rows is null) ResultGrid.HeadersVisibility = DataGridHeadersVisibility.None;
+        else ResultGrid.ClearValue(DataGrid.HeadersVisibilityProperty);
         var empty = rows is null || rows.Count == 0;
         EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         TxtEmpty.Text = emptyText;
@@ -383,6 +481,9 @@ public partial class PageReports : UserControl
         // A plain enum gets a combo box column, which shows the raw name: show its text instead.
         if (t.IsEnum && e.Column is not DataGridTextColumn)
             e.Column = new DataGridTextColumn { Header = e.Column.Header, Binding = new Binding(name), IsReadOnly = true };
+        // In a detailed list the document's own columns are in each group's heading; they stay in the export.
+        if (sender is DataGrid { ItemsSource: List<DocReportRow> } && _detailedShown && name is "Type" or "Number" or "Date" or "Account" or "Currency")
+            e.Column.Visibility = Visibility.Collapsed;
         // A statement has twelve columns: fixed widths that fit the page at the default window size, so the last
         // balance is not cut off (star widths wrapped the date and still overflowed). A narrower window scrolls.
         if (sender is DataGrid { ItemsSource: List<StatementReportRow> })
@@ -496,6 +597,11 @@ public partial class PageReports : UserControl
         }
         else if (TxtTotals.Text.Length > 0) summary.Add((Lang.Export_Totals, TxtTotals.Text));
         var grid = StatementSummaryGrid.Visibility == Visibility.Visible ? StatementSummaryGrid : ResultGrid;
-        return Exporter.FromGrid(grid, EnumText.For(Kind), subtitle, summary);
+        // A file has no group headings: the document columns of a detailed list go back in for it.
+        var hidden = _detailedShown && grid == ResultGrid && _rows is List<DocReportRow>
+            ? grid.Columns.Where(c => c.Visibility != Visibility.Visible).ToList() : [];
+        foreach (var c in hidden) c.Visibility = Visibility.Visible;
+        try { return Exporter.FromGrid(grid, EnumText.For(Kind), subtitle, summary); }
+        finally { foreach (var c in hidden) c.Visibility = Visibility.Collapsed; }
     }
 }

@@ -32,7 +32,7 @@
                         </Grid>
                     </c:Field>
                     <c:Field x:Name="FAddress" Icon="building" Label="{x:Static l:Lang.Lbl_Address}">
-                        <TextBox x:Name="TxtCustomerAddress" IsReadOnly="True" IsTabStop="False"
+                        <TextBox x:Name="TxtCustomerAddress" MaxLength="300" TextChanged="Phone_Changed"
                                  c:Ui.Placeholder="{x:Static l:Lang.Hint_AddressFromCard}" />
                     </c:Field>
                     <c:Field x:Name="FPhone" Icon="phone" Label="{x:Static l:Lang.Lbl_Phone}">
@@ -77,7 +77,7 @@
 
         <!-- 2) Entry row: barcode, product search (the widest), unit, quantity, price, discount, total and Add -->
         <Border x:Name="EntryPanel" Grid.Row="1" Style="{StaticResource Panel.Tint}" Padding="6,8" Margin="0,0,0,8">
-            <Grid>
+            <StackPanel>
                 <Grid x:Name="EntryBar">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*" MinWidth="120" />
@@ -123,7 +123,14 @@
                 <!-- A purchase return takes its lines from the source purchase: the row keeps only this hint -->
                 <TextBlock x:Name="TxtEntryHint" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Text.Secondary}"
                            VerticalAlignment="Center" Margin="8,4" Visibility="Collapsed" />
-            </Grid>
+                <!-- What this customer last paid (or this supplier last charged) for the chosen product, with a button to use it -->
+                <DockPanel x:Name="LastPriceBar" Margin="8,6,8,0" Visibility="Collapsed">
+                    <Button x:Name="BtnUseLastPrice" DockPanel.Dock="Left" Style="{StaticResource Btn.Ghost}" Margin="0"
+                            Content="{x:Static l:Lang.Btn_UseLastPrice}" c:Ui.Icon="refresh" Click="UseLastPrice_Click" />
+                    <c:Icon Kind="tag" Size="16" Foreground="{DynamicResource Info}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock x:Name="TxtLastPrice" Style="{StaticResource Text.Body}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </StackPanel>
         </Border>
 
         <!-- 3) Lines table, with the previous documents beside it when asked for -->

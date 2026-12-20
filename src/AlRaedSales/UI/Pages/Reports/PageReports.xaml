@@ -63,6 +63,7 @@
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource Panel.Tint}" Margin="0,0,0,12">
+            <StackPanel>
             <WrapPanel>
                 <StackPanel Width="230" Margin="0,0,12,0">
                     <TextBlock Text="{x:Static l:Lang.Rep_Report}" Style="{StaticResource Text.Label}" />
@@ -110,6 +111,17 @@
                               Checked="Detailed_Changed" Unchecked="Detailed_Changed" />
                 </StackPanel>
             </WrapPanel>
+            <!-- Quick periods: each sets "from" and "to" and runs the report -->
+            <WrapPanel x:Name="FPeriods" Margin="0,10,0,0">
+                <TextBlock Text="{x:Static l:Lang.Rep_QuickPeriod}" Style="{StaticResource Text.Label}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <Button Style="{StaticResource Btn.Ghost}" Height="30" Margin="0,0,6,0" Tag="today" Content="{x:Static l:Lang.Rep_PeriodToday}" Click="Period_Click" />
+                <Button Style="{StaticResource Btn.Ghost}" Height="30" Margin="0,0,6,0" Tag="yesterday" Content="{x:Static l:Lang.Rep_PeriodYesterday}" Click="Period_Click" />
+                <Button Style="{StaticResource Btn.Ghost}" Height="30" Margin="0,0,6,0" Tag="week" Content="{x:Static l:Lang.Rep_PeriodWeek}" Click="Period_Click" />
+                <Button Style="{StaticResource Btn.Ghost}" Height="30" Margin="0,0,6,0" Tag="month" Content="{x:Static l:Lang.Rep_PeriodMonth}" Click="Period_Click" />
+                <Button Style="{StaticResource Btn.Ghost}" Height="30" Margin="0,0,6,0" Tag="last-month" Content="{x:Static l:Lang.Rep_PeriodLastMonth}" Click="Period_Click" />
+                <Button Style="{StaticResource Btn.Ghost}" Height="30" Margin="0,0,6,0" Tag="year" Content="{x:Static l:Lang.Rep_PeriodYear}" Click="Period_Click" />
+            </WrapPanel>
+            </StackPanel>
         </Border>
 
         <DockPanel Grid.Row="2" MinHeight="200">
@@ -172,7 +184,8 @@
             </DockPanel>
         </Border>
         <Grid>
-            <DataGrid x:Name="ResultGrid" AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn" />
+            <DataGrid x:Name="ResultGrid" AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn"
+                      MouseDoubleClick="Result_DoubleClick" KeyDown="Result_KeyDown" />
             <!-- The per-type summary takes the movements' place while its switch is on, so it never squeezes the header. -->
             <DataGrid x:Name="StatementSummaryGrid" Visibility="Collapsed"
                       AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
@@ -202,7 +215,9 @@
                             Click="StatementPeriod_Click" Visibility="Collapsed" />
                     <c:ExportBar x:Name="ExportBar" Margin="8,0,0,0" />
                 </StackPanel>
-                <TextBlock x:Name="TxtTotals" Style="{StaticResource Text.Body}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                <TextBlock x:Name="TxtTotals" DockPanel.Dock="Right" Style="{StaticResource Text.Body}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                <TextBlock x:Name="TxtOpenHint" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="12,0"
+                           Text="{x:Static l:Lang.Rep_OpenHint}" Visibility="Collapsed" TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>
     </Grid>

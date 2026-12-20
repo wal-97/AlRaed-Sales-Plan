@@ -88,7 +88,7 @@ internal sealed partial class Child
         ((TextBox)page.FindName("TxtEntryDiscount")).Text = "10";
         Press((Button)page.FindName("BtnAddLine"));
         await Settle(200);
-        Record("sale", Lang.Doc_DiscountPercentShort, lines.Count == 1 && lines[0].Discount == AppCulture.FormatInput(price / 10)
+        Record("sale", Lang.Doc_DiscountPercentShort, lines.Count == 1 && lines[0].Discount == "10" && lines[0].DiscountPercent
             && Amount(page, "TxtTotal") == 2 * price * 0.9m, $"line discount {lines.FirstOrDefault()?.Discount}, total {Amount(page, "TxtTotal")}");
 
         // Amount discount on the line, entered with Enter from field to field.
@@ -251,8 +251,20 @@ internal sealed partial class Child
         var shown = bar.Children.OfType<Button>().Where(b => b.Visibility == Visibility.Visible).ToList();
         Record("receipt", "action bar", shown.All(b => b.Content is string { Length: > 0 } && b.IsEnabled)
             && !((Button)page.FindName("BtnPost")).IsVisible, string.Join(" ", shown.Select(b => b.Content)));
-        var pdf = await FileAfter("*.pdf", () => Press((Button)page.FindName("BtnPdf")), 120_000);
-        Record("receipt", Lang.Btn_Pdf, pdf is not null, pdf is null ? "no file" : System.IO.Path.GetFileName(pdf));
+        // The file appears before the export reports it: wait for its notice too, or it may land after the sign-out
+        // that follows, as a dialog.
+        var saved = false;
+        var savedPrefix = Lang.Export_Saved.Split('{')[0];
+        var before = Headless.Notice;
+        Headless.Notice = m => { before?.Invoke(m); if (m.StartsWith(savedPrefix)) saved = true; };
+        string? pdf;
+        try
+        {
+            pdf = await FileAfter("*.pdf", () => Press((Button)page.FindName("BtnPdf")), 120_000);
+            await Until(() => saved, 30_000);
+        }
+        finally { Headless.Notice = before; }
+        Record("receipt", Lang.Btn_Pdf, pdf is not null && saved, pdf is null ? "no file" : System.IO.Path.GetFileName(pdf));
         Shot(SD.Main, "light/layout-receipt");
     }
 

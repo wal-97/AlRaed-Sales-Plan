@@ -1,0 +1,486 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using AlRaedSales.Controls;
+using AlRaedSales.UI.Pages.Documents;
+using AlRaedSales.UI.Pages.Reports;
+using AlRaedSales.Utils;
+using Domain.Models;
+using EntityDB.ServicesFolder.MasterFolder;
+using EntityDB.ServicesFolder.Posting;
+using Utility;
+using Utility.Properties.Langs;
+
+namespace AlRaedSales.UiSmoke;
+
+/// <summary>
+/// Work scenarios through the real screens, each as a user would do it from start to end, with the result checked
+/// where the user would look for it (another screen, the printout, the books). Each step is one row of workflows.csv.
+/// </summary>
+internal sealed partial class Child
+{
+    private readonly List<(string Flow, string Step, bool Ok, string Note)> _flows = [];
+
+    private void Step(string flow, string step, bool ok, string note = "")
+    {
+        _flows.Add((flow, step, ok, note));
+        if (!ok) Fail("workflow", $"{flow} / {step}: {note}");
+    }
+
+    private void WriteWorkflowTable()
+    {
+        var lines = new List<string> { "flow,step,ok,note" };
+        lines.AddRange(_flows.Select(f => $"\"{f.Flow}\",\"{f.Step}\",{(f.Ok ? "yes" : "NO")},\"{f.Note.Replace("\"", "'")}\""));
+        File.WriteAllLines(Path.Combine(outDir, "workflows.csv"), lines, new System.Text.UTF8Encoding(true));
+    }
+
+    private async Task ExerciseWorkflows(SmokeData data)
+    {
+        await CalendarFlow();
+        await WalkInSaleFlow(data);
+        await RegisteredCustomerAddressFlow(data);
+        await SettledCustomerReceiptFlow(data);
+        foreach (var menu in new[] { "sale", "purchase", "sale-return" }) await LineDiscountFlow(data, menu);
+        await CashierFlow();
+        await HomeFiguresFlow();
+        await LastPriceFlow(data);
+        await ReportsHeaderFlow();
+        await ReportsFlow();
+        await InstallmentsFormFlow();
+    }
+
+    /// <summary>The cashier's quick sale: one header row (customer, warehouse, number) and the amount to take in large type.</summary>
+    private async Task CashierFlow()
+    {
+        const string flow = "قائمة الكاشير المبسطة";
+        var page = await OpenNew("cashier");
+        await Settle(300);
+        string[] hidden = ["FAddress", "FPhone", "FCurrency", "FLevel", "FDate", "FNotes"];
+        var shown = hidden.Where(n => page.FindName(n) is FrameworkElement { IsVisible: true }).ToList();
+        var kept = new[] { "FAccount", "FWarehouse", "FNumber" }.All(n => page.FindName(n) is FrameworkElement { IsVisible: true });
+        Step(flow, "صف واحد: الزبون والمخزن والرقم", kept && shown.Count == 0, shown.Count == 0 ? "only the three" : "also " + string.Join(", ", shown));
+        var net = (TextBlock)page.FindName("TxtNet");
+        var display = (double)Application.Current.FindResource("Size.Display");
+        Step(flow, "المبلغ المطلوب بخط كبير", net.FontSize == display, $"{net.FontSize}");
+        Shot(SD.Main!, "light/workflow-cashier");
+    }
+
+    /// <summary>Each home figure opens what it adds up: the day's sales open the invoices of today.</summary>
+    private async Task HomeFiguresFlow()
+    {
+        const string flow = "أرقام الشاشة الرئيسية";
+        SD.Main!.OpenPage(SM.Home);
+        var home = (UI.Pages.General.PageHome)SD.Main.CurrentPage!;
+        await Until(() => home.IsLoaded, 10_000);
+        await home.Refresh();
+        var kpis = (Panel)home.FindName("Kpis");
+        await Until(() => kpis.IsVisible && kpis.Children.Count >= 5, 10_000);
+        var cards = kpis.Children.OfType<Button>().ToList();
+        Step(flow, "البطاقات قابلة للضغط", cards.Count == kpis.Children.Count && cards.Count > 0, $"{cards.Count} of {kpis.Children.Count}");
+        if (cards.Count == 0) return;
+        Press(cards[0]);
+        await Until(() => SD.Main.CurrentPage is PageReports, 10_000);
+        var page = SD.Main.CurrentPage as PageReports;
+        var grid = page?.FindName("ResultGrid") as DataGrid;
+        await Until(() => grid?.ItemsSource is not null, 10_000);
+        var from = (page?.FindName("DpFrom") as DatePicker)?.SelectedDate;
+        var rows = grid?.Items.OfType<DocReportRow>().ToList() ?? [];
+        Step(flow, "مبيعات اليوم تفتح قوائم اليوم", page is not null && from == DateTime.Today
+            && ((ComboBox)page.FindName("CmbReport")).SelectedValue is ReportKind.Sales && rows.All(r => r.Date == DateOnly.FromDateTime(DateTime.Today)),
+            $"page {SD.Main.CurrentPage?.GetType().Name}, from {from:yyyy/MM/dd}, {rows.Count} rows");
+    }
+
+    /// <summary>
+    /// A registered customer's last price shows under the entry row once a product is chosen, and the button puts it in
+    /// the price and discount; on a purchase, the supplier's.
+    /// </summary>
+    private async Task LastPriceFlow(SmokeData data)
+    {
+        foreach (var (menu, account, type) in new[] { ("sale", data.CustomerAccount, DocumentType.Sale), ("purchase", data.SupplierAccount, DocumentType.Purchase) })
+        {
+            var flow = "آخر سعر: " + menu;
+            var page = await OpenNew(menu);
+            if (Lines(page).Count > 0 || ((DataGrid)page.FindName("LinesGrid")).IsReadOnly)
+            {
+                Discard(page);
+                Press(ButtonOf(page, Lang.Btn_New));
+                await Until(() => page.IsReady && Lines(page).Count == 0, 10_000);
+            }
+            var expected = await SD.Get<DocumentService>().LastPrice(account, data.TeaProduct, data.TeaUnit, type);
+            ((ComboBox)page.FindName("CmbAccount")).SelectedValue = account;
+            var tea = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+            await ChooseByKeyboard(page, tea.Name);
+            var bar = (FrameworkElement)page.FindName("LastPriceBar");
+            await Until(() => bar.IsVisible == expected is not null, 5_000);
+            var text = ((TextBlock)page.FindName("TxtLastPrice")).Text;
+            Step(flow, "يظهر تحت سطر الإدخال", expected is not null && bar.IsVisible && text.Contains(AppCulture.FormatMoney(expected.Price, expected.Currency)),
+                expected is null ? "no earlier invoice in the smoke data" : text);
+            if (expected is null) { Discard(page); continue; }
+            Shot(SD.Main!, $"light/workflow-last-price-{menu}");
+            ((TextBox)page.FindName("TxtEntryPrice")).Text = "1";
+            Press((Button)page.FindName("BtnUseLastPrice"));
+            await Settle(100);
+            var price = ((TextBox)page.FindName("TxtEntryPrice")).Text;
+            var discount = ((TextBox)page.FindName("TxtEntryDiscount")).Text;
+            Step(flow, "زر «استخدم هذا السعر» يضعه", price == AppCulture.FormatInput(expected.Price) && discount == AppCulture.FormatInput(expected.UnitDiscount),
+                $"price {price}, discount {discount}");
+            ResetEntryRow(page);
+            Discard(page);
+        }
+    }
+
+    /// <summary>A report not run yet shows its hint, without an empty header bar above it.</summary>
+    private async Task ReportsHeaderFlow()
+    {
+        const string flow = "التقارير قبل التحديث";
+        SD.Main!.OpenPage(SM.Find("rep-sales")!);
+        await Until(() => SD.Main.CurrentPage is PageReports { IsLoaded: true }, 10_000);
+        await Settle(300);
+        // The tab may still show a report run earlier: another report chosen starts over, not run yet.
+        var choice = (ComboBox)((FrameworkElement)SD.Main.CurrentPage!).FindName("CmbReport");
+        choice.SelectedIndex = choice.SelectedIndex == 0 ? 1 : 0;
+        await Settle(200);
+        var grid = (DataGrid)((FrameworkElement)SD.Main.CurrentPage!).FindName("ResultGrid");
+        Step(flow, "بلا شريط عناوين فارغ", grid.HeadersVisibility == DataGridHeadersVisibility.None, grid.HeadersVisibility.ToString());
+    }
+
+    /// <summary>
+    /// The sales list: "this month" sets the dates and runs it; detailed, each invoice's lines sit under one heading
+    /// (the invoice's own columns hidden in the table but kept in the export); a row opens its invoice.
+    /// </summary>
+    private async Task ReportsFlow()
+    {
+        const string flow = "التقارير: الفترات والتجميع والفتح";
+        SD.Main!.OpenPage(SM.Find("rep-lists")!);
+        await Until(() => SD.Main.CurrentPage is PageReports { IsLoaded: true }, 10_000);
+        var page = (PageReports)SD.Main.CurrentPage!;
+        ((ComboBox)page.FindName("CmbReport")).SelectedValue = ReportKind.Sales;
+        ((CheckBox)page.FindName("ChkDetailed")).IsChecked = false;
+        await Settle(300);
+        var grid = (DataGrid)page.FindName("ResultGrid");
+        var month = Descendants<Button>((Panel)page.FindName("FPeriods")).First(b => (string?)b.Tag == "month");
+        Press(month);
+        await Until(() => grid.Items.Count > 0, 10_000);
+        var today = DateTime.Today;
+        var from = ((DatePicker)page.FindName("DpFrom")).SelectedDate;
+        Step(flow, "هذا الشهر", from == new DateTime(today.Year, today.Month, 1) && grid.Items.Count > 0, $"{from:yyyy/MM/dd}, {grid.Items.Count} rows");
+        var hint = (TextBlock)page.FindName("TxtOpenHint");
+        Step(flow, "تلميح الفتح ظاهر", hint.IsVisible, hint.Visibility.ToString());
+
+        ((CheckBox)page.FindName("ChkDetailed")).IsChecked = true;
+        await Settle(200);
+        Press((Button)page.FindName("BtnRefresh"));
+        await Until(() => grid.Items.Groups is { Count: > 0 }, 10_000);
+        await Settle(300);
+        var groups = grid.Items.Groups?.Count ?? 0;
+        var hidden = grid.Columns.Where(c => c.Visibility != Visibility.Visible).Select(c => (string)c.Header).ToList();
+        Step(flow, "التفصيلي مجمّع بالفاتورة", groups > 0 && hidden.Count == 5, $"{groups} groups, hidden: {string.Join(" / ", hidden)}");
+        var table = (AlRaedSales.Utils.ExportTable)typeof(PageReports).GetMethod("ScreenTable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(page, null)!;
+        var exported = table.Columns.Select(c => c.Header).ToList();
+        Step(flow, "التصدير يبقى جدولاً كاملاً", hidden.All(exported.Contains) && grid.Columns.Count(c => c.Visibility != Visibility.Visible) == hidden.Count,
+            string.Join(" / ", exported));
+        Shot(SD.Main!, "light/workflow-report-grouped");
+
+        // A double click on a cell of the last invoice's line, as the grid hands it to the page.
+        var row = grid.Items.OfType<DocReportRow>().Last();
+        grid.ScrollIntoView(row);
+        grid.UpdateLayout();
+        var container = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(row);
+        var cell = Descendants<DataGridCell>(container).First();
+        var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = cell };
+        typeof(PageReports).GetMethod("Result_DoubleClick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(page, [grid, click]);
+        Step(flow, "النقر المزدوج يفتح الفاتورة", await OpenedDocument(row.DocumentId), $"row {row.DocumentId}");
+
+        // Enter on the selected line opens it too.
+        SD.Main.OpenPage(SM.Find("rep-lists")!);
+        await Until(() => SD.Main.CurrentPage == page, 10_000);
+        await Settle(300);
+        var first = grid.Items.OfType<DocReportRow>().First();
+        grid.SelectedItem = first;
+        grid.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+        Step(flow, "Enter يفتح الفاتورة", await OpenedDocument(first.DocumentId), $"row {first.DocumentId}");
+    }
+
+    /// <summary>Whether the current tab is the document page showing that document.</summary>
+    private static async Task<bool> OpenedDocument(int id)
+    {
+        var field = typeof(PageDocument).GetField("_doc", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        return await Until(() => SD.Main!.CurrentPage is PageDocument { IsReady: true } doc && (field.GetValue(doc) as Document)?.Id == id, 10_000);
+    }
+
+    /// <summary>The new plan form starts with its fields under its title: the invoice lines take no room before an invoice is chosen.</summary>
+    private async Task InstallmentsFormFlow()
+    {
+        const string flow = "نموذج التقسيط";
+        SD.Main!.OpenPage(SM.Find("plan")!);
+        await Until(() => SD.Main.CurrentPage is FrameworkElement { IsLoaded: true }, 10_000);
+        await Settle(300);
+        var page = (FrameworkElement)SD.Main.CurrentPage!;
+        var empty = new[] { "TxtSaleInfo", "TxtRemaining" }.Where(n => page.FindName(n) is TextBlock { Text: "", Visibility: Visibility.Visible }).ToList();
+        Step(flow, "لا فراغ تحت العنوان", empty.Count == 0, empty.Count == 0 ? "collapsed" : string.Join(", ", empty));
+        Shot(SD.Main!, "light/workflow-plan");
+    }
+
+    /// <summary>
+    /// The discount of one line, on the sale, the purchase and the sale return: 10% typed in the entry row before Enter,
+    /// then changed in the table, after the line is added, to an amount of 150 a unit. The totals follow each change,
+    /// and the saved draft keeps 150 a unit.
+    /// </summary>
+    private async Task LineDiscountFlow(SmokeData data, string menu)
+    {
+        var flow = "خصم المادة: " + menu;
+        var page = await OpenNew(menu);
+        if (Lines(page).Count > 0 || ((DataGrid)page.FindName("LinesGrid")).IsReadOnly)
+        {
+            Discard(page);
+            Press(ButtonOf(page, Lang.Btn_New));
+            await Until(() => page.IsReady && Lines(page).Count == 0, 10_000);
+        }
+        if (menu != "sale")
+            ((ComboBox)page.FindName("CmbAccount")).SelectedValue = menu == "purchase" ? data.SupplierAccount : data.CustomerAccount;
+        var tea = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+        await ChooseByKeyboard(page, tea.Name);
+        ((TextBox)page.FindName("TxtEntryQuantity")).Text = "2";
+        ((TextBox)page.FindName("TxtEntryPrice")).Text = "1000";
+        ((ComboBox)page.FindName("CmbEntryDiscountKind")).SelectedValue = true;
+        ((TextBox)page.FindName("TxtEntryDiscount")).Text = "10";
+        await Settle(100);
+        var entryTotal = ((TextBox)page.FindName("TxtEntryTotal")).Text;
+        KeyPress((TextBox)page.FindName("TxtEntryDiscount"), Key.Enter);
+        await Settle(200);
+        var line = Lines(page).LastOrDefault();
+        Step(flow, "نسبة قبل الإدخال", line is { Discount: "10", DiscountPercent: true } && entryTotal.Replace(",", "") == "1800"
+            && Amount(page, "TxtTotal") == 1800, $"entry total {entryTotal}, lines {Lines(page).Count}, total {Amount(page, "TxtTotal")}");
+        if (line is null) return;
+
+        // In the table, as the user does it: the kind cell to an amount, then the discount cell to 150.
+        var grid = (DataGrid)page.FindName("LinesGrid");
+        var kindColumn = grid.Columns.First(c => c.Header as string == Lang.Doc_DiscountKind);
+        var valueColumn = grid.Columns.First(c => c.Header as string == Lang.Doc_UnitDiscount);
+        await EditCell(grid, line, kindColumn, e => ((ComboBox)e).SelectedValue = false);
+        await EditCell(grid, line, valueColumn, e => ((TextBox)e).Text = "150");
+        Step(flow, "تعديل الخصم بالجدول إلى مقطوعة", line is { Discount: "150", DiscountPercent: false } && Amount(page, "TxtTotal") == 1700,
+            $"discount {line.Discount} percent={line.DiscountPercent}, total {Amount(page, "TxtTotal")}");
+        await EditCell(grid, line, kindColumn, e => ((ComboBox)e).SelectedValue = true);
+        await EditCell(grid, line, valueColumn, e => ((TextBox)e).Text = "25");
+        var percentTotal = Amount(page, "TxtTotal");
+        await EditCell(grid, line, kindColumn, e => ((ComboBox)e).SelectedValue = false);
+        await EditCell(grid, line, valueColumn, e => ((TextBox)e).Text = "150");
+        Step(flow, "وإلى نسبة مرة ثانية", percentTotal == 1500, $"25% total {percentTotal}");
+
+        Press((Button)page.FindName("BtnSave"));
+        await Until(() => Lines(page).Count == 0, 10_000);
+        var type = menu switch { "sale" => DocumentType.Sale, "purchase" => DocumentType.Purchase, _ => DocumentType.SaleReturn };
+        var draft = await LatestDocument(type);
+        var saved = draft?.Lines.FirstOrDefault();
+        Step(flow, "المسودة تحفظ الخصم", draft is { Status: DocumentStatus.Draft } && saved is { LineDiscount: 150, NetAmount: 1700 },
+            $"draft {draft?.Id}: discount {saved?.LineDiscount}, net {saved?.NetAmount}");
+    }
+
+    /// <summary>Edits one cell of a table the way a click and typing do: enters edit mode, changes the editor, commits.</summary>
+    private static async Task EditCell(DataGrid grid, object item, DataGridColumn column, Action<FrameworkElement> change)
+    {
+        grid.ScrollIntoView(item, column);
+        grid.CurrentCell = new DataGridCellInfo(item, column);
+        grid.BeginEdit();
+        await Settle(100);
+        change(column.GetCellContent(item));
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        await Settle(200);
+    }
+
+    /// <summary>
+    /// A sale to a walk-in customer: the name and address typed on the invoice, then posted. The previous lists show
+    /// that name (not the cash customer), and the invoice opened again and its printout show the address.
+    /// </summary>
+    private async Task WalkInSaleFlow(SmokeData data)
+    {
+        const string flow = "بيع لزبون مكتوب";
+        const string name = "Smoke walk-in";
+        const string address = "Basra, Al-Ashar St. 5";
+        var page = await FreshSale();
+        var picker = (AccountPicker)page.FindName("CustomerPicker");
+        var addressBox = (TextBox)page.FindName("TxtCustomerAddress");
+        Step(flow, "حقل العنوان يقبل الكتابة", !addressBox.IsReadOnly && addressBox.IsEnabled, $"read-only={addressBox.IsReadOnly}");
+
+        picker.FocusInput();
+        picker.SetSearchText(name);
+        addressBox.Text = address;
+        ((TextBox)page.FindName("TxtPaid")).Text = "4000";
+        var box = (ComboBox)page.FindName("CmbCashBox");
+        if (box.SelectedValue is null && box.Items.Count > 0) box.SelectedIndex = 0;
+        var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+        Lines(page).Add(new LineVm
+        {
+            ProductId = data.TeaProduct, ProductName = product.Name, Units = product.Units,
+            UnitId = data.TeaUnit, Quantity = "1", Price = "4000", Discount = "0",
+        });
+        await Settle(300);
+        Press((Button)page.FindName("BtnPost"));
+        Document? sale = null;
+        for (var i = 0; i < 30 && !(sale is { Status: DocumentStatus.Posted } && sale.CustomerName == name); i++)
+        {
+            await Settle(500);
+            sale = await LatestDocument(DocumentType.Sale);
+        }
+        Step(flow, "استلام", sale is { Status: DocumentStatus.Posted } && sale.CustomerName == name && sale.CustomerAddress == address,
+            $"#{sale?.Number}: name='{sale?.CustomerName}', address='{sale?.CustomerAddress}'");
+        if (sale is not { Status: DocumentStatus.Posted }) return;
+
+        await ShowReport("sales-log", ReportKind.Sales);
+        var grid = (DataGrid)((FrameworkElement)SD.Main!.CurrentPage!).FindName("ResultGrid");
+        var row = grid.Items.OfType<DocReportRow>().FirstOrDefault(r => r.DocumentId == sale.Id);
+        Step(flow, "القوائم السابقة تعرض الاسم المكتوب", row?.Account == name, $"shown '{row?.Account}'");
+
+        await SD.Main.OpenDocument(DocumentType.Sale, sale.Id);
+        var opened = (PageDocument)SD.Main.CurrentPage!;
+        await Until(() => opened.IsReady, 10_000);
+        await Settle(300);
+        var shownAddress = ((TextBox)opened.FindName("TxtCustomerAddress")).Text;
+        Step(flow, "فتح الفاتورة يعرض العنوان", shownAddress == address, $"shown '{shownAddress}'");
+        var html = await FileAfter("print-*.html", () => Press((Button)opened.FindName("BtnPrint")));
+        var text = html is null ? "" : File.ReadAllText(html);
+        Step(flow, "الطباعة فيها الاسم والعنوان", text.Contains(name) && text.Contains(address), html is null ? "no printout" : Path.GetFileName(html));
+    }
+
+    /// <summary>A registered customer with an address on the card: chosen on a sale, the address fills in and may be changed.</summary>
+    private async Task RegisteredCustomerAddressFlow(SmokeData data)
+    {
+        const string flow = "عنوان زبون مسجل";
+        var accounts = SD.Get<AccountDataServices>();
+        var saved = await accounts.Save(new Account { Name = "Smoke addressed customer", Kind = AccountKind.Customer, Address = "Najaf, Kufa Rd." });
+        Step(flow, "زبون ببطاقة فيها عنوان", saved.IsOk, saved.ToString());
+        if (!saved.IsOk) return;
+
+        // Chosen as the user chooses it: typed in the customer field and picked from the suggestions.
+        var page = await FreshSale();
+        var picker = (AccountPicker)page.FindName("CustomerPicker");
+        picker.FocusInput();
+        picker.SetSearchText("Smoke addressed customer");
+        var suggestions = (ListBox)picker.FindName("SuggestionsList");
+        var found = await Until(() => suggestions.Items.OfType<Account>().Any(a => a.Id == saved.Value), 5_000);
+        Step(flow, "يظهر في اقتراحات البحث", found, $"{suggestions.Items.Count} suggestions");
+        if (!found) return;
+        typeof(AccountPicker).GetMethod("Choose", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(picker, [suggestions.Items.OfType<Account>().First(a => a.Id == saved.Value)]);
+        await Settle(500);
+        var addressBox = (TextBox)page.FindName("TxtCustomerAddress");
+        Step(flow, "العنوان يُملأ من البطاقة", addressBox.Text == "Najaf, Kufa Rd.", $"shown '{addressBox.Text}'");
+        Step(flow, "ويقبل التعديل", !addressBox.IsReadOnly, $"read-only={addressBox.IsReadOnly}");
+        // Only looked at: drop the change, so the screen asks nothing when it is left.
+        Discard(page);
+        Press(ButtonOf(page, Lang.Btn_New));
+        await Settle(300);
+    }
+
+    /// <summary>
+    /// A customer who paid everything with a voucher that names no invoice: the receipt screen lists nothing to allocate.
+    /// One who paid part lists only what is still owed, on the newest invoice.
+    /// </summary>
+    private async Task SettledCustomerReceiptFlow(SmokeData data)
+    {
+        const string flow = "تخصيص سند القبض";
+        var accounts = SD.Get<AccountDataServices>();
+        var docs = SD.Get<DocumentService>();
+        var settled = (await accounts.Save(new Account { Name = "Smoke settled customer", Kind = AccountKind.Customer })).Value;
+        var partial = (await accounts.Save(new Account { Name = "Smoke partial customer", Kind = AccountKind.Customer })).Value;
+        var box = (await accounts.List(AccountKind.CashBox)).First().Id;
+
+        async Task<int> Post(Document d)
+        {
+            var draft = await docs.SaveDraft(d);
+            if (!draft.IsOk) throw new InvalidOperationException($"setup draft: {draft}");
+            var posted = await docs.Post(draft.Value);
+            if (!posted.IsOk) throw new InvalidOperationException($"setup post: {posted}");
+            return draft.Value;
+        }
+        DocumentLine Tea(decimal price) => new() { ProductId = data.TeaProduct, UnitId = data.TeaUnit, Quantity = 1, Price = price };
+        await Post(new Document { Type = DocumentType.Sale, AccountId = settled, WarehouseId = data.MainWarehouse, Lines = [Tea(5_000)] });
+        await Post(new Document { Type = DocumentType.Receipt, AccountId = settled, CashBoxId = box, Amount = 5_000 });
+        await Post(new Document { Type = DocumentType.Sale, AccountId = partial, WarehouseId = data.MainWarehouse, Lines = [Tea(5_000)] });
+        var newest = await Post(new Document { Type = DocumentType.Sale, AccountId = partial, WarehouseId = data.MainWarehouse, Lines = [Tea(4_000)] });
+        await Post(new Document { Type = DocumentType.Receipt, AccountId = partial, CashBoxId = box, Amount = 6_000 });
+
+        SD.Main!.OpenPage(SM.Find("receipt")!);
+        var page = (PageVoucher)SD.Main.CurrentPage!;
+        await Settle(1_000);
+        Press(ButtonOf(page, Lang.Btn_New));
+        await Settle(500);
+        var grid = (DataGrid)page.FindName("AllocGrid");
+        var account = (ComboBox)page.FindName("CmbAccount");
+
+        account.SelectedValue = settled;
+        await Settle(800);
+        Step(flow, "زبون سدد كل شيء بلا تخصيص", grid.Items.Count == 0, $"{grid.Items.Count} open invoices listed");
+        Shot(SD.Main, "light/workflow-receipt-settled");
+
+        account.SelectedValue = partial;
+        await Settle(800);
+        var rows = grid.Items.OfType<AllocVm>().ToList();
+        Step(flow, "زبون سدد جزءاً: المتبقي على الأحدث", rows.Count == 1 && rows[0].DocumentId == newest && rows[0].Remaining == 3_000,
+            string.Join(", ", rows.Select(r => $"{r.Caption} {r.Remaining:0}")));
+        Shot(SD.Main, "light/workflow-receipt-partial");
+        Discard(page);
+        Press(ButtonOf(page, Lang.Btn_New));
+        await Settle(300);
+    }
+
+    /// <summary>The sale screen with a new, empty invoice (the tab may still show a document from an earlier step).</summary>
+    private static async Task<PageDocument> FreshSale()
+    {
+        var page = await OpenNew("sale");
+        if (page.FindName("TxtCustomerAddress") is TextBox { IsReadOnly: true })
+        {
+            Press(ButtonOf(page, Lang.Btn_New));
+            await Until(() => page.IsReady && page.FindName("TxtCustomerAddress") is TextBox { IsReadOnly: false }, 10_000);
+        }
+        await Settle(300);
+        return page;
+    }
+
+    /// <summary>The calendar of a date field, opened as the user opens it: its month arrows hold no stray text.</summary>
+    private async Task CalendarFlow()
+    {
+        const string flow = "حقل التاريخ والتقويم";
+        var page = await FreshSale();
+        var picker = (DatePicker)page.FindName("DpDate");
+        picker.IsDropDownOpen = true;
+        await Settle(500);
+        var popup = Descendants<System.Windows.Controls.Primitives.Popup>(picker).FirstOrDefault();
+        var root = popup?.Child as FrameworkElement;
+        Step(flow, "يفتح التقويم", root is { IsVisible: true }, popup is null ? "no popup" : "open");
+        if (root is not null)
+        {
+            // Drawn by the program's own calendar (Themes/Calendar.xaml), not WPF's grey default.
+            var days = Descendants<System.Windows.Controls.Primitives.CalendarDayButton>(root).ToList();
+            var themed = days.Count > 0 && days[0].Template?.FindName("bd", days[0]) is Border;
+            var nav = Descendants<Button>(root).FirstOrDefault(b => b.Name == "PART_PreviousButton");
+            Step(flow, "التقويم بتصميم البرنامج", themed && nav?.Style == Application.Current.TryFindResource("CalNavButton"),
+                $"days {days.Count}, themed day={themed}, arrow style={(nav?.Style == Application.Current.TryFindResource("CalNavButton"))}, calendar style={(Descendants<Calendar>(root).FirstOrDefault()?.Style is { } s ? "set" : "none")}");
+            var arrows = Descendants<Button>(root).Where(b => b.Name is "PART_PreviousButton" or "PART_NextButton").ToList();
+            // WPF fills their content with English names; none of it may show.
+            var shownText = arrows.SelectMany(b => Descendants<TextBlock>(b)).Where(t => t.IsVisible && t.Text.Length > 0).Select(t => t.Text).ToList();
+            Step(flow, "أسهم الشهر بلا نص زائد", arrows.Count == 2 && shownText.Count == 0,
+                shownText.Count == 0 ? "arrows only" : string.Join(", ", shownText));
+            var top = root;
+            while (VisualTreeHelper.GetParent(top) is FrameworkElement up) top = up;
+            Shot(top, "light/workflow-calendar");
+        }
+        picker.IsDropDownOpen = false;
+        await Settle(200);
+    }
+
+    /// <summary>Forgets a screen's unsaved changes (a scenario that only looked, and leaves nothing to ask about).</summary>
+    private static void Discard(object page)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        if (page is PageDocument)
+            typeof(PageDocument).GetField("_documentDirty", flags)!.SetValue(page, false);
+        else
+            page.GetType().GetProperty("IsDirty")!.GetSetMethod(true)!.Invoke(page, [false]);
+    }
+}

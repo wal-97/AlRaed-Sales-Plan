@@ -2978,7 +2978,7 @@ F9  الدفع في القوائم</value>
     <value>الكلفة التي يُحسب منها هامش الربح في هذه البطاقة فقط. كلفة المخزون والمبيعات تُحسب دائماً بمعدل التكلفة</value>
   </data>
   <data name="Hint_AddressFromCard" xml:space="preserve">
-    <value>يُملأ من بطاقة الحساب</value>
+    <value>اكتبه، أو يُملأ من بطاقة الحساب</value>
   </data>
   <data name="Hint_Unsaved" xml:space="preserve">
     <value>تعديلات غير محفوظة</value>
@@ -3160,5 +3160,80 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Login_Slogan" xml:space="preserve">
     <value>معاً نحو إدارة أسهل</value>
+  </data>
+  <data name="Cal_PreviousMonth" xml:space="preserve">
+    <value>الشهر السابق</value>
+  </data>
+  <data name="Cal_NextMonth" xml:space="preserve">
+    <value>الشهر التالي</value>
+  </data>
+  <data name="Doc_DiscountKind" xml:space="preserve">
+    <value>نوع الخصم</value>
+  </data>
+  <data name="Home_OpenDetails" xml:space="preserve">
+    <value>اضغط لعرض التفاصيل</value>
+  </data>
+  <data name="Btn_UseLastPrice" xml:space="preserve">
+    <value>استخدم هذا السعر</value>
+  </data>
+  <data name="Doc_LastPriceSale" xml:space="preserve">
+    <value>آخر سعر لهذا الزبون: {0}</value>
+  </data>
+  <data name="Doc_LastPricePurchase" xml:space="preserve">
+    <value>آخر سعر من هذا المورد: {0}</value>
+  </data>
+  <data name="Doc_LastPriceDiscount" xml:space="preserve">
+    <value> بخصم {0} للوحدة</value>
+  </data>
+  <data name="Doc_LastPriceInvoice" xml:space="preserve">
+    <value>، في القائمة رقم {0} بتاريخ {1}</value>
+  </data>
+  <data name="Dlg_BackupTitle" xml:space="preserve">
+    <value>نسخة احتياطية</value>
+  </data>
+  <data name="Ask_BackupBeforeClose" xml:space="preserve">
+    <value>آخر نسخة احتياطية من البيانات أُخذت قبل {0} يوماً. هل تريد أخذ نسخة الآن قبل الإغلاق؟</value>
+  </data>
+  <data name="Ask_BackupNeverBeforeClose" xml:space="preserve">
+    <value>لم تُؤخذ أي نسخة احتياطية من البيانات بعد. هل تريد أخذ نسخة الآن قبل الإغلاق؟</value>
+  </data>
+  <data name="Btn_BackupNow" xml:space="preserve">
+    <value>خذ نسخة الآن</value>
+  </data>
+  <data name="Btn_CloseWithoutBackup" xml:space="preserve">
+    <value>إغلاق بدون نسخة</value>
+  </data>
+  <data name="Msg_BackupRunning" xml:space="preserve">
+    <value>جارٍ أخذ النسخة الاحتياطية...</value>
+  </data>
+  <data name="Rep_QuickPeriod" xml:space="preserve">
+    <value>فترة سريعة:</value>
+  </data>
+  <data name="Rep_PeriodToday" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Rep_PeriodYesterday" xml:space="preserve">
+    <value>أمس</value>
+  </data>
+  <data name="Rep_PeriodWeek" xml:space="preserve">
+    <value>هذا الأسبوع</value>
+  </data>
+  <data name="Rep_PeriodMonth" xml:space="preserve">
+    <value>هذا الشهر</value>
+  </data>
+  <data name="Rep_PeriodLastMonth" xml:space="preserve">
+    <value>الشهر الماضي</value>
+  </data>
+  <data name="Rep_PeriodYear" xml:space="preserve">
+    <value>هذه السنة</value>
+  </data>
+  <data name="Rep_OpenHint" xml:space="preserve">
+    <value>انقر مرتين على سطر لفتح مستنده</value>
+  </data>
+  <data name="Rep_DocGroup" xml:space="preserve">
+    <value>{0} رقم {1}   ·   {2}   ·   {3}   ·   الصافي {4}</value>
+  </data>
+  <data name="Rep_ReversalTag" xml:space="preserve">
+    <value>(عكس)</value>
   </data>
 </root>

@@ -167,6 +167,7 @@
     <!-- Tabs inside a card (the product card): the same tabs, sharing the card's width in one row instead of scrolling,
          so none is cut or hidden behind arrows on a narrow card. -->
     <Style x:Key="Tabs.Card" TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+        <Setter Property="ItemContainerStyle" Value="{DynamicResource Tab.Card}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
@@ -248,6 +249,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
         <Setter Property="FontSize" Value="{StaticResource Size.Label}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="12,0,6,1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
@@ -260,7 +262,7 @@
                         <!-- Top line: the top edge of a border shaped like the tab, so it follows the rounded corners. -->
                         <Border x:Name="line" Height="{StaticResource Height.TabStrip}" VerticalAlignment="Top" CornerRadius="12,12,0,0"
                                 BorderThickness="0,3,0,0" BorderBrush="Transparent" IsHitTestVisible="False" />
-                        <DockPanel Margin="12,0,6,1" Height="{StaticResource Height.TabStrip}" VerticalAlignment="Top">
+                        <DockPanel Margin="{TemplateBinding Padding}" Height="{StaticResource Height.TabStrip}" VerticalAlignment="Top">
                             <Button x:Name="close" DockPanel.Dock="Right" Style="{DynamicResource Tab.Close}" Margin="8,0,0,0" VerticalAlignment="Center"
                                     Command="{x:Static c:TabCommands.Close}" CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}" />
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
@@ -286,5 +288,10 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- A tab of a card: no close button, so the space kept for it goes to the title (a fifth of a narrow card). -->
+    <Style x:Key="Tab.Card" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+        <Setter Property="Padding" Value="6,0,6,1" />
     </Style>
 </ResourceDictionary>

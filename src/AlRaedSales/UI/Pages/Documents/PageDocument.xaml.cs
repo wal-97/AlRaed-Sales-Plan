@@ -34,13 +34,19 @@ public partial class LineVm : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(NetText), nameof(UnitName))] private int _unitId;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(NetText))] private string _quantity = "1";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(NetText))] private string _price = "0";
+    /// <summary>As typed: an amount off each unit, or a percent of the price when <see cref="DiscountPercent"/>.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(NetText))] private string _discount = "0";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(NetText))] private bool _discountPercent;
     [ObservableProperty] private string? _batchNo;
     [ObservableProperty] private DateTime? _expiry;
     [ObservableProperty] private bool _toDamaged;
 
     public decimal Gross => AppCulture.TryParseInput(Quantity, out var q) && AppCulture.TryParseInput(Price, out var p)
-        && AppCulture.TryParseInput(Discount, out var d) ? Calc.LineGross(q, p, d) : 0;
+        && AppCulture.TryParseInput(Discount, out var d) ? Calc.LineGross(q, p, UnitDiscount(p, d, DiscountPercent)) : 0;
+
+    /// <summary>The amount off each unit: a percent is taken of the price, to the stored four decimals.</summary>
+    public static decimal UnitDiscount(decimal price, decimal entered, bool percent) =>
+        percent ? Math.Round(price * entered / 100, 4) : entered;
     public string NetText => Gross.ToString("#,0.####", AppCulture.Culture);
     /// <summary>The packaging's name, read by the export of the lines.</summary>
     public string UnitName => Units.FirstOrDefault(u => u.Id == UnitId)?.Name ?? "";
@@ -88,7 +94,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         or DocumentType.Quotation;
     private bool Editable => _doc is null || _doc.Status == DocumentStatus.Draft;
 
-    private DataGridColumn? _removeColumn;
+    private DataGridColumn? _removeColumn, _unitColumn;
     private bool IsStockDocument => _type is DocumentType.StockIn or DocumentType.StockOut or DocumentType.Transfer
         or DocumentType.Damage or DocumentType.StockAdjustment or DocumentType.OpeningStock;
     /// <summary>Documents whose lines carry a price (the quantity-only stock documents do not).</summary>
@@ -129,7 +135,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         _lines.CollectionChanged += (_, _) => { RenumberLines(); Touch(); UpdateTotals(); UpdateBatchColumns(); };
         LinesGrid.CellEditEnding += (_, e) =>
         {
-            var unitChanged = e.Column is DataGridComboBoxColumn;
+            var unitChanged = e.Column == _unitColumn;
             var line = e.Row.Item as LineVm;
             Dispatcher.BeginInvoke(() =>
             {
@@ -151,11 +157,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             new Choice<bool>(true, Lang.Doc_DiscountPercentShort),
         };
         CmbHeaderDiscountKind.SelectedValue = false;
-        CmbEntryDiscountKind.ItemsSource = new[]
-        {
-            new Choice<bool>(false, Lang.Doc_DiscountAmountShort),
-            new Choice<bool>(true, Lang.Doc_DiscountPercentShort),
-        };
+        CmbEntryDiscountKind.ItemsSource = DiscountKinds();
         CmbEntryDiscountKind.SelectedValue = false;
 
         PageKeys.Attach(this, NewDocument, Save);
@@ -171,7 +173,48 @@ public partial class PageDocument : UserControl, IDirtyAware
             _ready = true;
             UpdateDirtyMark();
         };
+        // Accounts added while this screen was open (a new customer from the customers tab) are offered once the user
+        // comes back to it, or starts typing a customer.
+        IsVisibleChanged += async (_, e) => { if (e.NewValue is true) await RefreshAccounts(); };
+        CustomerPicker.GotKeyboardFocus += async (_, _) => await RefreshAccounts();
     }
+
+    private bool _refreshingAccounts, _fetchingAccounts;
+
+    /// <summary>
+    /// Reloads the account choices when they changed, keeping the chosen account and everything typed: no field is
+    /// refilled and the document is not marked changed.
+    /// </summary>
+    private async Task RefreshAccounts()
+    {
+        if (!_ready || _fetchingAccounts || _loading) return;
+        List<Account> fresh;
+        _fetchingAccounts = true;
+        try
+        {
+            var kinds = AccountKinds();
+            var stockOnly = _type is DocumentType.StockIn or DocumentType.StockOut;
+            fresh = (await SD.Get<AccountDataServices>().List(includeInactive: false))
+                .Where(a => kinds.Contains(a.Kind) && !(stockOnly && a.SystemCode == SystemAccounts.CashCustomer)).ToList();
+        }
+        finally { _fetchingAccounts = false; }
+        // Compared and swapped only now: the user may have chosen an account while the list was being read.
+        var shown = (CmbAccount.ItemsSource as IEnumerable<Account>)?.Select(a => (a.Id, a.Name)).ToList() ?? [];
+        if (_loading || fresh.Select(a => (a.Id, a.Name)).SequenceEqual(shown)) return;
+        _refreshingAccounts = true;
+        try
+        {
+            var keep = CmbAccount.SelectedValue;
+            CmbAccount.ItemsSource = fresh;
+            CmbAccount.SelectedValue = keep;
+            if (IsSaleSide) CustomerPicker.SetAccounts(fresh);
+        }
+        finally { _refreshingAccounts = false; }
+    }
+
+    private AccountKind[] AccountKinds() => IsSaleSide ? [AccountKind.Customer]
+        : _type is DocumentType.Purchase or DocumentType.PurchaseReturn ? [AccountKind.Supplier]
+        : [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense];
 
     // ── layout: the five shared parts ────────────────────────────
 
@@ -197,7 +240,11 @@ public partial class PageDocument : UserControl, IDirtyAware
     }
 
     /// <summary>The header fields of each type, in one row or two (right to left, as they are read).</summary>
-    private (Field[] Top, Field[] Bottom) HeaderFields => _type switch
+    /// <summary>
+    /// The fields of the header. The cashier's quick sale keeps one row (the customer, the warehouse and the number):
+    /// the rest keep their defaults (dinar, the customer's price level, today), as the full sale invoice sets them.
+    /// </summary>
+    private (Field[] Top, Field[] Bottom) HeaderFields => _cashier ? ([FAccount, FWarehouse, FNumber], []) : _type switch
     {
         DocumentType.Sale or DocumentType.Quotation =>
             ([FAccount, FAddress, FPhone, FWarehouse], [FCurrency, FLevel, FDate, FNumber, FNotes]),
@@ -273,6 +320,13 @@ public partial class PageDocument : UserControl, IDirtyAware
         Hide(FRemaining, RemainingColumn, !paid);
         ShowBalances(false);
         FPaid.Label = IsReturn ? Lang.Doc_Refund : Lang.Doc_Paid;
+        if (_cashier)
+        {
+            // The amount to take, read from a step away.
+            TxtNet.SetResourceReference(TextBlock.FontSizeProperty, "Size.Display");
+            TxtNet.Height = double.NaN;
+            TxtNet.Padding = new Thickness(0);
+        }
     }
 
     private void ShowBalances(bool show)
@@ -312,12 +366,23 @@ public partial class PageDocument : UserControl, IDirtyAware
         editSource.Setters.Add(new Setter(ItemsControl.ItemsSourceProperty, new Binding(nameof(LineVm.Units))));
         unitCol.EditingElementStyle = editSource;
         LinesGrid.Columns.Add(unitCol);
+        _unitColumn = unitCol;
         LinesGrid.Columns.Add(Num(_type == DocumentType.StockAdjustment ? Lang.Doc_Difference : Lang.Doc_Quantity,
             nameof(LineVm.Quantity), _type == DocumentType.StockAdjustment ? 130 : 100, icon: "box")); // the adjustment's difference title is longer
         if (ShowsPrice)
             LinesGrid.Columns.Add(Num(Lang.Lbl_Price, nameof(LineVm.Price), 120, _type == DocumentType.PurchaseReturn, "tag"));
         if (ShowsDiscount)
+        {
+            // A line's discount stays editable after it is added: its value, and whether it is an amount or a percent.
             LinesGrid.Columns.Add(Num(Lang.Doc_UnitDiscount, nameof(LineVm.Discount), 130, icon: "percent"));
+            LinesGrid.Columns.Add(new DataGridComboBoxColumn
+            {
+                Header = Lang.Doc_DiscountKind, HeaderStyle = HeaderStyle("percent"), Width = new DataGridLength(110),
+                ItemsSource = DiscountKinds(), DisplayMemberPath = "Text", SelectedValuePath = "Value",
+                SelectedValueBinding = new Binding(nameof(LineVm.DiscountPercent)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
+                ElementStyle = (Style)FindResource("Grid.ComboBox.Display"), EditingElementStyle = (Style)FindResource("Grid.ComboBox"),
+            });
+        }
         if (ShowsPrice)
             LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Doc_LineTotal, HeaderStyle = HeaderStyle("currency"),
                 Binding = new Binding(nameof(LineVm.NetText)), IsReadOnly = true, Width = new DataGridLength(120), ElementStyle = trimmedLtr });
@@ -402,6 +467,9 @@ public partial class PageDocument : UserControl, IDirtyAware
         return style;
     }
 
+    private static Choice<bool>[] DiscountKinds() =>
+        [new(false, Lang.Doc_DiscountAmountShort), new(true, Lang.Doc_DiscountPercentShort)];
+
     private DataGridTextColumn Num(string header, string path, double width, bool readOnly = false, string? icon = null) => new()
     {
         Header = header, Width = new DataGridLength(width), IsReadOnly = readOnly,
@@ -413,9 +481,7 @@ public partial class PageDocument : UserControl, IDirtyAware
     private async Task LoadLookups()
     {
         var accounts = SD.Get<AccountDataServices>();
-        AccountKind[] kinds = IsSaleSide ? [AccountKind.Customer]
-            : _type is DocumentType.Purchase or DocumentType.PurchaseReturn ? [AccountKind.Supplier]
-            : [AccountKind.Customer, AccountKind.Supplier, AccountKind.Expense];
+        var kinds = AccountKinds();
         var all = await accounts.List(includeInactive: false);
         // Stock in and out need a real counterparty (a supplier, a customer or an expense): the cash customer would be left
         // owed or owing the value of the goods, so it is not offered there and the field starts empty.
@@ -694,6 +760,45 @@ public partial class PageDocument : UserControl, IDirtyAware
         UpdateDirtyMark();
         TxtEntryQuantity.Focus();
         TxtEntryQuantity.SelectAll();
+        _ = ShowLastPrice();
+    }
+
+    private LastPrice? _lastPrice;
+    private int _lastPriceAsk;
+
+    /// <summary>
+    /// The chosen product's price on this customer's (or supplier's) latest invoice, under the entry row. A sale offers
+    /// to use it only to whom may change prices, as posting would refuse it otherwise; another currency is told, not offered.
+    /// </summary>
+    private async Task ShowLastPrice()
+    {
+        var ask = ++_lastPriceAsk;
+        _lastPrice = null;
+        LastPriceBar.Visibility = Visibility.Collapsed;
+        if (_type is not (DocumentType.Sale or DocumentType.Purchase) || _entryProduct is null || _entryUnit is null
+            || CmbAccount.SelectedValue is not int account) return;
+        var last = await _docs.LastPrice(account, _entryProduct.Id, _entryUnit.Id, _type);
+        if (ask != _lastPriceAsk || last is null) return; // the product, packaging or account changed meanwhile
+        _lastPrice = last;
+        var currency = (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD);
+        var price = AppCulture.FormatMoney(last.Price, last.Currency) + (last.Currency == currency ? "" : " " + EnumText.For(last.Currency));
+        var text = string.Format(_type == DocumentType.Sale ? Lang.Doc_LastPriceSale : Lang.Doc_LastPricePurchase, price);
+        if (last.UnitDiscount > 0) text += string.Format(Lang.Doc_LastPriceDiscount, AppCulture.FormatMoney(last.UnitDiscount, last.Currency));
+        TxtLastPrice.Text = text + string.Format(Lang.Doc_LastPriceInvoice, last.Number, last.Date.ToString("yyyy/MM/dd", AppCulture.Culture));
+        BtnUseLastPrice.Visibility = last.Currency == currency && (_type == DocumentType.Purchase || SD.User.Has(Permissions.PriceEdit))
+            ? Visibility.Visible : Visibility.Collapsed;
+        LastPriceBar.Visibility = Visibility.Visible;
+    }
+
+    private void UseLastPrice_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastPrice is null) return;
+        TxtEntryPrice.Text = AppCulture.FormatInput(_lastPrice.Price);
+        CmbEntryDiscountKind.SelectedValue = false;
+        TxtEntryDiscount.Text = AppCulture.FormatInput(_lastPrice.UnitDiscount);
+        UpdateEntryTotal();
+        TxtEntryQuantity.Focus();
+        TxtEntryQuantity.SelectAll();
     }
 
     private void EntryUnit_Changed(object sender, SelectionChangedEventArgs e)
@@ -706,6 +811,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         TxtEntryPrice.Text = AppCulture.FormatInput(ListedPrice(unit));
         _updatingEntry = false;
         UpdateEntryTotal();
+        _ = ShowLastPrice();
     }
 
     private void ClearEntryUnit()
@@ -730,6 +836,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         CmbEntryDiscountKind.SelectedValue = false;
         _updatingEntry = false;
         UpdateEntryTotal();
+        _ = ShowLastPrice();
     }
 
     private void Entry_Changed(object sender, RoutedEventArgs e)
@@ -788,7 +895,8 @@ public partial class PageDocument : UserControl, IDirtyAware
             TxtEntryQuantity.SelectAll();
             return;
         }
-        var unitDiscount = CmbEntryDiscountKind.SelectedValue is true ? Math.Round(price * discount / 100, 4) : discount;
+        var percent = CmbEntryDiscountKind.SelectedValue is true;
+        var unitDiscount = LineVm.UnitDiscount(price, discount, percent);
         if (unitDiscount > price)
         {
             SD.Notify(Lang.Err_DiscountExceedsPrice, NotifyKind.Error);
@@ -814,7 +922,8 @@ public partial class PageDocument : UserControl, IDirtyAware
         if (source is { Quantity: > 0 } && price - unitDiscount > Math.Round(source.NetAmount / source.Quantity, 4))
         {
             price = Math.Round(source.NetAmount / source.Quantity, 4);
-            unitDiscount = 0;
+            discount = 0;
+            percent = false;
         }
         _lines.Add(new LineVm
         {
@@ -830,7 +939,8 @@ public partial class PageDocument : UserControl, IDirtyAware
             Expiry = source?.ExpiryDate?.ToDateTime(TimeOnly.MinValue),
             Quantity = AppCulture.FormatInput(quantity),
             Price = AppCulture.FormatInput(price),
-            Discount = AppCulture.FormatInput(unitDiscount),
+            Discount = AppCulture.FormatInput(discount),
+            DiscountPercent = percent,
         });
         if (_type == DocumentType.SaleReturn) WarnSourceQuantityExceeded(_lines[^1]);
         LinesGrid.ScrollIntoView(_lines[^1]);
@@ -958,6 +1068,7 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private async void Account_Changed(object sender, SelectionChangedEventArgs e)
     {
+        if (_refreshingAccounts) return; // the same account, offered again in a reloaded list
         if (IsSaleSide && !_updatingAccountFromSearch && CmbAccount.SelectedItem is Account selected)
             CustomerPicker.SetSearchText(selected.Name);
         Touch();
@@ -966,6 +1077,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         TxtPaid.IsReadOnly = IsCashCustomer;
         var accountId = CmbAccount.SelectedValue as int?;
         if (_loading) return;
+        _ = ShowLastPrice();
         if (IsReturn) await FillSources();
         _accountBalances = [];
         if (accountId is int id && HasMoney)
@@ -980,21 +1092,23 @@ public partial class PageDocument : UserControl, IDirtyAware
     }
 
     /// <summary>
-    /// Address and phone of the chosen account. The address comes from its card (read-only); on the sale side the
-    /// phone may be typed, and it is kept in the document itself, so no customer card has to be saved first.
+    /// Address and phone of the chosen account, from its card. On the sale side both may be typed, and they are kept
+    /// in the document itself, so a walk-in customer needs no card (and a card's own values stay as they are).
     /// </summary>
     private void UpdateContact()
     {
         var account = CmbAccount.SelectedItem as Account;
         var cash = account?.SystemCode == SystemAccounts.CashCustomer;
         _updatingContact = true;
-        TxtCustomerAddress.Text = cash ? "" : account?.Address ?? "";
-        TxtCustomerPhone.Text = IsSaleSide && _doc is not null && _doc.AccountId == account?.Id && _doc.CustomerPhone is { } kept
-            ? kept
-            : cash ? "" : account?.Phone ?? "";
+        var sameDoc = IsSaleSide && _doc is not null && _doc.AccountId == account?.Id;
+        TxtCustomerAddress.Text = sameDoc && _doc!.CustomerAddress is { } keptAddress ? keptAddress : cash ? "" : account?.Address ?? "";
+        TxtCustomerPhone.Text = sameDoc && _doc!.CustomerPhone is { } kept ? kept : cash ? "" : account?.Phone ?? "";
         _updatingContact = false;
-        TxtCustomerPhone.IsReadOnly = !IsSaleSide || !Editable;
-        TxtCustomerPhone.IsTabStop = IsSaleSide && Editable;
+        foreach (var box in new[] { TxtCustomerPhone, TxtCustomerAddress })
+        {
+            box.IsReadOnly = !IsSaleSide || !Editable;
+            box.IsTabStop = IsSaleSide && Editable;
+        }
     }
 
     private void Phone_Changed(object sender, TextChangedEventArgs e)
@@ -1197,6 +1311,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             AccountId = UsesAccount ? CmbAccount.SelectedValue as int? : null, WarehouseId = CmbWarehouse.SelectedValue as int?,
             CustomerName = IsSaleSide ? CleanCustomerText(CustomerPicker.SearchText) : null,
             CustomerPhone = IsSaleSide ? CleanCustomerText(TxtCustomerPhone.Text) : null,
+            CustomerAddress = IsSaleSide ? CleanCustomerText(TxtCustomerAddress.Text) : null,
             TargetWarehouseId = CmbTarget.SelectedValue as int?, SourceDocumentId = CmbSource.SelectedValue as int?,
             Currency = (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), PriceLevel = CmbLevel.SelectedValue as PriceLevel?,
             HeaderDiscount = discount, Paid = paid, CashBoxId = paid > 0 ? CmbCashBox.SelectedValue as int? : null, Notes = TxtNotes.Text,
@@ -1209,6 +1324,7 @@ public partial class PageDocument : UserControl, IDirtyAware
                 SD.Notify(string.Format(Lang.Err_LineNumbers, l.ProductName), NotifyKind.Error);
                 return null;
             }
+            disc = LineVm.UnitDiscount(price, disc, l.DiscountPercent);
             if (disc < 0 || disc > price)
             {
                 SD.Notify(Lang.Err_DiscountExceedsPrice, NotifyKind.Error);

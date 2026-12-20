@@ -312,6 +312,41 @@ public class InstallmentEdgeTests : BooksTest
     }
 }
 
+public class OpenInvoiceTests : BooksTest
+{
+    [Fact]
+    public async Task Unallocated_payments_settle_the_oldest_invoices_so_a_settled_account_lists_none()
+    {
+        var (p, u, _) = await Product("Heater");
+        await Posted(new Document { Type = DocumentType.OpeningStock, WarehouseId = MainWh, Lines = [Line(p, u, 5, 10_000)] });
+        var first = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Lines = [Line(p, u, 1, 50_000)] });
+        var second = await Posted(new Document { Type = DocumentType.Sale, AccountId = Customer, WarehouseId = MainWh, Lines = [Line(p, u, 1, 30_000)] });
+        Assert.Equal([(first, 50_000m), (second, 30_000m)],
+            (await Docs.OpenInvoices(Customer, Currency.IQD, DocumentType.Sale)).Select(r => (r.Id, r.Remaining)));
+
+        // A receipt with no allocation pays the oldest first: only part of the newest is still owed.
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 60_000 });
+        Assert.Equal([(second, 20_000m)], (await Docs.OpenInvoices(Customer, Currency.IQD, DocumentType.Sale)).Select(r => (r.Id, r.Remaining)));
+
+        // Settled in the books: nothing to allocate, although no voucher names the invoices.
+        await Posted(new Document { Type = DocumentType.Receipt, AccountId = Customer, CashBoxId = CashBox, Amount = 20_000 });
+        Assert.Empty(await Docs.OpenInvoices(Customer, Currency.IQD, DocumentType.Sale));
+        Assert.Equal(0m, await Balance(Customer));
+        await AssertBooks();
+    }
+
+    [Fact]
+    public async Task A_supplier_paid_without_allocation_lists_no_open_purchase()
+    {
+        var (p, u, _) = await Product("Cable");
+        var purchase = await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, Lines = [Line(p, u, 4, 5_000)] });
+        Assert.Equal([(purchase, 20_000m)], (await Docs.OpenInvoices(Supplier, Currency.IQD, DocumentType.Purchase)).Select(r => (r.Id, r.Remaining)));
+        await Posted(new Document { Type = DocumentType.Payment, AccountId = Supplier, CashBoxId = CashBox, Amount = 20_000 });
+        Assert.Empty(await Docs.OpenInvoices(Supplier, Currency.IQD, DocumentType.Purchase));
+        await AssertBooks();
+    }
+}
+
 public class CashierAndPermissionTests : BooksTest
 {
     [Fact]

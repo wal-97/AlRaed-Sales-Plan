@@ -20,6 +20,8 @@ public class Document
     public Account? Account { get; set; }
     public string? CustomerName { get; set; }
     public string? CustomerPhone { get; set; }
+    /// <summary>The customer's address as typed on the sale side (a walk-in customer has no card to hold it).</summary>
+    public string? CustomerAddress { get; set; }
     public int? WarehouseId { get; set; }
     public Warehouse? Warehouse { get; set; }
     public int? TargetWarehouseId { get; set; }

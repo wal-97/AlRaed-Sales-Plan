@@ -53,6 +53,25 @@ public class BackupTests : DbTest
     }
 
     [Fact]
+    public async Task The_last_backup_time_comes_from_the_servers_history()
+    {
+        await SignInAsAdmin();
+        var svc = Svc<BackupService>();
+        var before = await svc.LastBackupAt();
+        Assert.True(before.IsOk, before.ToString());
+        Assert.Null(before.Value); // a new database was never backed up
+        var started = DateTime.Now.AddSeconds(-5);
+        var backup = await svc.Backup();
+        Assert.True(backup.IsOk, backup.ToString());
+        try
+        {
+            var after = await svc.LastBackupAt();
+            Assert.True(after.IsOk && after.Value >= started, after.ToString());
+        }
+        finally { await DeleteOnServer(backup.Value!); }
+    }
+
+    [Fact]
     public async Task A_backup_of_another_database_is_refused()
     {
         await SignInAsAdmin();

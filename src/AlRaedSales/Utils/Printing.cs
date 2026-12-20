@@ -124,6 +124,7 @@ public static class Printing
         if ((d.CustomerName ?? d.Account?.Name) is { } name) f.Add((PartyLabel(d), name));
         if (d.Type == DocumentType.AccountTransfer && d.TargetAccount is not null) f.Add((Lang.Vch_ToAccount, d.TargetAccount.Name));
         if (!string.IsNullOrWhiteSpace(d.CustomerPhone)) f.Add((Lang.Lbl_Phone, d.CustomerPhone));
+        if (!string.IsNullOrWhiteSpace(d.CustomerAddress)) f.Add((Lang.Lbl_Address, d.CustomerAddress));
         if (d.Warehouse is not null) f.Add((Lang.Lbl_Warehouse, d.Warehouse.Name));
         if (d.TargetWarehouse is not null) f.Add((Lang.Lbl_TargetWarehouse, d.TargetWarehouse.Name));
         if (d.CashBox is not null) f.Add((Lang.Lbl_CashBox, d.CashBox.Name));

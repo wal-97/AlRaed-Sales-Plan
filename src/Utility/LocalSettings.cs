@@ -28,6 +28,8 @@ public sealed class LocalSettings
 
     /// <summary>When this machine last took an automatic backup.</summary>
     public DateTime? LastAutoBackup { get; set; }
+    /// <summary>The day the backup reminder at closing was last turned down: it is not asked again that day.</summary>
+    public DateTime? BackupReminderDeclined { get; set; }
 
     private static string FilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlRaedSales", "settings.json");

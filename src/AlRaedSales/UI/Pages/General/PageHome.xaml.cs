@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using AlRaedSales.Controls;
+using AlRaedSales.UI.Pages.Reports;
 using AlRaedSales.Utils;
 using Domain.Security;
 using Utility;
@@ -49,19 +50,35 @@ public partial class PageHome : UserControl
         string Iqd(decimal v) => AppCulture.FormatMoney(v, Currency.IQD);
         // Amounts are in dinars like the tables; a dollar part shows under it with its sign.
         string? Usd(decimal v) => v == 0 ? null : "$ " + AppCulture.FormatMoney(v, Currency.USD);
-        Kpis.Children.Add(Kpi(Lang.Home_SalesToday, Iqd(d.SalesToday), string.Format(Lang.Fmt_Invoices, d.InvoicesToday), "cart", "Primary"));
-        Kpis.Children.Add(Kpi(Lang.Home_SalesMonth, Iqd(d.SalesMonth), string.Format(Lang.Fmt_Invoices, d.InvoicesMonth), "chart", "Info"));
+        var today = DateTime.Today;
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        // Each figure opens what it adds up: the invoices of the day or month, the profit, the boxes, who owes and is owed.
+        Kpis.Children.Add(Kpi(Lang.Home_SalesToday, Iqd(d.SalesToday), string.Format(Lang.Fmt_Invoices, d.InvoicesToday), "cart", "Primary",
+            open: () => OpenReport("rep-lists", ReportKind.Sales, today, today)));
+        Kpis.Children.Add(Kpi(Lang.Home_SalesMonth, Iqd(d.SalesMonth), string.Format(Lang.Fmt_Invoices, d.InvoicesMonth), "chart", "Info",
+            open: () => OpenReport("rep-lists", ReportKind.Sales, monthStart, today)));
         if (d.ProfitMonth is { } profit)
-            Kpis.Children.Add(Kpi(Lang.Home_ProfitMonth, Iqd(profit), null, "percent", profit >= 0 ? "Success" : "Danger"));
-        Kpis.Children.Add(Kpi(Lang.Home_Cash, Iqd(d.CashIqd), Usd(d.CashUsd), "wallet", "Success", noteLtr: true));
-        Kpis.Children.Add(Kpi(Lang.Home_CustomersOwe, Iqd(d.CustomersIqd), Usd(d.CustomersUsd), "users", "Warning", noteLtr: true));
-        Kpis.Children.Add(Kpi(Lang.Home_SuppliersOwed, Iqd(d.SuppliersIqd), Usd(d.SuppliersUsd), "truck", "Danger", noteLtr: true));
+            Kpis.Children.Add(Kpi(Lang.Home_ProfitMonth, Iqd(profit), null, "percent", profit >= 0 ? "Success" : "Danger",
+                open: () => OpenReport("rep-profit", ReportKind.Profit, monthStart, today)));
+        Kpis.Children.Add(Kpi(Lang.Home_Cash, Iqd(d.CashIqd), Usd(d.CashUsd), "wallet", "Success", noteLtr: true,
+            open: () => { SD.Main?.OpenPage(SM.Find("cashbox-balances")!); return Task.CompletedTask; }));
+        Kpis.Children.Add(Kpi(Lang.Home_CustomersOwe, Iqd(d.CustomersIqd), Usd(d.CustomersUsd), "users", "Warning", noteLtr: true,
+            open: () => OpenReport("rep-accounts", ReportKind.DebtAging)));
+        Kpis.Children.Add(Kpi(Lang.Home_SuppliersOwed, Iqd(d.SuppliersIqd), Usd(d.SuppliersUsd), "truck", "Danger", noteLtr: true,
+            open: () => OpenReport("rep-accounts", ReportKind.DebtAging)));
         Kpis.Visibility = Visibility.Visible;
     }
 
     /// <summary>A figure card: the icon in a tinted square of its colour, the caption, the amount (left to right) and a note
     /// under it (left to right too when it is a dollar amount).</summary>
-    private static Border Kpi(string caption, string value, string? note, string icon, string accent, bool noteLtr = false)
+    private static async Task OpenReport(string menu, ReportKind kind, DateTime? from = null, DateTime? to = null)
+    {
+        if (SM.Find(menu) is not { } item) return;
+        SD.Main?.OpenPage(item);
+        if (SD.Main?.CurrentPage is PageReports page) await page.ShowReport(kind, from, to);
+    }
+
+    private static Button Kpi(string caption, string value, string? note, string icon, string accent, Func<Task> open, bool noteLtr = false)
     {
         var glyph = new Icon { Kind = icon, Size = 20 };
         glyph.SetResourceReference(ForegroundProperty, accent);
@@ -91,8 +108,15 @@ public partial class PageHome : UserControl
         DockPanel.SetDock(tile, Dock.Left);
         dock.Children.Add(tile);
         dock.Children.Add(text);
-        var card = new Border { MinHeight = 84, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(14, 12, 14, 12), Child = dock };
-        card.SetResourceReference(StyleProperty, "Card");
+        var card = new Button
+        {
+            MinHeight = 84, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(14, 12, 14, 12), Content = dock,
+            ToolTip = Lang.Home_OpenDetails,
+        };
+        card.SetResourceReference(StyleProperty, "Btn.QuickAccess");
+        // As tall as its lines: the button style's fixed height would cut the note under the amount.
+        card.Height = double.NaN;
+        card.Click += async (_, _) => await open();
         return card;
     }
 

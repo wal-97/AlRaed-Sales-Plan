@@ -78,7 +78,7 @@ if ($buildOk -and $serverOk -and -not $SkipUi) {
     Invoke-Logged (Join-Path $out 'ui-smoke.log') { & dotnet run --project (Join-Path $root 'src\AlRaedSales.UiSmoke') --no-build }
     $uiExit = $LASTEXITCODE
     $smokeDir = Get-ChildItem (Join-Path $root 'src\AlRaedSales.UiSmoke\bin') -Recurse -Directory -Filter 'ui-smoke' | Select-Object -First 1
-    $ui = [pscustomobject]@{ Ok = $uiExit -eq 0; Shots = @(); Failures = @(); Buttons = @() }
+    $ui = [pscustomobject]@{ Ok = $uiExit -eq 0; Shots = @(); Failures = @(); Buttons = @(); Flows = @(); Design = @(); Look = @() }
     if ($smokeDir) {
         Copy-Item $smokeDir.FullName (Join-Path $out 'screens') -Recurse
         $rep = Join-Path $smokeDir.FullName 'report.json'
@@ -88,9 +88,18 @@ if ($buildOk -and $serverOk -and -not $SkipUi) {
         }
         $csv = Join-Path $smokeDir.FullName 'buttons.csv'
         if (Test-Path $csv) { $ui.Buttons = @(Import-Csv $csv -Encoding UTF8) }
+        $csv = Join-Path $smokeDir.FullName 'workflows.csv'
+        if (Test-Path $csv) { $ui.Flows = @(Import-Csv $csv -Encoding UTF8) }
+        $csv = Join-Path $smokeDir.FullName 'design.csv'
+        if (Test-Path $csv) { $ui.Design = @(Import-Csv $csv -Encoding UTF8) }
+        $csv = Join-Path $smokeDir.FullName 'look.csv'
+        if (Test-Path $csv) { $ui.Look = @(Import-Csv $csv -Encoding UTF8) }
     }
     if ($ui.Failures.Count -eq 0 -and -not $ui.Ok) { $ui.Failures = @([pscustomobject]@{ Screen = 'ui-smoke'; Kind = 'exit'; Message = (Get-Content (Join-Path $out 'ui-smoke.log') -Tail 5) -join ' ' }) }
     Say "الشاشات: $($ui.Shots.Count) شاشة، $(@($ui.Buttons | Where-Object ok -eq 'yes').Count) من $($ui.Buttons.Count) زر سليم، $($ui.Failures.Count) خلل" ($(if ($ui.Ok) { 'Green' } else { 'Red' }))
+    Say "سيناريوهات العمل: $(@($ui.Flows | Where-Object ok -eq 'yes').Count) من $($ui.Flows.Count) خطوة سليمة" ($(if (@($ui.Flows | Where-Object ok -ne 'yes').Count -eq 0) { 'Green' } else { 'Red' }))
+    Say "ملاحظات التصميم (نص لا يتسع لمكانه): $($ui.Design.Count)" ($(if ($ui.Design.Count -eq 0) { 'Green' } else { 'Yellow' }))
+    Say "الأيقونات والنصوص والألوان: $($ui.Look.Count) ملاحظة" ($(if ($ui.Look.Count -eq 0) { 'Green' } else { 'Yellow' }))
 }
 
 # ---- 5. التقرير ----
@@ -159,7 +168,10 @@ if ($testsRan) { Card 'الاختبارات التلقائية' "$passed / $($te
 if ($ui) {
     Card 'الشاشات المفحوصة' $ui.Shots.Count $ui.Ok
     Card 'الأزرار والعمليات' "$(@($ui.Buttons | Where-Object ok -eq 'yes').Count) / $($ui.Buttons.Count)" (@($ui.Buttons | Where-Object ok -ne 'yes').Count -eq 0)
+    Card 'سيناريوهات العمل' "$(@($ui.Flows | Where-Object ok -eq 'yes').Count) / $($ui.Flows.Count)" (@($ui.Flows | Where-Object ok -ne 'yes').Count -eq 0)
     Card 'خلل في الشاشات' $ui.Failures.Count ($ui.Failures.Count -eq 0)
+    Card 'ملاحظات التصميم' $ui.Design.Count $(if ($ui.Design.Count -eq 0) { $true } else { $null })
+    Card 'الأيقونات والنصوص والألوان' $ui.Look.Count $(if ($ui.Look.Count -eq 0) { $true } else { $null })
 } elseif ($SkipUi) { Card 'فحص الشاشات' 'تُرك (-SkipUi)' $null }
 Add '</div>'
 
@@ -199,6 +211,33 @@ if ($ui -and $ui.Buttons.Count -gt 0) {
         Add "<details><summary><span dir='ltr'>$(Html $g.Name)</span> — <span class='$(if ($bad) { 'no' } else { 'yes' })'>$($g.Count - $bad) / $($g.Count)</span></summary><table><tr><th>الزر / العملية</th><th>النتيجة</th><th>ملاحظة</th></tr>"
         foreach ($b in $g.Group) { Add "<tr><td>$(Html $b.button)</td><td class='$(if ($b.ok -eq 'yes') { 'yes' } else { 'no' })'>$(if ($b.ok -eq 'yes') { 'سليم' } else { 'خلل' })</td><td>$(Html $b.note)</td></tr>" }
         Add '</table></details>'
+    }
+}
+
+if ($ui -and $ui.Flows.Count -gt 0) {
+    Add '<h2>سيناريوهات العمل</h2><p class="muted">كل سيناريو يُنفَّذ في الشاشات الحقيقية من أوله إلى آخره، وتُفحص نتيجته حيث يبحث عنها المستخدم: شاشة أخرى، أو الطباعة، أو الأرصدة.</p>'
+    foreach ($g in ($ui.Flows | Group-Object flow)) {
+        $bad = @($g.Group | Where-Object ok -ne 'yes').Count
+        Add "<details open><summary>$(Html $g.Name) — <span class='$(if ($bad) { 'no' } else { 'yes' })'>$($g.Count - $bad) / $($g.Count)</span></summary><table><tr><th>الخطوة</th><th>النتيجة</th><th>ملاحظة</th></tr>"
+        foreach ($s in $g.Group) { Add "<tr><td>$(Html $s.step)</td><td class='$(if ($s.ok -eq 'yes') { 'yes' } else { 'no' })'>$(if ($s.ok -eq 'yes') { 'سليم' } else { 'خلل' })</td><td>$(Html $s.note)</td></tr>" }
+        Add '</table></details>'
+    }
+}
+
+if ($ui) {
+    Add "<h2>ملاحظات التصميم ($($ui.Design.Count))</h2><p class='muted'>نص ظاهر لا يتسع لمكانه فيُقص أو يُختصر بـ «…». العرض بالنقاط: ما يحتاجه النص وما أُعطي له. النص الذي يظهر بالتمرير لا يُحسب.</p>"
+    if ($ui.Design.Count -eq 0) { Add "<p class='yes'>لا يوجد نص مقصوص في أي شاشة.</p>" }
+    else {
+        Add "<table><tr><th>الشاشة</th><th>المكان</th><th>النص</th><th>يحتاج</th><th>المتاح</th></tr>"
+        foreach ($d in ($ui.Design | Sort-Object kind, screen)) { Add "<tr><td class='ltr'>$(Html $d.screen)</td><td>$(Html $d.kind)</td><td>$(Html $d.text)</td><td>$(Html $d.needed)</td><td>$(Html $d.shown)</td></tr>" }
+        Add '</table>'
+    }
+    Add "<h2>الأيقونات والنصوص والألوان ($($ui.Look.Count))</h2><p class='muted'>أيقونة غير موجودة (خلل)، وزر بلا نص ولا تلميح، ونص إنكليزي أو اسم مفتاح أو {0} غير معبأ، ونص لونه قريب من خلفيته: الحد 4.5:1 للنص العادي و3:1 للكبير أو العريض (WCAG 2.1).</p>"
+    if ($ui.Look.Count -eq 0) { Add "<p class='yes'>لا ملاحظات على الأيقونات والنصوص والألوان.</p>" }
+    else {
+        Add "<table><tr><th>الشاشة</th><th>المكان</th><th>الملاحظة</th><th>التفصيل</th></tr>"
+        foreach ($d in ($ui.Look | Sort-Object problem, screen)) { Add "<tr><td class='ltr'>$(Html $d.screen)</td><td>$(Html $d.area)</td><td>$(Html $d.problem)</td><td>$(Html $d.detail)</td></tr>" }
+        Add '</table>'
     }
 }
 

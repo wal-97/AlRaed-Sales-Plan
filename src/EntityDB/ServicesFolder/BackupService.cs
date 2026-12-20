@@ -49,6 +49,29 @@ public sealed class BackupService(AppDbContextFactory factory, UserContext ctx)
         return await cmd.ExecuteScalarAsync() as string;
     }
 
+    /// <summary>
+    /// When this database was last backed up, by hand or on schedule, from any machine: the server's own backup history
+    /// (msdb). Ok with null when it never was; failed when the history cannot be read, so no reminder is made on a guess.
+    /// </summary>
+    [Requires(Permissions.SettingsManage)]
+    public async Task<Result<DateTime?>> LastBackupAt()
+    {
+        ctx.Require(Permissions.SettingsManage);
+        try
+        {
+            await using var db = factory.Create();
+            var cn = db.Database.GetDbConnection();
+            await cn.OpenAsync();
+            await using var cmd = cn.CreateCommand();
+            cmd.CommandText = "SELECT MAX(backup_finish_date) FROM msdb.dbo.backupset WHERE database_name = DB_NAME() AND type = 'D';";
+            return Result<DateTime?>.Ok(await cmd.ExecuteScalarAsync() is DateTime at ? at : null);
+        }
+        catch (SqlException)
+        {
+            return Result<DateTime?>.Fail(ResultCode.Failed, "Err_BackupFailed");
+        }
+    }
+
     /// <summary>Backs up to &lt;folder&gt;\&lt;database&gt;_yyyyMMdd_HHmmss.bak and verifies it; returns the file path.</summary>
     [Requires(Permissions.SettingsManage)]
     public async Task<Result<string>> Backup(string? folder = null)

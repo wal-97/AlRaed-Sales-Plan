@@ -15,6 +15,9 @@ public sealed record PostResult(int DocumentId, long Number);
 /// <summary>A sale that would take its customer past the credit limit: the limit, what they owe now and after it, in dinars.</summary>
 public sealed record CreditWarning(decimal Limit, decimal Owed, decimal After);
 
+/// <summary>A product's price on the account's latest posted invoice, in that packaging: the price, the discount off each unit, and the invoice.</summary>
+public sealed record LastPrice(decimal Price, decimal UnitDiscount, Currency Currency, DateOnly Date, long? Number);
+
 public sealed record DocRow(int Id, DocumentType Type, DocumentStatus Status, long? Number, DateOnly Date, string? AccountName,
     Currency Currency, decimal Total, decimal Paid, decimal Remaining, int? ReversalOfId, int? SourceDocumentId);
 
@@ -117,12 +120,32 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             IsVoucher(d.Type) ? d.Amount : d.Total, d.Paid, remaining.GetValueOrDefault(d.Id), d.ReversalOfId, d.SourceDocumentId)).ToList();
     }
 
-    /// <summary>Posted invoices of an account with a remaining balance, oldest first (for voucher allocation).</summary>
+    /// <summary>
+    /// Posted invoices of an account with a remaining balance, oldest first (for voucher allocation).
+    /// An invoice's own remaining ignores vouchers that were not allocated to it, so the remainings are capped by what
+    /// the account really owes in the books: the debt sits on the newest invoices, unallocated payments settle the
+    /// oldest first (as in the aging report). An account that owes nothing lists no open invoice.
+    /// </summary>
     [Exempt("read-only lookup")]
     public async Task<List<DocRow>> OpenInvoices(int accountId, Currency currency, DocumentType invoiceType)
     {
         var rows = await List(invoiceType, accountId: accountId, take: 1000, includeDrafts: false);
-        return rows.Where(r => r.Status == DocumentStatus.Posted && r.Currency == currency && r.Remaining > 0).OrderBy(r => r.Date).ToList();
+        var open = rows.Where(r => r.Status == DocumentStatus.Posted && r.Currency == currency && r.Remaining > 0)
+            .OrderByDescending(r => r.Date).ThenByDescending(r => r.Id).ToList();
+        using var db = factory.Create();
+        var balance = await db.AccountBalances.Where(b => b.AccountId == accountId && b.Currency == currency)
+            .Select(b => (decimal?)b.Balance).SingleOrDefaultAsync() ?? 0;
+        // Debit minus credit: a customer owes a debit balance on sales, the business owes a supplier a credit one.
+        var owed = Math.Max(0, invoiceType == DocumentType.Purchase ? -balance : balance);
+        var capped = new List<DocRow>();
+        foreach (var r in open)
+        {
+            if (owed <= 0) break;
+            var part = Math.Min(r.Remaining, owed);
+            owed -= part;
+            capped.Add(r with { Remaining = part });
+        }
+        return capped.OrderBy(r => r.Date).ThenBy(r => r.Id).ToList();
     }
 
     /// <summary>Remaining of posted invoices: net − paid on the invoice − allocations of posted vouchers − net posted returns.</summary>
@@ -226,6 +249,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var storesCustomerContact = d.Type is DocumentType.Sale or DocumentType.SaleReturn or DocumentType.Quotation;
         d.CustomerName = storesCustomerContact ? CleanCustomerText(i.CustomerName) : null;
         d.CustomerPhone = storesCustomerContact ? CleanCustomerText(i.CustomerPhone) : null;
+        d.CustomerAddress = storesCustomerContact ? CleanCustomerText(i.CustomerAddress) : null;
         d.WarehouseId = i.WarehouseId;
         d.TargetWarehouseId = i.TargetWarehouseId;
         d.CashBoxId = i.CashBoxId;
@@ -248,7 +272,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         d.Reason = string.IsNullOrWhiteSpace(i.Reason) ? null : i.Reason.Trim();
         d.SourceDocumentId = i.SourceDocumentId;
 
-        if (d.CustomerName?.Length > 200 || d.CustomerPhone?.Length > 40)
+        if (d.CustomerName?.Length > 200 || d.CustomerPhone?.Length > 40 || d.CustomerAddress?.Length > 300)
             return Result.Fail(ResultCode.Invalid);
         if (d.HeaderDiscount < 0 || d.Paid < 0) return Result.Fail(ResultCode.Invalid, "Err_NegativeAmount");
         if (d.Paid > 0 && d.CashBoxId is null) return Result.Fail(ResultCode.Invalid, "Err_CashBoxRequired");
@@ -1064,7 +1088,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var rev = new Document
         {
             Type = d.Type, Status = DocumentStatus.Posted, Date = DateOnly.FromDateTime(DateTime.Today), AccountId = d.AccountId,
-            CustomerName = d.CustomerName, CustomerPhone = d.CustomerPhone,
+            CustomerName = d.CustomerName, CustomerPhone = d.CustomerPhone, CustomerAddress = d.CustomerAddress,
             WarehouseId = d.WarehouseId, TargetWarehouseId = d.TargetWarehouseId, CashBoxId = d.CashBoxId, Currency = d.Currency,
             ExchangeRate = d.ExchangeRate, Amount = d.Amount, TargetAccountId = d.TargetAccountId, UsdAmount = d.UsdAmount, ReversalOfId = d.Id, Reason = reason, IdempotencyKey = key,
             CreatedBy = ctx.UserId, PostedBy = ctx.UserId, PostedAt = DateTime.Now,
@@ -1132,6 +1156,28 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         }
     }
 
+    // ── last price ───────────────────────────────────────────────
+
+    /// <summary>
+    /// What the customer last paid for this packaging (a sale) or what the supplier last charged (a purchase), from the
+    /// newest posted invoice of that type that is not reversed. Null when there is none, and for the cash customer, whose
+    /// invoices belong to many people.
+    /// </summary>
+    [RequiresAny(Permissions.SalesPost, Permissions.PurchasesPost)]
+    public async Task<LastPrice?> LastPrice(int accountId, int productId, int unitId, DocumentType type)
+    {
+        ctx.RequireAny(Permissions.SalesPost, Permissions.PurchasesPost);
+        if (type is not (DocumentType.Sale or DocumentType.Purchase)) return null;
+        using var db = factory.Create();
+        if (await db.Accounts.AnyAsync(a => a.Id == accountId && a.SystemCode == SystemAccounts.CashCustomer)) return null;
+        return await (from l in db.DocumentLines
+                      join d in db.Documents on l.DocumentId equals d.Id
+                      where d.AccountId == accountId && d.Type == type && d.Status == DocumentStatus.Posted && d.ReversalOfId == null
+                            && l.ProductId == productId && l.UnitId == unitId
+                      orderby d.Date descending, d.Id descending, l.Id descending
+                      select new LastPrice(l.Price, l.LineDiscount, d.Currency, d.Date, d.Number)).FirstOrDefaultAsync();
+    }
+
     // ── credit limit ─────────────────────────────────────────────
 
     /// <summary>
@@ -1178,7 +1224,7 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var sale = new Document
         {
             Type = DocumentType.Sale, Date = DateOnly.FromDateTime(DateTime.Today), AccountId = q.AccountId, WarehouseId = q.WarehouseId,
-            CustomerName = q.CustomerName, CustomerPhone = q.CustomerPhone,
+            CustomerName = q.CustomerName, CustomerPhone = q.CustomerPhone, CustomerAddress = q.CustomerAddress,
             Currency = q.Currency, PriceLevel = q.PriceLevel, HeaderDiscount = q.HeaderDiscount, SourceDocumentId = q.Id, CreatedBy = ctx.UserId,
             Lines = q.Lines.Select(l => new DocumentLine
             {

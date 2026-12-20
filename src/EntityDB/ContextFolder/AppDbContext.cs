@@ -194,6 +194,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.Property(x => x.IdempotencyKey).HasMaxLength(64);
             e.Property(x => x.CustomerName).HasMaxLength(200);
             e.Property(x => x.CustomerPhone).HasMaxLength(40);
+            e.Property(x => x.CustomerAddress).HasMaxLength(300);
             e.Property(x => x.Notes).HasMaxLength(1000);
             e.Property(x => x.Reason).HasMaxLength(500);
             e.Property(x => x.RowVersion).IsRowVersion();

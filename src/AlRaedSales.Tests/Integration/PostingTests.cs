@@ -328,7 +328,7 @@ public class DocumentRuleTests : BooksTest
         var draft = await Docs.SaveDraft(new Document
         {
             Type = DocumentType.Sale, AccountId = CashCustomer, WarehouseId = MainWh, CashBoxId = CashBox, Paid = 1_000,
-            CustomerName = "Guest customer", CustomerPhone = "07123456789",
+            CustomerName = "Guest customer", CustomerPhone = "07123456789", CustomerAddress = "Basra, Al-Jazaer St.",
             Lines = [Line(item, unit, 1, 1_000)],
         });
         Assert.True(draft.IsOk, draft.ToString());
@@ -342,7 +342,12 @@ public class DocumentRuleTests : BooksTest
         Assert.Equal(CashCustomer, saved.AccountId);
         Assert.Equal("Guest customer", saved.CustomerName);
         Assert.Equal("07123456789", saved.CustomerPhone);
+        Assert.Equal("Basra, Al-Jazaer St.", saved.CustomerAddress);
         Assert.Equal("Guest customer", (await Docs.List(DocumentType.Sale)).Single().AccountName);
+        // The previous-lists report shows the typed name, not the cash customer account.
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        Assert.Equal("Guest customer", (await Svc<ReportService>().Documents(DocumentType.Sale, today, today)).Single().Account);
+        Assert.Equal("Guest customer", (await Svc<ReportService>().Documents(DocumentType.Sale, today, today, detailed: true)).Single().Account);
         Assert.Equal(0m, await Balance(CashCustomer));
         Assert.Equal(1_000m, await Balance(CashBox));
         Assert.Equal((1m, 500m), await Stock(item));

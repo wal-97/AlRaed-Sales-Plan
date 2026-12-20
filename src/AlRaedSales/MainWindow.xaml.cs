@@ -9,6 +9,8 @@ using AlRaedSales.Controls;
 using AlRaedSales.Themes;
 using AlRaedSales.UI.Pages.General;
 using AlRaedSales.Utils;
+using Domain.Security;
+using EntityDB.ServicesFolder;
 using EntityDB.ServicesFolder.MasterFolder;
 using Utility;
 using Utility.Properties.Langs;
@@ -353,12 +355,62 @@ public partial class MainWindow : AppWindow
         timer.Start();
     }
 
+    private bool _closeChecked;
+
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (!_signingOut && Tabs.Items.OfType<TabItem>().Any(t => t.Content is IDirtyAware { IsDirty: true })
+        if (!_signingOut && !_closeChecked && Tabs.Items.OfType<TabItem>().Any(t => t.Content is IDirtyAware { IsDirty: true })
             && !DialogWindow.Confirm(Lang.Ask_DiscardChanges))
             e.Cancel = true;
+        // Closing the program (not signing out) first looks at when the data was last backed up.
+        if (!e.Cancel && !_signingOut && !_closeChecked && !Headless.Active && SD.User.Has(Permissions.SettingsManage))
+        {
+            e.Cancel = true;
+            _ = RemindBackupThenClose();
+        }
         base.OnClosing(e);
+    }
+
+    /// <summary>Days without a backup after which closing the program offers one.</summary>
+    private const int BackupReminderDays = 7;
+
+    /// <summary>
+    /// When the last backup (by hand or on schedule, from any machine) is a week old or there is none, closing offers to
+    /// take one first. Turned down, it is not asked again that day. Unknown (the server's history unreadable), nothing is asked.
+    /// </summary>
+    private async Task RemindBackupThenClose()
+    {
+        try
+        {
+            var settings = LocalSettings.Load();
+            var svc = SD.Get<BackupService>();
+            if (settings.BackupReminderDeclined?.Date != DateTime.Today && await svc.LastBackupAt() is { IsOk: true } last
+                && (last.Value is null || (DateTime.Now - last.Value.Value).TotalDays >= BackupReminderDays))
+            {
+                var question = last.Value is { } at
+                    ? string.Format(Lang.Ask_BackupBeforeClose, (int)(DateTime.Now - at).TotalDays)
+                    : Lang.Ask_BackupNeverBeforeClose;
+                if (DialogWindow.Show(Lang.Dlg_BackupTitle, question, DialogKind.Warning, Lang.Btn_BackupNow, Lang.Btn_CloseWithoutBackup))
+                {
+                    SD.Notify(Lang.Msg_BackupRunning, NotifyKind.Info);
+                    IsEnabled = false;
+                    var r = await svc.Backup();
+                    IsEnabled = true;
+                    // A failed backup keeps the program open, so the user knows and can try again.
+                    if (!SD.Report(r)) return;
+                    DialogWindow.Alert(string.Format(Lang.Msg_BackupDone, r.Value), DialogKind.Success);
+                }
+                else LocalSettings.Update(x => x.BackupReminderDeclined = DateTime.Today);
+            }
+        }
+        catch (Exception ex)
+        {
+            // The reminder never keeps the program from closing.
+            ErrorLog.Write(ex);
+        }
+        _closeChecked = true;
+        // The program may have been ended meanwhile (the window is then already closed).
+        if (PresentationSource.FromVisual(this) is not null) Close();
     }
 
     protected override void OnClosed(EventArgs e)

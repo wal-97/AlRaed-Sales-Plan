@@ -34,6 +34,36 @@ public class AdditionsTests : BooksTest
     }
 
     [Fact]
+    public async Task The_last_price_is_the_newest_posted_invoice_of_that_account_and_packaging()
+    {
+        var (item, unit, carton) = await Product("Priced item", cartonFactor: 10);
+        await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, Lines = [Line(item, unit, 50, 1_000)] });
+        await Posted(new Document { Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh, Lines = [Line(item, unit, 50, 1_100)] });
+        Assert.Equal(1_100m, (await Docs.LastPrice(Supplier, item, unit, DocumentType.Purchase))!.Price);
+        // Another packaging, and a customer the supplier's invoices say nothing about.
+        Assert.Null(await Docs.LastPrice(Supplier, item, carton, DocumentType.Purchase));
+        Assert.Null(await Docs.LastPrice(Customer, item, unit, DocumentType.Sale));
+
+        Document Sale(int account, decimal price, decimal discount, decimal paid = 0) => new()
+        {
+            Type = DocumentType.Sale, AccountId = account, WarehouseId = MainWh, PriceLevel = PriceLevel.Retail,
+            CashBoxId = paid > 0 ? CashBox : null, Paid = paid, Lines = [Line(item, unit, 1, price, discount)],
+        };
+        var first = await Posted(Sale(Customer, 1_500, 100));
+        var last = Assert.IsType<LastPrice>(await Docs.LastPrice(Customer, item, unit, DocumentType.Sale));
+        Assert.Equal((1_500m, 100m), (last.Price, last.UnitDiscount));
+        // A draft is not a price given; a reversed invoice no longer counts.
+        Assert.True((await Docs.SaveDraft(Sale(Customer, 9_999, 0))).IsOk);
+        Assert.Equal(1_500m, (await Docs.LastPrice(Customer, item, unit, DocumentType.Sale))!.Price);
+        Assert.True((await Docs.Reverse(first, "wrong price", Guid.NewGuid().ToString("N"))).IsOk);
+        await AssertBooks();
+        Assert.Null(await Docs.LastPrice(Customer, item, unit, DocumentType.Sale));
+        // The cash customer's invoices are many people's: no last price.
+        await Posted(Sale(CashCustomer, 1_600, 0, paid: 1_600));
+        Assert.Null(await Docs.LastPrice(CashCustomer, item, unit, DocumentType.Sale));
+    }
+
+    [Fact]
     public async Task The_credit_limit_warns_on_a_credit_sale_past_it_and_not_on_a_paid_one()
     {
         var limited = (await Accounts.Save(new Account { Name = "Limited", Kind = AccountKind.Customer, CreditLimit = 20_000 })).Value;

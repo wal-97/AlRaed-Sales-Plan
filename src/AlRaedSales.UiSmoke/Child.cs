@@ -155,10 +155,17 @@ internal sealed partial class Child(string desktop, string connection, string ou
         await Screen("light/admin-settings-connection", ExerciseConnection);
         await Screen("light/admin-settings-activation", ExerciseActivation);
         await Screen("light/admin-layout-buttons", () => ExerciseDocumentLayout(data));
+        await Screen("light/admin-workflows", () => ExerciseWorkflows(data));
         WriteButtonTable();
+        WriteWorkflowTable();
+        WriteDesignTable();
+        WriteLookTable();
 
         ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);
         At("sign-out");
+        // Names the tab with unsaved changes (the sign-out would ask about it as a dialog).
+        foreach (var tab in SD.Main!.Tabs.Items.OfType<TabItem>().Where(t => t.Content is IDirtyAware { IsDirty: true }))
+            Fail("dirty", $"unsaved changes left in tab '{tab.Header}' ({tab.Content.GetType().Name})");
         typeof(MainWindow).GetMethod("SignOut", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(SD.Main, null);
         await SignIn(SmokeData.CashierLogName, SmokeData.CashierPassword, "cashier");
         await Screen("light/cashier-cashier", () => { SD.Main!.OpenPage(SM.Find("cashier")!); return Task.CompletedTask; });
@@ -375,6 +382,7 @@ internal sealed partial class Child(string desktop, string connection, string ou
             else if (EnumNames.Contains(text)) Fail("enum-name", $"shown text is an untranslated enum value: {text}");
 
         foreach (var clipped in ClippedButtons(element)) Fail("clipped", $"button is cut off: {clipped}");
+        AuditDesign(element, name);
 
         var path = Path.Combine(outDir, name.Replace('/', Path.DirectorySeparatorChar) + ".png");
         if (Capture.Save(element, path)) _shots.Add(name);

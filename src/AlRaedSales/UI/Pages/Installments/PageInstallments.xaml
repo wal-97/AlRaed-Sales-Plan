@@ -5,6 +5,16 @@
              xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility">
     <!-- Installments (analysis p.7): plan from a posted sale's remaining, the schedule, payment oldest first
          (through a receipt on the sale), discount, and the due list. -->
+    <UserControl.Resources>
+        <!-- The invoice's details under the title: they take no room before an invoice is chosen. -->
+        <Style x:Key="Caption.IfAny" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid Margin="{StaticResource Pad.Workspace}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -55,8 +65,8 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <TextBlock Text="{x:Static l:Lang.Inst_NewPlan}" Style="{StaticResource Text.H2}" />
-                        <TextBlock x:Name="TxtSaleInfo" Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        <TextBlock x:Name="TxtRemaining" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        <TextBlock x:Name="TxtSaleInfo" Style="{StaticResource Caption.IfAny}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <TextBlock x:Name="TxtRemaining" Style="{StaticResource Caption.IfAny}" Margin="0,2,0,0" TextWrapping="Wrap" />
                         <TextBlock x:Name="TxtPlanDetails" Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
                         <TextBlock Text="{x:Static l:Lang.Inst_Count}" Style="{StaticResource Text.Label}" />
                         <TextBox x:Name="TxtCount" Style="{StaticResource Input.Ltr}" MaxLength="3" Text="4" TextChanged="Preview_Changed" />

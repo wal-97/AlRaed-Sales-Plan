@@ -139,29 +139,31 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
         {
             var source = d.ReversalOfId is null ? d : originals[d.ReversalOfId.Value];
             var sign = d.ReversalOfId is null ? 1 : -1;
+            // A sale to a walk-in customer is on the cash customer account: the list shows the name typed on it.
+            var party = source.CustomerName ?? d.Account?.Name;
             if (type == DocumentType.AccountTransfer)
             {
                 // A transfer carries dinars and dollars together: one row per currency it moved.
                 if (source.Amount != 0)
-                    rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, d.Account?.Name, Currency.IQD, sign * source.Amount, 0, sign * source.Amount, 0, sign < 0));
+                    rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, party, Currency.IQD, sign * source.Amount, 0, sign * source.Amount, 0, sign < 0));
                 if (source.UsdAmount != 0)
-                    rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, d.Account?.Name, Currency.USD, sign * source.UsdAmount, 0, sign * source.UsdAmount, 0, sign < 0));
+                    rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, party, Currency.USD, sign * source.UsdAmount, 0, sign * source.UsdAmount, 0, sign < 0));
                 continue;
             }
             if (DocumentService.IsVoucher(type))
             {
-                rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, d.Account?.Name, d.Currency, sign * source.Amount, 0, sign * source.Amount, 0, sign < 0));
+                rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, party, d.Currency, sign * source.Amount, 0, sign * source.Amount, 0, sign < 0));
                 continue;
             }
             if (!detailed)
             {
                 var gross = source.Lines.Sum(l => l.Quantity * l.Price);
                 var net = source.LinesNet;
-                rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, d.Account?.Name, d.Currency, sign * gross, sign * (gross - net), sign * net,
+                rows.Add(new DocReportRow(d.Id, d.Type, d.Number, d.Date, party, d.Currency, sign * gross, sign * (gross - net), sign * net,
                     sign * source.Paid, sign < 0));
             }
             else
-                rows.AddRange(source.Lines.Select(l => new DocReportRow(d.Id, d.Type, d.Number, d.Date, d.Account?.Name, d.Currency,
+                rows.AddRange(source.Lines.Select(l => new DocReportRow(d.Id, d.Type, d.Number, d.Date, party, d.Currency,
                     sign * l.Quantity * l.Price, sign * (l.Quantity * l.Price - l.NetAmount), sign * l.NetAmount, 0, sign < 0,
                     l.Product?.Name, sign * l.Quantity, l.Price)));
         }
