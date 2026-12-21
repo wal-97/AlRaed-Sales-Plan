@@ -3242,4 +3242,58 @@ F9  الدفع في القوائم</value>
   <data name="Print_DocDetails" xml:space="preserve">
     <value>تفاصيل المستند</value>
   </data>
+  <data name="Cashier_TileSmall" xml:space="preserve">
+    <value>صغير</value>
+  </data>
+  <data name="Cashier_TileMedium" xml:space="preserve">
+    <value>متوسط</value>
+  </data>
+  <data name="Cashier_TileLarge" xml:space="preserve">
+    <value>كبير</value>
+  </data>
+  <data name="Cashier_FindProduct" xml:space="preserve">
+    <value>ابحث عن مادة</value>
+  </data>
+  <data name="Cashier_AllGroups" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="Cashier_NoProducts" xml:space="preserve">
+    <value>لا مادة تطابق البحث في هذه المجموعة.</value>
+  </data>
+  <data name="Cashier_MoreProducts" xml:space="preserve">
+    <value>تظهر أول {0} مادة من {1}: اكتب في البحث أو اختر مجموعة لتضييقها.</value>
+  </data>
+  <data name="Cashier_OutOfStock" xml:space="preserve">
+    <value>نفدت من هذا المخزن</value>
+  </data>
+  <data name="Cashier_Available" xml:space="preserve">
+    <value>{0} في المخزن</value>
+  </data>
+  <data name="Cashier_Hold" xml:space="preserve">
+    <value>تعليق القائمة</value>
+  </data>
+  <data name="Cashier_HeldAndPrevious" xml:space="preserve">
+    <value>المعلقة والسابقة</value>
+  </data>
+  <data name="Cashier_Products" xml:space="preserve">
+    <value>المواد</value>
+  </data>
+  <data name="Cashier_Tendered" xml:space="preserve">
+    <value>المستلم</value>
+  </data>
+  <data name="Cashier_Change" xml:space="preserve">
+    <value>الباقي له</value>
+  </data>
+  <data name="Cashier_Short" xml:space="preserve">
+    <value>ناقص عليه</value>
+  </data>
+  <data name="Err_CashCustomerPaysLess" xml:space="preserve">
+    <value>الزبون النقدي يدفع كامل المبلغ. للبيع بالآجل اختر زبوناً مسجلاً من قائمة الزبائن.</value>
+  </data>
+  <data name="Err_CashCustomerRefundsAll" xml:space="preserve">
+    <value>الزبون النقدي يُرجَع له كامل المبلغ.</value>
+  </data>
+  <data name="Msg_ChangeDue" xml:space="preserve">
+    <value>الباقي للزبون: {0}.</value>
+  </data>
 </root>

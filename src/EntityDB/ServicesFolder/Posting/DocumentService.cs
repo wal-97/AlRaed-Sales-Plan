@@ -247,9 +247,11 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         if (d.Date > DateOnly.FromDateTime(DateTime.Today)) return Result.Fail(ResultCode.Invalid, "Err_FutureDate");
         d.AccountId = i.AccountId;
         var storesCustomerContact = d.Type is DocumentType.Sale or DocumentType.SaleReturn or DocumentType.Quotation;
+        // A purchase names a registered supplier, but keeps the phone and address typed on it (a delivery address, another number).
+        var storesContact = storesCustomerContact || d.Type is DocumentType.Purchase or DocumentType.PurchaseReturn;
         d.CustomerName = storesCustomerContact ? CleanCustomerText(i.CustomerName) : null;
-        d.CustomerPhone = storesCustomerContact ? CleanCustomerText(i.CustomerPhone) : null;
-        d.CustomerAddress = storesCustomerContact ? CleanCustomerText(i.CustomerAddress) : null;
+        d.CustomerPhone = storesContact ? CleanCustomerText(i.CustomerPhone) : null;
+        d.CustomerAddress = storesContact ? CleanCustomerText(i.CustomerAddress) : null;
         d.WarehouseId = i.WarehouseId;
         d.TargetWarehouseId = i.TargetWarehouseId;
         d.CashBoxId = i.CashBoxId;

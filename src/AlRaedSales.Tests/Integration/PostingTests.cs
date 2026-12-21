@@ -320,6 +320,23 @@ public class ConcurrencyTests : BooksTest
 public class DocumentRuleTests : BooksTest
 {
     [Fact]
+    public async Task A_purchase_keeps_the_phone_and_address_typed_on_it_but_no_customer_name()
+    {
+        var (item, unit, _) = await Product("Supplier contact item", retail: 1_000);
+        var id = await Posted(new Document
+        {
+            Type = DocumentType.Purchase, AccountId = Supplier, WarehouseId = MainWh,
+            CustomerName = "Not kept", CustomerPhone = "07700000009", CustomerAddress = "Basra, warehouse 2",
+            Lines = [Line(item, unit, 2, 500)],
+        });
+        var saved = (await Docs.Get(id))!;
+        Assert.Null(saved.CustomerName);
+        Assert.Equal("07700000009", saved.CustomerPhone);
+        Assert.Equal("Basra, warehouse 2", saved.CustomerAddress);
+        Assert.Equal(Supplier, saved.AccountId);
+    }
+
+    [Fact]
     public async Task Guest_customer_details_are_saved_without_changing_the_accounting_posting()
     {
         var (item, unit, _) = await Product("Guest item", retail: 1_000);

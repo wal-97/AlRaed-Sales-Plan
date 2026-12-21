@@ -11,6 +11,10 @@ namespace EntityDB.ServicesFolder.MasterFolder;
 public sealed record ProductRow(int Id, string Name, ProductKind Kind, string? GroupName, string? CompanyName,
     string BaseUnit, string? Barcodes, bool IsActive, string? WarehouseName, decimal Quantity);
 
+/// <summary>A product as the cashier's tiles show it: its base packaging, that packaging's sale price, and the stock in base units.</summary>
+public sealed record CatalogItem(int Id, string Name, int? GroupId, string? GroupName, int UnitId, string UnitName, decimal Price,
+    decimal Quantity, ProductKind Kind, string? Barcodes);
+
 public sealed record BarcodeHit(int ProductId, string ProductName, int UnitId, string UnitName, decimal Factor);
 public sealed record ProductStockState(bool HasMovements, decimal Quantity, decimal AverageCost, decimal? LastPurchaseCost);
 public sealed record SaleReturnItemRow(Product Product, decimal Quantity, string? WarehouseName, decimal PurchasePrice, decimal SalePrice);
@@ -49,6 +53,35 @@ public sealed class ProductDataServices(AppDbContextFactory factory, UserContext
         return rows.Select(r => new ProductRow(r.Id, r.Name, r.Kind, r.Group, r.Company, r.Base ?? "",
             r.Codes.Count == 0 ? null : string.Join(" | ", r.Codes), r.IsActive, warehouseName,
             quantities.GetValueOrDefault(r.Id))).ToList();
+    }
+
+    /// <summary>
+    /// The active products for the cashier's tiles, in one query: each with its base packaging, that packaging's sale price
+    /// at the level and currency asked, and its stock in the warehouse (all warehouses when none is given).
+    /// </summary>
+    [Exempt("read-only lookup")]
+    public async Task<List<CatalogItem>> SaleCatalog(int? warehouseId, Currency currency, PriceLevel level, int take = 1000)
+    {
+        using var db = factory.Create();
+        var rows = await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.Name).Take(take).Select(p => new
+        {
+            p.Id, p.Name, p.GroupId, Group = p.Group!.Name, p.Kind,
+            Unit = p.Units.Where(u => u.IsBase).Select(u => new
+            {
+                u.Id, u.Name,
+                Price = u.Prices.Where(x => x.PriceKind == ProductPriceKind.Sale && x.PriceLevel == level && x.Currency == currency)
+                    .Select(x => (decimal?)x.Value).FirstOrDefault(),
+            }).FirstOrDefault(),
+            Codes = p.Units.Where(u => u.Barcode != null).Select(u => u.Barcode!).ToList(),
+        }).ToListAsync();
+        var ids = rows.Select(r => r.Id).ToList();
+        var balances = db.StockBalances.AsNoTracking().Where(b => ids.Contains(b.ProductId));
+        if (warehouseId is not null) balances = balances.Where(b => b.WarehouseId == warehouseId);
+        var quantities = await balances.GroupBy(b => b.ProductId)
+            .Select(g => new { ProductId = g.Key, Quantity = g.Sum(b => b.Quantity) })
+            .ToDictionaryAsync(x => x.ProductId, x => x.Quantity);
+        return rows.Where(r => r.Unit is not null).Select(r => new CatalogItem(r.Id, r.Name, r.GroupId, r.Group, r.Unit!.Id, r.Unit.Name,
+            r.Unit.Price ?? 0, quantities.GetValueOrDefault(r.Id), r.Kind, r.Codes.Count == 0 ? null : string.Join(" ", r.Codes))).ToList();
     }
 
     [Exempt("read-only return-item lookup")]

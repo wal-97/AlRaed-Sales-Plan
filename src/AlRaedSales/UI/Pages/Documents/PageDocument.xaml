@@ -200,6 +200,44 @@
                     </ListBox>
                 </DockPanel>
             </Border>
+
+            <!-- The cashier's products: search, tile size, groups, and a tile per product; a click adds one -->
+            <Border x:Name="CatalogPanel" Grid.Column="2" Style="{StaticResource Card}" Padding="12" Visibility="Collapsed">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <Border DockPanel.Dock="Left" Background="{DynamicResource Surface.Hover}" CornerRadius="{StaticResource Radius.Control}"
+                                Padding="2" Margin="8,0,0,0">
+                            <UniformGrid Rows="1">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="small" Content="{x:Static l:Lang.Cashier_TileSmall}"
+                                             Padding="12,0" Checked="TileSize_Checked" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="medium" Content="{x:Static l:Lang.Cashier_TileMedium}"
+                                             Padding="12,0" IsChecked="True" Checked="TileSize_Checked" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="tile" Tag="large" Content="{x:Static l:Lang.Cashier_TileLarge}"
+                                             Padding="12,0" Checked="TileSize_Checked" />
+                            </UniformGrid>
+                        </Border>
+                        <TextBox x:Name="TxtCatalogFind" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Cashier_FindProduct}"
+                                 TextChanged="CatalogFind_Changed" />
+                    </DockPanel>
+                    <ScrollViewer DockPanel.Dock="Top" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+                        <Border Background="{DynamicResource Surface.Hover}" CornerRadius="{StaticResource Radius.Control}" Padding="2"
+                                HorizontalAlignment="Left">
+                            <StackPanel x:Name="CatalogGroups" Orientation="Horizontal" />
+                        </Border>
+                    </ScrollViewer>
+                    <TextBlock x:Name="TxtCatalogNote" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Margin="0,6,0,0"
+                               TextWrapping="Wrap" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="CatalogTiles" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
         </Grid>
 
         <!-- 4) Amounts card: total, discount, net, paid (and cash box), remaining, previous and current balance -->
@@ -214,6 +252,8 @@
                     <ColumnDefinition x:Name="RemainingColumn" Width="1.1*" MinWidth="100" />
                     <ColumnDefinition x:Name="PreviousColumn" Width="1.1*" MinWidth="100" />
                     <ColumnDefinition x:Name="CurrentColumn" Width="1.1*" MinWidth="100" />
+                    <ColumnDefinition x:Name="TenderedColumn" Width="0" />
+                    <ColumnDefinition x:Name="ChangeColumn" Width="0" />
                 </Grid.ColumnDefinitions>
                 <c:Field x:Name="FTotal" Icon="calculator" Label="{x:Static l:Lang.Doc_Total}">
                     <TextBlock x:Name="TxtTotal" Style="{StaticResource Text.H1}" Height="40" Padding="0,4,0,0" FlowDirection="LeftToRight"
@@ -243,6 +283,15 @@
                 <c:Field x:Name="FPrevious" Grid.Column="6" Icon="database" Label="{x:Static l:Lang.Doc_PreviousBalance}">
                     <TextBlock x:Name="TxtPreviousBalance" Style="{StaticResource Text.H2}" Height="40" Padding="0,8,0,0"
                                FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                </c:Field>
+                <!-- The cashier: what the customer handed over and what goes back to them (worked out here, not stored) -->
+                <c:Field x:Name="FTendered" Grid.Column="8" Icon="currency" Label="{x:Static l:Lang.Cashier_Tendered}" Visibility="Collapsed">
+                    <TextBox x:Name="TxtTendered" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Tendered_Changed"
+                             KeyDown="Tendered_KeyDown" />
+                </c:Field>
+                <c:Field x:Name="FChange" Grid.Column="9" Icon="wallet" Label="{x:Static l:Lang.Cashier_Change}" Visibility="Collapsed">
+                    <TextBlock x:Name="TxtChange" Style="{StaticResource Text.H2}" Height="40" Padding="0,8,0,0" FlowDirection="LeftToRight"
+                               HorizontalAlignment="Right" />
                 </c:Field>
                 <c:Field x:Name="FCurrent" Grid.Column="7" Icon="database" Label="{x:Static l:Lang.Doc_CurrentBalance}">
                     <TextBlock x:Name="TxtCurrentBalance" Style="{StaticResource Text.H2}" Height="40" Padding="0,8,0,0"

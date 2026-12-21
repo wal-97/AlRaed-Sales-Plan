@@ -44,6 +44,9 @@ internal sealed partial class Child
         await SettledCustomerReceiptFlow(data);
         foreach (var menu in new[] { "sale", "purchase", "sale-return" }) await LineDiscountFlow(data, menu);
         await CashierFlow();
+        await CashierTilesFlow(data);
+        await TypingFlow(data);
+        await PaidAndContactFlow(data);
         await HomeFiguresFlow();
         await LastPriceFlow(data);
         await ReportsHeaderFlow();
@@ -66,6 +69,184 @@ internal sealed partial class Child
         var display = (double)Application.Current.FindResource("Size.Display");
         Step(flow, "المبلغ المطلوب بخط كبير", net.FontSize == display, $"{net.FontSize}");
         Shot(SD.Main!, "light/workflow-cashier");
+    }
+
+    /// <summary>
+    /// The cashier's tiles: a click adds the product and a second click one more; the search and the groups narrow the tiles;
+    /// what the customer hands over gives the change; "hold" keeps the invoice as a draft and clears the screen, and
+    /// "held and previous" shows it. The held draft is deleted at the end.
+    /// </summary>
+    private async Task CashierTilesFlow(SmokeData data)
+    {
+        const string flow = "الكاشير: المواد والتعليق والباقي";
+        var page = await OpenNew("cashier");
+        if (Lines(page).Count > 0) { Discard(page); Press(ButtonOf(page, Lang.Btn_New)); }
+        var tiles = (ItemsControl)page.FindName("CatalogTiles");
+        await Until(() => tiles.Items.Count > 0, 10_000);
+        await Settle(300);
+        Step(flow, "مربعات المواد", tiles.Items.Count > 0 && ((FrameworkElement)page.FindName("CatalogPanel")).IsVisible, $"{tiles.Items.Count} tiles");
+        Shot(SD.Main!, "light/workflow-cashier-tiles");
+
+        Button TeaTile() => tiles.Items.OfType<Button>().First(b => b.Tag is CatalogItem { Id: var id } && id == data.TeaProduct);
+        var tea = (CatalogItem)TeaTile().Tag;
+        Press(TeaTile());
+        await Until(() => Lines(page).Count == 1, 5_000);
+        Press(TeaTile());
+        await Settle(300);
+        var lines = Lines(page);
+        Step(flow, "النقر يضيف والنقر الثاني يزيد العدد", lines.Count == 1 && lines[0].Quantity == "2" && lines[0].ProductId == data.TeaProduct,
+            $"{lines.Count} line(s), quantity {lines.FirstOrDefault()?.Quantity}");
+        var post = (Button)page.FindName("BtnPost");
+        Step(flow, "زر الاستلام يعرض المبلغ", post.Content is string caption && caption.Contains(((TextBlock)page.FindName("TxtNet")).Text),
+            post.Content?.ToString() ?? "");
+
+        var find = (TextBox)page.FindName("TxtCatalogFind");
+        find.Text = tea.Name;
+        await Settle(200);
+        var found = tiles.Items.OfType<Button>().Select(b => ((CatalogItem)b.Tag).Name).ToList();
+        Step(flow, "البحث يضيّق المربعات", found.Count >= 1 && found.All(n => n.Contains(tea.Name)), $"{found.Count} for '{tea.Name}'");
+        find.Text = "";
+        await Settle(200);
+        var chips = Descendants<RadioButton>((Panel)page.FindName("CatalogGroups")).ToList();
+        var chip = chips.FirstOrDefault(c => c.Tag is int g && g == tea.GroupId);
+        if (chip is not null)
+        {
+            chip.IsChecked = true;
+            await Settle(200);
+            var inGroup = tiles.Items.OfType<Button>().All(b => ((CatalogItem)b.Tag).GroupId == tea.GroupId);
+            Step(flow, "المجموعة تعرض موادها فقط", inGroup && tiles.Items.Count > 0, $"{chips.Count} chips, {tiles.Items.Count} tiles");
+            chips[0].IsChecked = true;
+            await Settle(200);
+        }
+        else Step(flow, "المجموعة تعرض موادها فقط", tea.GroupId is null, "the product has no group");
+
+        var net = lines.Sum(l => l.Gross);
+        ((TextBox)page.FindName("TxtTendered")).Text = Utility.AppCulture.FormatInput(net + 1000);
+        await Settle(200);
+        var change = (TextBlock)page.FindName("TxtChange");
+        Step(flow, "الباقي للزبون", change.Text.Replace(",", "").StartsWith("1000"), $"net {net}, change {change.Text}");
+
+        Press((Button)page.FindName("BtnSave"));
+        await Until(() => Lines(page).Count == 0, 10_000);
+        var held = await LatestDocument(DocumentType.Sale);
+        Step(flow, "تعليق القائمة يحفظها مسودة ويفرغ الشاشة", held is { Status: DocumentStatus.Draft } && Lines(page).Count == 0
+            && ((TextBox)page.FindName("TxtTendered")).Text.Length == 0, $"draft {held?.Id}");
+        Press((Button)page.FindName("BtnToggleHelper"));
+        await Settle(800);
+        var list = (ListBox)page.FindName("LstDocs");
+        await Until(() => list.Items.Count > 0, 5_000);
+        Step(flow, "المعلقة تظهر بدل المواد", ((FrameworkElement)page.FindName("HelperPanel")).IsVisible
+            && !((FrameworkElement)page.FindName("CatalogPanel")).IsVisible && list.Items.Count > 0, $"{list.Items.Count} held");
+        Shot(SD.Main!, "light/workflow-cashier-held");
+        Press((Button)page.FindName("BtnToggleHelper"));
+        await Settle(200);
+        if (held is not null) await SD.Get<DocumentService>().DeleteDraft(held.Id);
+    }
+
+    /// <summary>
+    /// Typing as a keyboard does (the text goes through the input system, so a read-only or disabled box, or one that
+    /// rejects what it gets, keeps its text) into every visible box of the sale (cash and named customer), the purchase
+    /// and the purchase return. Only the paid box of a cash customer may refuse: that customer pays the whole amount.
+    /// Nothing is saved.
+    /// </summary>
+    private async Task TypingFlow(SmokeData data)
+    {
+        foreach (var (menu, account, title) in new (string, int?, string)[]
+                 {
+                     ("sale", null, "بيع لزبون نقدي"), ("sale", data.CustomerAccount, "بيع لزبون مسجل"),
+                     ("purchase", data.SupplierAccount, "شراء"), ("purchase-return", data.SupplierAccount, "إرجاع شراء"),
+                 })
+        {
+            var flow = "الكتابة في الحقول: " + title;
+            var page = await OpenNew(menu);
+            if (Lines(page).Count > 0) { Discard(page); Press(ButtonOf(page, Lang.Btn_New)); await Until(() => Lines(page).Count == 0, 5_000); }
+            if (account is int id)
+            {
+                ((ComboBox)page.FindName("CmbAccount")).SelectedValue = id;
+                await Settle(400);
+            }
+            var refused = new List<string>();
+            // The customer search is tried on its own flows (typing a name there sells to the cash customer under it);
+            // the number and the line amount are worked out, not typed.
+            string[] shownOnly = ["TxtNumberValue", "TxtEntryTotal"];
+            var boxes = Descendants<TextBox>(page).Where(b => b.IsVisible && !Ancestor<DataGrid>(b) && !Ancestor<AccountPicker>(b)
+                && b.Name != "PART_EditableTextBox" && !shownOnly.Contains(b.Name)).ToList();
+            foreach (var box in boxes)
+            {
+                var name = FieldName(box);
+                var before = box.Text;
+                box.Focus();
+                Keyboard.Focus(box);
+                await Settle(30);
+                box.SelectAll();
+                foreach (var ch in "25")
+                    TextCompositionManager.StartComposition(new TextComposition(InputManager.Current, box, ch.ToString()));
+                await Settle(60);
+                var took = box.Text.Contains("25");
+                if (!took) refused.Add($"{name} ('{before}' -> '{box.Text}', readonly {box.IsReadOnly}, enabled {box.IsEnabled})");
+                // Back as it was, so the next box starts from the same screen.
+                box.SelectAll();
+                box.Text = before;
+            }
+            Step(flow, "كل الحقول تقبل الكتابة", refused.Count == 0,
+                refused.Count == 0 ? $"{boxes.Count} boxes" : string.Join(" | ", refused));
+            Discard(page);
+            Press(ButtonOf(page, Lang.Btn_New));
+            await Settle(200);
+        }
+    }
+
+    /// <summary>
+    /// The cash customer's paid amount is typed: less than the net is refused on receiving, more posts the net and says
+    /// the change. A purchase keeps the phone and address typed on it. The purchase draft is deleted at the end.
+    /// </summary>
+    private async Task PaidAndContactFlow(SmokeData data)
+    {
+        const string flow = "الواصل للزبون النقدي وهاتف الشراء";
+        var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+        var page = await FreshSale();
+        Lines(page).Add(TeaLine(data, product, "1"));
+        await Settle(300);
+        CashBoxOf((ComboBox)page.FindName("CmbCashBox"));
+        var paid = (TextBox)page.FindName("TxtPaid");
+        Step(flow, "الواصل يملأ نفسه بالصافي", Utility.AppCulture.TryParseInput(paid.Text, out var auto) && auto == 4000, paid.Text);
+        paid.Text = "3000";
+        await Settle(200);
+        var before = await LatestDocument(DocumentType.Sale);
+        var refused = await Notices(async () => { Press((Button)page.FindName("BtnPost")); await Settle(800); });
+        var after = await LatestDocument(DocumentType.Sale);
+        Step(flow, "الأقل من المبلغ يُرفض برسالة", refused.Any(n => n.StartsWith(Lang.Err_CashCustomerPaysLess.Split('.')[0]))
+            && after?.Id == before?.Id && Lines(page).Count == 1, string.Join(" | ", refused));
+        paid.Text = "5000";
+        await Settle(200);
+        var told = await Notices(async () => { Press((Button)page.FindName("BtnPost")); await Until(() => Lines(page).Count == 0, 15_000); });
+        var posted = await LatestDocument(DocumentType.Sale);
+        var change = string.Format(Lang.Msg_ChangeDue, Utility.AppCulture.FormatMoney(1000, Utility.Currency.IQD));
+        Step(flow, "الأكثر يُعتمد بالصافي ويذكر الباقي", posted is { Status: DocumentStatus.Posted, Paid: 4000 } && told.Any(n => n.Contains(change)),
+            $"#{posted?.Number} paid {posted?.Paid}; {string.Join(" | ", told)}");
+
+        var purchase = await OpenNew("purchase");
+        if (Lines(purchase).Count > 0) { Discard(purchase); Press(ButtonOf(purchase, Lang.Btn_New)); await Until(() => Lines(purchase).Count == 0, 5_000); }
+        ((ComboBox)purchase.FindName("CmbAccount")).SelectedValue = data.SupplierAccount;
+        await Settle(400);
+        Lines(purchase).Add(TeaLine(data, product, "1", "3000"));
+        ((TextBox)purchase.FindName("TxtCustomerPhone")).Text = "07700000009";
+        ((TextBox)purchase.FindName("TxtCustomerAddress")).Text = "Basra";
+        await Settle(200);
+        Press((Button)purchase.FindName("BtnSave"));
+        await Until(() => Lines(purchase).Count == 0, 10_000);
+        var draft = await LatestDocument(DocumentType.Purchase);
+        Step(flow, "هاتف الشراء وعنوانه يُحفظان", draft is { Status: DocumentStatus.Draft, CustomerPhone: "07700000009", CustomerAddress: "Basra" },
+            $"draft {draft?.Id}: {draft?.CustomerPhone} {draft?.CustomerAddress}");
+        if (draft is { Status: DocumentStatus.Draft }) await SD.Get<DocumentService>().DeleteDraft(draft.Id);
+    }
+
+    private static string FieldName(TextBox box)
+    {
+        if (box.Name.Length > 0) return box.Name;
+        for (DependencyObject? p = box; p is not null; p = VisualTreeHelper.GetParent(p))
+            if (p is FrameworkElement { Name.Length: > 0 } named) return named.Name + "/" + box.GetType().Name;
+        return "?";
     }
 
     /// <summary>Each home figure opens what it adds up: the day's sales open the invoices of today.</summary>

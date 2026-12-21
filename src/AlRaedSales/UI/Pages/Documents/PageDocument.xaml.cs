@@ -83,6 +83,21 @@ public partial class PageDocument : UserControl, IDirtyAware
     private decimal? _entryAvailable;
     private bool _updatingEntry;
     private bool _updatingPaid;
+
+    /// <summary>
+    /// The paid amount was typed by hand: a cash customer's paid then stops following the net. Less than the net is refused
+    /// on receiving (that customer has no account to owe on); more is what was handed over, and the change is said.
+    /// </summary>
+    private bool _paidTyped;
+
+    /// <summary>The net as last worked out, for the cash customer's checks and the cashier's change.</summary>
+    private decimal _lastNet;
+
+    /// <summary>A sale or sale return to the cash customer: the whole amount changes hands at once.</summary>
+    private bool PaysAll => _type is DocumentType.Sale or DocumentType.SaleReturn && IsCashCustomer;
+
+    /// <summary>Documents that keep a phone and an address of their own: the sale side, and the purchase and its return.</summary>
+    private bool StoresContact => IsSaleSide || _type is DocumentType.Purchase or DocumentType.PurchaseReturn;
     private int? _pending;
 
     public bool IsReady => _ready;
@@ -160,6 +175,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         CmbEntryDiscountKind.ItemsSource = DiscountKinds();
         CmbEntryDiscountKind.SelectedValue = false;
 
+        if (_cashier) SetUpCashier();
         PageKeys.Attach(this, NewDocument, Save);
         InputBindings.Add(new KeyBinding(new RelayCommand(async () => await Post()), Key.F9, ModifierKeys.None));
         Loaded += async (_, _) =>
@@ -169,6 +185,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             await LoadLookups();
             NewDocument();
             await LoadHelper();
+            await LoadCatalog();
             if (_pending is { } id) { _pending = null; await Load(id); }
             _ready = true;
             UpdateDirtyMark();
@@ -371,7 +388,8 @@ public partial class PageDocument : UserControl, IDirtyAware
             nameof(LineVm.Quantity), _type == DocumentType.StockAdjustment ? 130 : 100, icon: "box")); // the adjustment's difference title is longer
         if (ShowsPrice)
             LinesGrid.Columns.Add(Num(Lang.Lbl_Price, nameof(LineVm.Price), 120, _type == DocumentType.PurchaseReturn, "tag"));
-        if (ShowsDiscount)
+        // The cashier's table sits beside the product tiles: no discount columns (the entry row still takes one) and no notes.
+        if (ShowsDiscount && !_cashier)
         {
             // A line's discount stays editable after it is added: its value, and whether it is an amount or a percent.
             LinesGrid.Columns.Add(Num(Lang.Doc_UnitDiscount, nameof(LineVm.Discount), 130, icon: "percent"));
@@ -415,9 +433,10 @@ public partial class PageDocument : UserControl, IDirtyAware
                 Binding = new Binding(nameof(LineVm.ToDamaged)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
                 Width = new DataGridLength(90), ElementStyle = (Style)FindResource("Grid.CheckBox"),
                 EditingElementStyle = (Style)FindResource("Grid.CheckBox") });
-        LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_Notes, HeaderStyle = HeaderStyle("edit"),
-            Binding = new Binding(nameof(LineVm.Notes)), ElementStyle = trimmed,
-            IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 100 });
+        if (!_cashier)
+            LinesGrid.Columns.Add(new DataGridTextColumn { Header = Lang.Lbl_Notes, HeaderStyle = HeaderStyle("edit"),
+                Binding = new Binding(nameof(LineVm.Notes)), ElementStyle = trimmed,
+                IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 100 });
 
         // The red bin of each line: removes it (after asking) and the totals follow at once.
         var remove = new DataGridTemplateColumn { Width = new DataGridLength(52), IsReadOnly = true, CanUserResize = false };
@@ -434,6 +453,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         remove.CellTemplate = new DataTemplate { VisualTree = factory };
         LinesGrid.Columns.Add(remove);
         _removeColumn = remove;
+        if (_cashier) CompactCashierColumns();
         // A fixed column never shrinks under its width, so no header is cut: a list with many columns scrolls
         // sideways inside its table instead.
         foreach (var column in LinesGrid.Columns.Where(c => !c.Width.IsStar)) column.MinWidth = column.Width.Value;
@@ -530,7 +550,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         ProductPicker.ClosePopup();
         TxtBarcode.Clear();
         DpDate.SelectedDate = DateTime.Today;
-        TxtNotes.Text = TxtDiscount.Text = TxtPaid.Text = "";
+        TxtNotes.Text = TxtDiscount.Text = TxtPaid.Text = TxtTendered.Text = "";
         CmbCurrency.SelectedValue = currency ?? Currency.IQD;
         CmbLevel.SelectedValue = priceLevel ?? PriceLevel.Retail;
         CmbHeaderDiscountKind.SelectedValue = false;
@@ -548,6 +568,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             && CmbAccount.SelectedItem is Account { DefaultPriceLevel: { } defaultLevel })
             CmbLevel.SelectedValue = defaultLevel;
         UpdateContact();
+        _paidTyped = false;
         _loading = false;
         _hasCreatedDocument = true;
         ApplyState();
@@ -603,6 +624,7 @@ public partial class PageDocument : UserControl, IDirtyAware
                 MaxQuantity = _type == DocumentType.PurchaseReturn ? l.Quantity : null,
             });
         }
+        _paidTyped = false;
         _loading = false;
         ApplyState();
         _documentDirty = false;
@@ -621,7 +643,6 @@ public partial class PageDocument : UserControl, IDirtyAware
         CustomerPicker.IsEnabled = editable;
         // A posted document takes no more lines: its entry row gives the table the room.
         EntryPanel.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
-        TxtPaid.IsReadOnly = IsCashCustomer;
         UpdateContact();
         LinesGrid.IsReadOnly = !editable;
         // A posted document's lines cannot be removed: no bin that would only refuse.
@@ -673,6 +694,7 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private void ToggleHelper_Click(object sender, RoutedEventArgs e)
     {
+        if (ToggleCashierHelper()) return;
         var show = HelperPanel.Visibility != Visibility.Visible;
         HelperPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         HelperGap.Width = new GridLength(show ? 12 : 0);
@@ -1077,7 +1099,8 @@ public partial class PageDocument : UserControl, IDirtyAware
         Touch();
         UpdateTitle();
         UpdateContact();
-        TxtPaid.IsReadOnly = IsCashCustomer;
+        // Another account: the paid amount follows the net again until it is typed.
+        _paidTyped = false;
         var accountId = CmbAccount.SelectedValue as int?;
         if (_loading) return;
         _ = ShowLastPrice();
@@ -1103,14 +1126,14 @@ public partial class PageDocument : UserControl, IDirtyAware
         var account = CmbAccount.SelectedItem as Account;
         var cash = account?.SystemCode == SystemAccounts.CashCustomer;
         _updatingContact = true;
-        var sameDoc = IsSaleSide && _doc is not null && _doc.AccountId == account?.Id;
+        var sameDoc = StoresContact && _doc is not null && _doc.AccountId == account?.Id;
         TxtCustomerAddress.Text = sameDoc && _doc!.CustomerAddress is { } keptAddress ? keptAddress : cash ? "" : account?.Address ?? "";
         TxtCustomerPhone.Text = sameDoc && _doc!.CustomerPhone is { } kept ? kept : cash ? "" : account?.Phone ?? "";
         _updatingContact = false;
         foreach (var box in new[] { TxtCustomerPhone, TxtCustomerAddress })
         {
-            box.IsReadOnly = !IsSaleSide || !Editable;
-            box.IsTabStop = IsSaleSide && Editable;
+            box.IsReadOnly = !StoresContact || !Editable;
+            box.IsTabStop = StoresContact && Editable;
         }
     }
 
@@ -1125,11 +1148,13 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private void Field_Changed(object sender, SelectionChangedEventArgs e) => Touch();
 
-    private void Warehouse_Changed(object sender, SelectionChangedEventArgs e)
+    private async void Warehouse_Changed(object sender, SelectionChangedEventArgs e)
     {
         var warehouse = CmbWarehouse.SelectedItem as Warehouse;
         foreach (var line in _lines) line.WarehouseName = warehouse?.Name ?? "";
         Touch();
+        // The tiles show the stock of the warehouse sold from.
+        if (_ready) await LoadCatalog();
     }
 
     private async Task FillSources()
@@ -1221,6 +1246,7 @@ public partial class PageDocument : UserControl, IDirtyAware
     private void Amounts_Changed(object sender, TextChangedEventArgs e)
     {
         if (_updatingPaid) return;
+        if (sender == TxtPaid && !_loading) _paidTyped = TxtPaid.Text.Length > 0;
         Touch();
         UpdateTotals();
     }
@@ -1234,7 +1260,8 @@ public partial class PageDocument : UserControl, IDirtyAware
         AppCulture.TryParseInput(TxtDiscount.Text, out var discountInput);
         var discount = IsReturn ? 0 : HeaderDiscountAmount(total, discountInput);
         var net = total - discount;
-        if ((_type is DocumentType.Sale or DocumentType.SaleReturn) && IsCashCustomer && !_updatingPaid)
+        _lastNet = net;
+        if (PaysAll && !_paidTyped && !_updatingPaid)
         {
             _updatingPaid = true;
             TxtPaid.Text = AppCulture.FormatInput(net);
@@ -1246,6 +1273,7 @@ public partial class PageDocument : UserControl, IDirtyAware
         TxtNet.Text = AppCulture.FormatMoney(net, currency);
         TxtNet.ToolTip = discount > 0 ? $"{Lang.Doc_HeaderDiscount}: {AppCulture.FormatMoney(discount, currency)}" : null;
         TxtRemaining.Text = AppCulture.FormatMoney(net - paid, currency);
+        UpdateCashierAmounts(net);
 
         // The account's balance before this document and after it, in the account's own direction (what a customer
         // owes, what a supplier is owed). A posted document is already in the balance, so "before" takes it out.
@@ -1308,13 +1336,15 @@ public partial class PageDocument : UserControl, IDirtyAware
             SD.Notify(Lang.Err_DiscountTooLarge, NotifyKind.Error); // the invoice discount: above the invoice, not a price
             return null;
         }
+        // A cash customer handing over more than the net: the document keeps the net, the rest is their change.
+        if (PaysAll && paid > gross - discount) paid = gross - discount;
         var d = new Document
         {
             Id = _doc?.Id ?? 0, Type = _type, Date = DateOnly.FromDateTime(DpDate.SelectedDate ?? DateTime.Today),
             AccountId = UsesAccount ? CmbAccount.SelectedValue as int? : null, WarehouseId = CmbWarehouse.SelectedValue as int?,
             CustomerName = IsSaleSide ? CleanCustomerText(CustomerPicker.SearchText) : null,
-            CustomerPhone = IsSaleSide ? CleanCustomerText(TxtCustomerPhone.Text) : null,
-            CustomerAddress = IsSaleSide ? CleanCustomerText(TxtCustomerAddress.Text) : null,
+            CustomerPhone = StoresContact ? CleanCustomerText(TxtCustomerPhone.Text) : null,
+            CustomerAddress = StoresContact ? CleanCustomerText(TxtCustomerAddress.Text) : null,
             TargetWarehouseId = CmbTarget.SelectedValue as int?, SourceDocumentId = CmbSource.SelectedValue as int?,
             Currency = (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD), PriceLevel = CmbLevel.SelectedValue as PriceLevel?,
             HeaderDiscount = discount, Paid = paid, CashBoxId = paid > 0 ? CmbCashBox.SelectedValue as int? : null, Notes = TxtNotes.Text,
@@ -1399,6 +1429,15 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private async Task PostOnce(bool openPlan)
     {
+        // A cash customer has no account to owe on: less than the net is refused here, with the way to sell on credit.
+        AppCulture.TryParseInput(TxtPaid.Text, out var handed);
+        if (PaysAll && _paidTyped && handed < _lastNet)
+        {
+            SD.Notify(IsReturn ? Lang.Err_CashCustomerRefundsAll : Lang.Err_CashCustomerPaysLess, NotifyKind.Error);
+            TxtPaid.Focus();
+            return;
+        }
+        var change = PaysAll && _paidTyped ? handed - _lastNet : 0;
         var id = await SaveDraft(notify: false);
         if (id is null) return;
         // A sale on credit past the customer's limit asks first; the limit warns, it does not block.
@@ -1413,12 +1452,16 @@ public partial class PageDocument : UserControl, IDirtyAware
         {
             var r = await _docs.Post(id.Value, _postKey);
             if (!SD.Report(r)) return;
-            SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number), NotifyKind.Success);
+            SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number)
+                + (change > 0 ? " " + string.Format(Lang.Msg_ChangeDue, AppCulture.FormatMoney(change, (Currency)(CmbCurrency.SelectedValue ?? Currency.IQD))) : ""),
+                NotifyKind.Success);
             // Posting does not print: the print and PDF buttons stay for this document, read back as stored, until the next one.
             _lastPosted = await _docs.Get(id.Value);
             await LoadHelper();
             if (openPlan) await OpenInstallmentPlan(id.Value);
             NewDocument();
+            // The stock on the tiles follows what was just sold.
+            await LoadCatalog();
         }
         finally
         {

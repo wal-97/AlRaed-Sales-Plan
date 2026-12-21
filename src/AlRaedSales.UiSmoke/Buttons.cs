@@ -399,7 +399,12 @@ internal sealed partial class Child
         var loaded = Lines(page)[0];
         Record("purchase-return", Lang.Lbl_SourceOptional, loaded.MaxQuantity == 20 && loaded.Price == "2,700",
             $"source lines loaded: max {loaded.MaxQuantity}, price {loaded.Price} (after the 10% invoice discount)");
-        loaded.Quantity = "5";
+        // The returned quantity is typed in the table's own cell, as the user does it.
+        var returnGrid = (DataGrid)page.FindName("LinesGrid");
+        var quantityColumn = returnGrid.Columns.First(c => (c.Header as string) == Lang.Doc_Quantity);
+        await EditCell(returnGrid, loaded, quantityColumn, e => ((TextBox)e).Text = "5");
+        Record("purchase-return", Lang.Doc_Quantity, loaded.Quantity == "5" && !returnGrid.IsReadOnly,
+            $"typed in the cell: {loaded.Quantity}");
         await Settle(200);
         Press((Button)page.FindName("BtnPost"));
         await Until(() => Lines(page).Count == 0, 15_000);
