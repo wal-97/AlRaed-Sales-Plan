@@ -155,12 +155,18 @@ internal sealed partial class Child
 
         CashBoxOf((ComboBox)page.FindName("CmbCashBox"));
 
-        // Posting prints, keeps the typed customer in the document, and brings the screen back to a new invoice.
-        var printed = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPost")));
+        // Receiving does not print: it keeps the typed customer in the document and brings the screen back to a new invoice,
+        // where "print" prints the invoice just received.
+        var printed = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPost")), 4_000);
         await Until(() => lines.Count == 0, 15_000);
         var posted = await LatestDocument(DocumentType.Sale);
-        Record("sale", Lang.Doc_Pay, printed is not null && posted is { Status: DocumentStatus.Posted, CustomerName: GuestName, CustomerPhone: GuestPhone },
-            $"#{posted?.Number} {posted?.CustomerName} {posted?.CustomerPhone}");
+        Record("sale", Lang.Doc_Pay, printed is null && posted is { Status: DocumentStatus.Posted, CustomerName: GuestName, CustomerPhone: GuestPhone },
+            $"#{posted?.Number} {posted?.CustomerName} {posted?.CustomerPhone}, {(printed is null ? "not printed" : "printed")}");
+        await Settle(200);
+        var printLast = (Button)page.FindName("BtnPrint");
+        var last = printLast.IsVisible ? await FileAfter("print-*.html", () => Press(printLast)) : null;
+        Record("sale", Lang.Btn_Print, last is not null && System.IO.File.ReadAllText(last).Contains($">{posted?.Number}<") && System.IO.File.ReadAllText(last).Contains(GuestName),
+            printLast.IsVisible ? "the invoice just received, from the new form" : "no print button on the new form");
         await Settle(200);
         var fresh = lines.Count == 0 && phone.Text.Length == 0 && accounts.SelectedItem is Account { SystemCode: SystemAccounts.CashCustomer }
             && Amount(page, "TxtTotal") == 0 && ((TextBox)page.FindName("TxtEntryQuantity")).Text == "1"

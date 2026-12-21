@@ -630,8 +630,11 @@ public partial class PageDocument : UserControl, IDirtyAware
         Show(BtnPost, editable);
         Show(BtnSave, editable);
         Show(BtnDelete, editable && _doc is not null);
-        Show(BtnPrint, posted && SD.User.Has(Permissions.Print));
-        Show(BtnPdf, posted && SD.User.Has(Permissions.Export));
+        var printable = Printable;
+        Show(BtnPrint, printable is not null && SD.User.Has(Permissions.Print));
+        Show(BtnPdf, printable is not null && SD.User.Has(Permissions.Export));
+        BtnPrint.ToolTip = BtnPdf.ToolTip = printable is not null && printable != _doc
+            ? string.Format(Lang.Doc_PrintLastHint, EnumText.For(printable.Type), printable.Number) : null;
         Show(BtnExcel, posted && SD.User.Has(Permissions.Export));
         Show(BtnConvert, _type == DocumentType.Quotation && _doc?.Status == DocumentStatus.Posted);
         Show(BtnReverse, _type != DocumentType.Quotation && SD.User.Has(Permissions.PostingCancel)
@@ -1371,6 +1374,12 @@ public partial class PageDocument : UserControl, IDirtyAware
     /// <summary>True while a save or a post runs: a second click or F9 meanwhile is ignored, so it cannot save a second draft.</summary>
     private bool _busy;
 
+    /// <summary>The last document posted on this page: printing and PDF stay at hand for it once the form is cleared for the next one.</summary>
+    private Document? _lastPosted;
+
+    /// <summary>What print and PDF act on: the posted document shown, or on a new form the last one posted here.</summary>
+    private Document? Printable => _doc?.Status is DocumentStatus.Posted or DocumentStatus.Reversed ? _doc : _doc is null ? _lastPosted : null;
+
     private async Task Save()
     {
         if (!Editable || _busy) return;
@@ -1405,8 +1414,8 @@ public partial class PageDocument : UserControl, IDirtyAware
             var r = await _docs.Post(id.Value, _postKey);
             if (!SD.Report(r)) return;
             SD.Notify(string.Format(Lang.Doc_PostedMsg, r.Value!.Number), NotifyKind.Success);
-            // A sale's button reads "receive and print": the posted invoice is printed from the stored document.
-            if (_type == DocumentType.Sale && await _docs.Get(id.Value) is { } posted) Printing.Open(Printing.DocumentHtml(posted));
+            // Posting does not print: the print and PDF buttons stay for this document, read back as stored, until the next one.
+            _lastPosted = await _docs.Get(id.Value);
             await LoadHelper();
             if (openPlan) await OpenInstallmentPlan(id.Value);
             NewDocument();
@@ -1488,14 +1497,15 @@ public partial class PageDocument : UserControl, IDirtyAware
 
     private void Print_Click(object sender, RoutedEventArgs e)
     {
-        if (_doc is not null) Printing.Open(Printing.DocumentHtml(_doc));
+        if (Printable is { } d) Printing.Open(Printing.DocumentHtml(d));
     }
 
     private async void Pdf_Click(object sender, RoutedEventArgs e)
     {
-        if (_doc is null) return;
+        if (Printable is not { } d) return;
         BtnPdf.IsEnabled = false;
-        try { await Exporter.SavePdf(Printing.DocumentHtml(_doc), ExportTitle); }
+        // A file is read on a screen or sent on: always the A4 invoice, whatever paper this device prints on.
+        try { await Exporter.SavePdf(Printing.DocumentPdfHtml(d), d.Number is long n ? $"{EnumText.For(d.Type)} #{n}" : EnumText.For(d.Type)); }
         finally { BtnPdf.IsEnabled = true; }
     }
 

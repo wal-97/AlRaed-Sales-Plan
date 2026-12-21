@@ -194,8 +194,10 @@ internal sealed partial class Child
             && Lines(page).Count == 1, $"warned, declined: sale {draft?.Id} stays a draft");
 
         Headless.AnswerNextDialog = true;
-        var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPost")));
+        Press((Button)page.FindName("BtnPost"));
+        await Until(() => Lines(page).Count == 0, 15_000);
         var posted = await LatestDocument(DocumentType.Sale);
+        var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPrint")));
         var text = html is null ? "" : File.ReadAllText(html);
         Record("sale", Lang.Doc_Pay, posted is { Status: Domain.Models.DocumentStatus.Posted } && posted.Id == draft?.Id
             && text.Contains(Lang.Doc_Net) && text.Contains($">{posted.Number}<"), $"#{posted?.Number} posted after the warning and printed");
@@ -205,7 +207,7 @@ internal sealed partial class Child
         await accounts.Save(customer);
     }
 
-    /// <summary>The cashier screen: a cash sale on the cash customer, received and printed in one press.</summary>
+    /// <summary>The cashier screen: a cash sale on the cash customer, received, then printed from the cleared form.</summary>
     private async Task ExerciseCashier(SmokeData data)
     {
         var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
@@ -217,9 +219,11 @@ internal sealed partial class Child
         if (paid.Text is "" or "0") paid.Text = "8000";
         await Settle(200);
         var before = await Balance(box);
-        var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPost")));
+        Press((Button)page.FindName("BtnPost"));
+        await Until(() => Lines(page).Count == 0, 15_000);
         var sale = await LatestDocument(DocumentType.Sale);
         var after = await Balance(box);
+        var html = await FileAfter("print-*.html", () => Press((Button)page.FindName("BtnPrint")));
         Record("cashier", Lang.Doc_Pay, sale is { Status: Domain.Models.DocumentStatus.Posted, Paid: 8000 } && after - before == 8000
             && html is not null && File.ReadAllText(html).Contains($">{sale.Number}<"), $"#{sale?.Number}: cash box +{after - before:0}, printed");
     }

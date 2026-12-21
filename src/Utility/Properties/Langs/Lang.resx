@@ -1269,7 +1269,7 @@ F9  الدفع في القوائم</value>
     <value>الواصل</value>
   </data>
   <data name="Doc_Pay" xml:space="preserve">
-    <value>استلام وطباعة</value>
+    <value>استلام</value>
   </data>
   <data name="Doc_Post" xml:space="preserve">
     <value>اعتماد</value>
@@ -3235,5 +3235,11 @@ F9  الدفع في القوائم</value>
   </data>
   <data name="Rep_ReversalTag" xml:space="preserve">
     <value>(عكس)</value>
+  </data>
+  <data name="Doc_PrintLastHint" xml:space="preserve">
+    <value>آخر مستند اعتُمد هنا: {0} رقم {1}</value>
+  </data>
+  <data name="Print_DocDetails" xml:space="preserve">
+    <value>تفاصيل المستند</value>
   </data>
 </root>

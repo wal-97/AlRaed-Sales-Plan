@@ -213,7 +213,7 @@ internal sealed partial class Child
         {
             foreach (var (size, name, marker, count) in new[]
             {
-                (Utility.PaperSize.A4, "A4", "<tr><td>", 2), (Utility.PaperSize.Receipt80, "80mm", "class=\"item\"", 2),
+                (Utility.PaperSize.A4, "A4", "<tr><td class=\"n\">", 2), (Utility.PaperSize.Receipt80, "80mm", "class=\"item\"", 2),
             })
             {
                 SD.Prefs.PaperSize = size;
