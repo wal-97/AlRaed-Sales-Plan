@@ -49,6 +49,7 @@ internal sealed partial class Child
         await ReportsHeaderFlow();
         await ReportsFlow();
         await InstallmentsFormFlow();
+        await PackagingNamesFlow();
     }
 
     /// <summary>The cashier's quick sale: one header row (customer, warehouse, number) and the amount to take in large type.</summary>
@@ -203,6 +204,44 @@ internal sealed partial class Child
         grid.SelectedItem = first;
         grid.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
         Step(flow, "Enter يفتح الفاتورة", await OpenedDocument(first.DocumentId), $"row {first.DocumentId}");
+    }
+
+    /// <summary>
+    /// A packaged product's packaging names: one chosen from the list (carton) and one typed (piece) both show in their
+    /// boxes. Nothing is saved.
+    /// </summary>
+    private async Task PackagingNamesFlow()
+    {
+        const string flow = "أسماء التعبئات في بطاقة المادة";
+        SD.Main!.OpenPage(SM.Find("products")!);
+        await Until(() => SD.Main.CurrentPage is FrameworkElement { IsLoaded: true }, 10_000);
+        await Settle(500);
+        var page = (FrameworkElement)SD.Main.CurrentPage!;
+        Press(ButtonOf(page, Lang.Btn_New));
+        await Settle(200);
+        ((ComboBox)page.FindName("CmbKind")).SelectedValue = ProductKind.Packaged;
+        await Settle(200);
+        Press((Button)page.FindName("BtnAddUnit"));
+        await Settle(300);
+        var boxes = Descendants<ComboBox>((Panel)page.FindName("PackagingLevelsPanel")).Where(b => b.IsEditable).ToList();
+        Step(flow, "تعبئتان", boxes.Count == 2, boxes.Count + " boxes");
+        if (boxes.Count != 2) return;
+        var units = Lang.SuggestedUnits.Split('|');
+        boxes[0].SelectedItem = units[1];
+        boxes[1].ApplyTemplate();
+        var typed = (TextBox)boxes[1].Template.FindName("PART_EditableTextBox", boxes[1]);
+        typed.Focus();
+        typed.Text = units[0];
+        await Settle(300);
+        foreach (var (box, name) in new[] { (boxes[0], units[1]), (boxes[1], units[0]) })
+        {
+            var text = (TextBox)box.Template.FindName("PART_EditableTextBox", box);
+            Step(flow, "يظهر الاسم: " + name, text is { IsVisible: true } && text.Text == name && text.ActualWidth > 40,
+                $"text '{text?.Text}', width {text?.ActualWidth:0}");
+        }
+        Shot(SD.Main!, "light/workflow-packaging-names");
+        Press(ButtonOf(page, Lang.Btn_New));
+        await Settle(200);
     }
 
     /// <summary>Whether the current tab is the document page showing that document.</summary>
