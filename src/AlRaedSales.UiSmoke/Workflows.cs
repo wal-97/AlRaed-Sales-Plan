@@ -50,6 +50,8 @@ internal sealed partial class Child
         await PaidAndContactFlow(data);
         await ShiftCloseFlow();
         await SettingsAdditionsFlow();
+        await ProductStatementFlow(data);
+        await PeriodProfitFlow();
         await HomeFiguresFlow();
         await LastPriceFlow(data);
         await ReportsHeaderFlow();
@@ -348,6 +350,73 @@ internal sealed partial class Child
         Step(flow, "تقرير جرد الصناديق", grid.Items.Count == counts.Count && headers.Contains(Lang.Col_DifferenceIqd),
             $"{grid.Items.Count} rows; {string.Join(" | ", headers)}");
         Shot(SD.Main!, "light/workflow-cash-counts");
+    }
+
+    /// <summary>
+    /// The product statement from the products page: the chosen product opens in the stock reports with its figures above
+    /// its movements (each with its party), and its PDF carries the figures.
+    /// </summary>
+    private async Task ProductStatementFlow(SmokeData data)
+    {
+        const string flow = "كشف المادة وسجل حركتها";
+        SD.Main!.OpenPage(SM.Find("products")!);
+        await Until(() => SD.Main.CurrentPage is FrameworkElement { IsLoaded: true }, 10_000);
+        var products = (FrameworkElement)SD.Main.CurrentPage!;
+        var list = (DataGrid)products.FindName("ListGrid");
+        await Until(() => list.Items.Count > 0, 10_000);
+        list.SelectedItem = list.Items.Cast<object>().FirstOrDefault(r => r.GetType().GetProperty("Id")?.GetValue(r) is int id && id == data.TeaProduct);
+        await Settle(300);
+        Press((Button)products.FindName("BtnStatement"));
+        await Until(() => SD.Main.CurrentPage is PageReports { IsLoaded: true }, 10_000);
+        var page = (PageReports)SD.Main.CurrentPage!;
+        var header = (FrameworkElement)page.FindName("ProductHeader");
+        var grid = (DataGrid)page.FindName("ResultGrid");
+        await Until(() => header.IsVisible && grid.Items.Count > 1, 15_000);
+        await Settle(300);
+        var cards = ((ItemsControl)page.FindName("ProductCards")).Items.Cast<ReportFigure>().ToList();
+        var name = ((TextBlock)page.FindName("TxtProductName")).Text;
+        Step(flow, "يفتح من بطاقة المادة بأرقامها", header.IsVisible && cards.Count >= 6 && name.Length > 0,
+            $"{name}: {string.Join(" | ", cards.Select(c => c.Label + " " + c.Value))}");
+        var movements = grid.Items.Cast<MovementRow>().ToList();
+        var party = grid.Columns.Any(c => Equals(c.Header, Lang.Col_Party) && c.Visibility == Visibility.Visible);
+        Step(flow, "كل حركة بطرفها", party && movements.Skip(1).Any(m => !string.IsNullOrEmpty(m.Party)), $"{movements.Count} rows");
+        var totals = ((TextBlock)page.FindName("TxtTotals")).Text;
+        Step(flow, "المجموع رصيد آخر الفترة", totals.StartsWith(Lang.Rep_ClosingBalance)
+            && totals.Contains(AppCulture.FormatQuantity(movements[^1].Balance)), totals);
+        Shot(SD.Main!, "light/workflow-product-statement");
+        var bar = (ExportBar)page.FindName("ExportBar");
+        var pdf = await FileAfter("*.pdf", () => Press(bar.PdfButton), 120_000);
+        await Until(() => bar.PdfButton.IsEnabled, 30_000);
+        Step(flow, "PDF كشف المادة", pdf is not null, pdf is null ? "no file" : Path.GetFileName(pdf));
+    }
+
+    /// <summary>Profit and costs by month and by year: the columns, a row for this month, and its PDF.</summary>
+    private async Task PeriodProfitFlow()
+    {
+        const string flow = "الأرباح والتكاليف حسب الشهر والسنة";
+        SD.Main!.OpenPage(SM.Find("rep-profit")!);
+        await Until(() => SD.Main.CurrentPage is PageReports { IsLoaded: true }, 10_000);
+        var page = (PageReports)SD.Main.CurrentPage!;
+        await page.ShowReport(ReportKind.PeriodProfit, new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today);
+        var grid = (DataGrid)page.FindName("ResultGrid");
+        await Until(() => grid.Items.Count > 0, 10_000);
+        await Settle(300);
+        var headers = grid.Columns.Where(c => c.Visibility == Visibility.Visible).Select(c => c.Header?.ToString() ?? "").ToList();
+        var month = DateTime.Today.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture);
+        Step(flow, "شهري: المبيعات والكلفة والمصاريف وصافي الربح",
+            headers.Contains(EnumText.For(PeriodBy.Month)) && headers.Contains(Lang.Col_Expenses) && headers.Contains(Lang.Col_NetProfit)
+            && grid.Items.Cast<PeriodProfitRow>().Any(r => r.Key == month), string.Join(" | ", headers));
+        Shot(SD.Main!, "light/workflow-period-profit");
+        ((ComboBox)page.FindName("CmbBy")).SelectedValue = PeriodBy.Year;
+        Press((Button)page.FindName("BtnRefresh"));
+        await Until(() => grid.Items.Cast<object>().FirstOrDefault() is PeriodProfitRow { Key.Length: 4 }, 10_000);
+        var year = grid.Items.Cast<PeriodProfitRow>().ToList();
+        Step(flow, "سنوي", year.Count == 1 && year[0].Key == DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            && grid.Columns.Any(c => Equals(c.Header, EnumText.For(PeriodBy.Year))), $"{year.Count} rows, net {year.FirstOrDefault()?.NetProfit}");
+        var bar = (ExportBar)page.FindName("ExportBar");
+        var pdf = await FileAfter("*.pdf", () => Press(bar.PdfButton), 120_000);
+        await Until(() => bar.PdfButton.IsEnabled, 30_000);
+        Step(flow, "PDF الأرباح والتكاليف", pdf is not null, pdf is null ? "no file" : Path.GetFileName(pdf));
     }
 
     /// <summary>The settings' additions are there: the credit limit's choice, the backup folder and the number of copies kept.</summary>

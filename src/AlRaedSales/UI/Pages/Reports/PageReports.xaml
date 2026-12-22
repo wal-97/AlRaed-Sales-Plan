@@ -183,6 +183,36 @@
                 </UniformGrid>
             </DockPanel>
         </Border>
+        <!-- A product's statement: the product, then its figures for the period, above its movements -->
+        <Border x:Name="ProductHeader" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8"
+                Visibility="Collapsed">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0" MinWidth="200">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Kind="box" Size="20" Foreground="{DynamicResource Section.Stock}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtProductName" Style="{StaticResource Text.H2}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                    </StackPanel>
+                    <TextBlock x:Name="TxtProductPeriod" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+                </StackPanel>
+                <ItemsControl x:Name="ProductCards" VerticalAlignment="Center" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="2" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,5">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.H3}" Margin="0,2,0,0" FlowDirection="LeftToRight"
+                                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
         <Grid>
             <DataGrid x:Name="ResultGrid" AutoGenerateColumns="True" AutoGeneratingColumn="Grid_AutoGeneratingColumn"
                       MouseDoubleClick="Result_DoubleClick" KeyDown="Result_KeyDown" />

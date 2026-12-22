@@ -3433,4 +3433,52 @@ F9  الدفع في القوائم</value>
   <data name="Col_Notes" xml:space="preserve">
     <value>ملاحظات</value>
   </data>
+  <data name="Rep_ProductOpening" xml:space="preserve">
+    <value>رصيد أول الفترة</value>
+  </data>
+  <data name="Rep_ProductClosing" xml:space="preserve">
+    <value>رصيد آخر الفترة</value>
+  </data>
+  <data name="Rep_ProductSold" xml:space="preserve">
+    <value>الكمية المباعة</value>
+  </data>
+  <data name="Rep_ProductAverageCost" xml:space="preserve">
+    <value>متوسط الكلفة الآن</value>
+  </data>
+  <data name="Rep_ProductStockValue" xml:space="preserve">
+    <value>قيمة المخزون الآن</value>
+  </data>
+  <data name="Rep_ProductProfit" xml:space="preserve">
+    <value>ربح المادة في الفترة</value>
+  </data>
+  <data name="Rep_ChooseProductFirst" xml:space="preserve">
+    <value>اختر مادة من القائمة أولاً.</value>
+  </data>
+  <data name="Btn_ProductStatement" xml:space="preserve">
+    <value>كشف المادة</value>
+  </data>
+  <data name="Col_Party" xml:space="preserve">
+    <value>الطرف</value>
+  </data>
+  <data name="Col_GrossProfit" xml:space="preserve">
+    <value>الربح الإجمالي</value>
+  </data>
+  <data name="Col_Expenses" xml:space="preserve">
+    <value>المصاريف</value>
+  </data>
+  <data name="Col_NetProfit" xml:space="preserve">
+    <value>صافي الربح</value>
+  </data>
+  <data name="Enum_ReportKind_ProductStatement" xml:space="preserve">
+    <value>كشف مادة</value>
+  </data>
+  <data name="Enum_ReportKind_PeriodProfit" xml:space="preserve">
+    <value>الأرباح والتكاليف</value>
+  </data>
+  <data name="Enum_PeriodBy_Month" xml:space="preserve">
+    <value>الشهر</value>
+  </data>
+  <data name="Enum_PeriodBy_Year" xml:space="preserve">
+    <value>السنة</value>
+  </data>
 </root>

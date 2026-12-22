@@ -11,6 +11,7 @@
     <c:DefinitionLayout x:Name="Layout" Title="{x:Static l:Lang.Nav_Products}" Subtitle="{x:Static l:Lang.Sub_Products}">
         <c:DefinitionLayout.HeaderActions>
             <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
+                <Button x:Name="BtnStatement" Content="{x:Static l:Lang.Btn_ProductStatement}" c:Ui.Icon="chart" Click="Statement_Click" />
                 <Button x:Name="BtnLabels" Content="{x:Static l:Lang.Labels_Print}" c:Ui.Icon="barcode" Click="Labels_Click" />
                 <Border x:Name="DividerImport" Style="{StaticResource Toolbar.Divider}" />
                 <Button x:Name="BtnImport" Content="{x:Static l:Lang.Imp_Import}" c:Ui.Icon="upload" Click="Import_Click"

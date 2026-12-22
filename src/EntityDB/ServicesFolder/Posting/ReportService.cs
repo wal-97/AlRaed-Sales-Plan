@@ -8,6 +8,21 @@ namespace EntityDB.ServicesFolder.Posting;
 
 public enum ProfitBy { Invoice = 1, Customer = 2, Product = 3, Warehouse = 4, Company = 5 }
 public enum SalesBy { Day = 1, Month = 2, User = 3, Customer = 4, Product = 5 }
+/// <summary>The period a profit-and-costs report adds up by.</summary>
+public enum PeriodBy { Month = 1, Year = 2 }
+
+/// <summary>
+/// A month or a year in IQD: net sales after returns, the cost of what was sold, the gross profit, the expenses booked to
+/// expense accounts (dollars at their documents' rate), and the net profit. The margin is net profit over net sales (null without sales).
+/// </summary>
+public sealed record PeriodProfitRow(string Key, decimal NetSales, decimal Cost, decimal GrossProfit, decimal Expenses, decimal NetProfit, decimal? MarginPercent);
+
+/// <summary>
+/// A product's statement over a period: its quantity before, in, out and after (base unit), its average cost and stock value
+/// now, what it sold in the period and the profit on it (costs only for those who may see them), and its movements.
+/// </summary>
+public sealed record ProductStatementData(string Product, string? Unit, decimal Opening, decimal In, decimal Out, decimal Closing,
+    decimal? AverageCost, decimal? StockValue, decimal SoldQuantity, decimal NetSales, decimal? Cost, decimal? Profit, List<MovementRow> Rows);
 
 /// <summary>Sales of a period grouped by day, month, user, customer or product, in IQD: sales, returns and their net.
 /// Quantity is in base units and means something only by product. Invoices counts the sales (not returns) in the group.</summary>
@@ -37,7 +52,7 @@ public sealed record StatementReportRow(DateOnly Date, int DocumentId, DocumentT
 public sealed record StockRow(int ProductId, string Product, string Warehouse, decimal Quantity, decimal? AverageCost, decimal? Value);
 /// <summary>A product on a count sheet: its base unit and what the books hold in the warehouse (zero when nothing).</summary>
 public sealed record CountSheetRow(int ProductId, string Product, string? Group, int UnitId, string Unit, decimal Quantity, bool TrackBatches);
-public sealed record MovementRow(DateOnly Date, int DocumentId, DocumentType Type, long? Number, string Warehouse, decimal In, decimal Out, decimal Balance, decimal? UnitCost);
+public sealed record MovementRow(DateOnly Date, int DocumentId, DocumentType Type, long? Number, string Warehouse, string? Party, decimal In, decimal Out, decimal Balance, decimal? UnitCost);
 /// <summary>
 /// A stock alert. Current and Limit are in the alert's own measure: base quantity for the stock limits, days for stagnation
 /// (days since the last sale against the alert days), the month's net sold quantity against the target, and for expiry
@@ -331,7 +346,7 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
     }
 
     private sealed record SaleLine(int DocumentId, long? InvoiceNumber, DateOnly Date, string? Account, string Product, string? Company,
-        string Warehouse, decimal Quantity, decimal Revenue, decimal Cost, bool IsOriginalSale, int? UserId = null);
+        string Warehouse, decimal Quantity, decimal Revenue, decimal Cost, bool IsOriginalSale, int? UserId = null, int ProductId = 0);
 
     /// <summary>Sale and sale-return lines in IQD (returns and reversals negative), by document date.</summary>
     private async Task<List<SaleLine>> SaleLines(DateOnly from, DateOnly to)
@@ -359,7 +374,7 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
                 result.Add(new SaleLine(d.Id, invoiceNumber, d.Date, d.Account?.Name, l.Product!.Name, l.Product.Company?.Name,
                     d.Warehouse?.Name ?? "", sign * l.BaseQuantity, sign * Math.Round(l.NetAmount * src.ExchangeRate, 4),
                     sign * Math.Round(l.UnitCost * l.BaseQuantity, 4), d.Type == DocumentType.Sale && d.ReversalOfId is null && d.Status != DocumentStatus.Reversed,
-                    d.PostedBy ?? d.CreatedBy));
+                    d.PostedBy ?? d.CreatedBy, l.ProductId));
         }
         return result;
     }
@@ -627,18 +642,78 @@ public sealed class ReportService(AppDbContextFactory factory, UserContext ctx)
                 join d in db.Documents on m.DocumentId equals d.Id
                 join w in db.Warehouses on m.WarehouseId equals w.Id
                 where m.ProductId == productId && (warehouseId == null || m.WarehouseId == warehouseId)
-                select new { d.Date, d.Id, d.Type, d.Number, Wh = w.Name, m.BaseQuantity, m.UnitCost, MoveId = m.Id };
+                select new { d.Date, d.Id, d.Type, d.Number, Wh = w.Name, Party = d.CustomerName ?? d.Account!.Name,
+                             m.BaseQuantity, m.UnitCost, MoveId = m.Id };
         var opening = await q.Where(x => x.Date < from).SumAsync(x => (decimal?)x.BaseQuantity) ?? 0;
         var rows = await q.Where(x => x.Date >= from && x.Date <= to).OrderBy(x => x.Date).ThenBy(x => x.MoveId).ToListAsync();
         var running = opening;
-        var result = new List<MovementRow> { new(from, 0, DocumentType.OpeningStock, null, "", 0, 0, opening, null) };
+        var result = new List<MovementRow> { new(from, 0, DocumentType.OpeningStock, null, "", null, 0, 0, opening, null) };
         foreach (var r in rows)
         {
             running += r.BaseQuantity;
-            result.Add(new MovementRow(r.Date, r.Id, r.Type, r.Number, r.Wh, Math.Max(r.BaseQuantity, 0), Math.Max(-r.BaseQuantity, 0), running,
+            result.Add(new MovementRow(r.Date, r.Id, r.Type, r.Number, r.Wh, r.Party, Math.Max(r.BaseQuantity, 0), Math.Max(-r.BaseQuantity, 0), running,
                 seeCost ? r.UnitCost : null));
         }
         return result;
+    }
+
+    /// <summary>
+    /// A product's statement: its movements as <see cref="ItemMovement"/> gives them, the quantities they add up to, its
+    /// average cost and stock value now (in the warehouse, or all of them), and its sales and profit in the period.
+    /// </summary>
+    [Requires(Permissions.ReportsView)]
+    public async Task<ProductStatementData?> ProductStatement(int productId, DateOnly from, DateOnly to, int? warehouseId = null)
+    {
+        ctx.Require(Permissions.ReportsView);
+        var seeCost = ctx.Has(Permissions.CostProfitView);
+        using var db = factory.Create();
+        var product = await db.Products.AsNoTracking().Where(p => p.Id == productId)
+            .Select(p => new { p.Name, Unit = p.Units.Where(u => u.Factor == 1).Select(u => u.Name).FirstOrDefault() }).SingleOrDefaultAsync();
+        if (product is null) return null;
+        var rows = await ItemMovement(productId, from, to, warehouseId);
+        var stock = await db.StockBalances.Where(b => b.ProductId == productId && (warehouseId == null || b.WarehouseId == warehouseId))
+            .GroupBy(b => 1).Select(g => new { Quantity = g.Sum(x => x.Quantity), Value = g.Sum(x => x.Value) }).SingleOrDefaultAsync();
+        var sold = (await SaleLines(from, to)).Where(l => l.ProductId == productId).ToList();
+        var cost = sold.Sum(l => l.Cost);
+        var net = sold.Sum(l => l.Revenue);
+        return new ProductStatementData(product.Name, product.Unit, rows[0].Balance, rows.Sum(r => r.In), rows.Sum(r => r.Out), rows[^1].Balance,
+            seeCost ? (stock is { Quantity: not 0 } ? Math.Round(stock.Value / stock.Quantity, 4) : 0) : null, seeCost ? stock?.Value ?? 0 : null,
+            sold.Sum(l => l.Quantity), net, seeCost ? cost : null, seeCost ? net - cost : null, rows);
+    }
+
+    /// <summary>
+    /// Profit and costs by month or year: sales after returns, the cost of what was sold, the expenses booked to expense
+    /// accounts (dollar amounts at their document's rate) and the net profit; every month or year with either shows.
+    /// </summary>
+    [Requires(Permissions.CostProfitView)]
+    public async Task<List<PeriodProfitRow>> PeriodProfit(PeriodBy by, DateOnly from, DateOnly to)
+    {
+        ctx.Require(Permissions.CostProfitView);
+        ctx.Require(Permissions.ReportsView);
+        string Key(DateOnly d) => by == PeriodBy.Year
+            ? d.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : d.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture);
+        var sales = (await SaleLines(from, to)).GroupBy(l => Key(l.Date))
+            .ToDictionary(g => g.Key, g => (Net: g.Sum(x => x.Revenue), Cost: g.Sum(x => x.Cost)));
+        using var db = factory.Create();
+        var (start, end) = (from, to);
+        var lines = await (from l in db.JournalLines
+                           join e in db.JournalEntries on l.EntryId equals e.Id
+                           join a in db.Accounts on l.AccountId equals a.Id
+                           join d in db.Documents on e.DocumentId equals d.Id
+                           where a.Kind == AccountKind.Expense && e.Date >= start && e.Date <= end
+                           select new { e.Date, l.Currency, l.Debit, l.Credit, d.ExchangeRate }).ToListAsync();
+        var expenses = lines.GroupBy(x => Key(x.Date))
+            .ToDictionary(g => g.Key, g => g.Sum(x => (x.Debit - x.Credit) * (x.Currency == Currency.USD ? x.ExchangeRate : 1)));
+        return sales.Keys.Union(expenses.Keys).Order(StringComparer.Ordinal).Select(k =>
+        {
+            // Whole dinars, as every dinar shows in a table (dollar expenses at their rate leave fractions).
+            var (net, cost) = sales.GetValueOrDefault(k);
+            (net, cost) = (Math.Round(net, 0), Math.Round(cost, 0));
+            var spent = Math.Round(expenses.GetValueOrDefault(k), 0);
+            var gross = net - cost;
+            return new PeriodProfitRow(k, net, cost, gross, spent, gross - spent, net == 0 ? null : Math.Round((gross - spent) / net * 100, 2));
+        }).ToList();
     }
 
     private static string? Amount(string? stored) =>

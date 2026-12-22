@@ -140,6 +140,7 @@ public partial class PageProducts : UserControl, IDirtyAware
 
         BtnAddWarehouse.Visibility = SD.User.Has(Permissions.WarehousesManage) ? Visibility.Visible : Visibility.Collapsed;
         BtnLabels.Visibility = DividerImport.Visibility = SD.User.Has(Permissions.Print) ? Visibility.Visible : Visibility.Collapsed;
+        BtnStatement.Visibility = SD.User.Has(Permissions.ReportsView) ? Visibility.Visible : Visibility.Collapsed;
         _loadingForm = wasLoading;
     }
 
@@ -1422,6 +1423,19 @@ public partial class PageProducts : UserControl, IDirtyAware
     }
 
     /// <summary>Barcode labels for the product chosen in the list (or open in the form).</summary>
+    /// <summary>The chosen product's statement since the start of the year, in the stock reports.</summary>
+    private async void Statement_Click(object sender, RoutedEventArgs e)
+    {
+        if ((ListGrid.SelectedItem as ProductRow)?.Id is not { } id)
+        {
+            SD.Notify(Lang.Rep_ChooseProductFirst);
+            return;
+        }
+        SD.Main!.OpenPage(SM.Find("rep-stock")!);
+        if (SD.Main.CurrentPage is AlRaedSales.UI.Pages.Reports.PageReports page)
+            await page.ShowReport(AlRaedSales.UI.Pages.Reports.ReportKind.ProductStatement, new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today, id);
+    }
+
     private async void Labels_Click(object sender, RoutedEventArgs e)
     {
         var id = (ListGrid.SelectedItem as ProductRow)?.Id;

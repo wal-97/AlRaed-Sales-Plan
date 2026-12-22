@@ -22,8 +22,11 @@ public enum ReportKind
     Sales = 1, Purchases, SaleReturns, PurchaseReturns, Quotations, StockIn, StockOut, Transfers, Damages, Adjustments,
     Receipts, Payments, Expenses, Profit, LosingSales, Statement, Stock, ItemMovement, TrialBalance, Audit,
     AccountOpenings, AccountTransfers, StockAlerts, InstallmentsLate, InstallmentsDue, CashBoxDay, DebtAging,
-    SalesSummary, BestSellers, Stagnant, Incomes, CashCounts,
+    SalesSummary, BestSellers, Stagnant, Incomes, CashCounts, ProductStatement, PeriodProfit,
 }
+
+/// <summary>A figure of the product statement's header (and of its printout).</summary>
+public sealed record ReportFigure(string Label, string Value);
 
 public sealed record StatementSummaryRow(string Type, int Count, decimal Iqd, decimal Usd);
 
@@ -39,18 +42,21 @@ public partial class PageReports : UserControl
     private bool _allStatementMovements;
     private bool _detailedShown;
     private AccountChoice? _statementAccount;
-    private (ReportKind Kind, DateTime? From, DateTime? To)? _pendingReport;
+    private (ReportKind Kind, DateTime? From, DateTime? To, int? Product)? _pendingReport;
+    private ProductStatementData? _productStatement;
+    private PeriodBy _periodShownBy;
 
     /// <summary>
     /// Selects a report of this page and runs it (for links from other screens, such as the home alerts and figures),
     /// over the given days when they are given.
     /// </summary>
-    public async Task ShowReport(ReportKind kind, DateTime? from = null, DateTime? to = null)
+    public async Task ShowReport(ReportKind kind, DateTime? from = null, DateTime? to = null, int? productId = null)
     {
-        if (!_initialized || CmbWarehouse.ItemsSource is null) { _pendingReport = (kind, from, to); return; }
+        if (!_initialized || CmbWarehouse.ItemsSource is null) { _pendingReport = (kind, from, to, productId); return; }
         if (from is not null) DpFrom.SelectedDate = from;
         if (to is not null) DpTo.SelectedDate = to;
         CmbReport.SelectedValue = kind;
+        if (productId is not null) CmbProduct.SelectedValue = productId;
         if (Kind == kind) await RefreshReports(false);
     }
 
@@ -82,10 +88,10 @@ public partial class PageReports : UserControl
             "sales-log" => [ReportKind.Sales, ReportKind.SaleReturns, ReportKind.Quotations],
             "purchases-log" => [ReportKind.Purchases, ReportKind.PurchaseReturns],
             "vouchers-log" => [ReportKind.Receipts, ReportKind.Payments, ReportKind.Expenses, ReportKind.Incomes, ReportKind.AccountOpenings, ReportKind.AccountTransfers],
-            "stock-log" => [ReportKind.ItemMovement, ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
-            "profit" => [ReportKind.Profit, ReportKind.LosingSales],
+            "stock-log" => [ReportKind.ItemMovement, ReportKind.ProductStatement, ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
+            "profit" => [ReportKind.Profit, ReportKind.PeriodProfit, ReportKind.LosingSales],
             "sales" => [ReportKind.SalesSummary, ReportKind.BestSellers],
-            "stock" => [ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.ItemMovement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
+            "stock" => [ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.ItemMovement, ReportKind.ProductStatement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
             "accounts" => [ReportKind.Statement, ReportKind.DebtAging, ReportKind.CashBoxDay, ReportKind.CashCounts, ReportKind.TrialBalance],
             "installments" => [ReportKind.InstallmentsLate, ReportKind.InstallmentsDue],
             _ => [ReportKind.Audit],
@@ -130,7 +136,7 @@ public partial class PageReports : UserControl
             if (_pendingReport is { } pending)
             {
                 _pendingReport = null;
-                await ShowReport(pending.Kind, pending.From, pending.To);
+                await ShowReport(pending.Kind, pending.From, pending.To, pending.Product);
             }
         };
     }
@@ -148,9 +154,9 @@ public partial class PageReports : UserControl
             ? Visibility.Visible : Visibility.Collapsed;
         FStatementNote.Visibility = k == ReportKind.Statement ? Visibility.Visible : Visibility.Collapsed;
         FCurrency.Visibility = Visibility.Collapsed;
-        FProduct.Visibility = k == ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
-        FWarehouse.Visibility = k is ReportKind.Stock or ReportKind.ItemMovement ? Visibility.Visible : Visibility.Collapsed;
-        FBy.Visibility = k is ReportKind.Profit or ReportKind.SalesSummary ? Visibility.Visible : Visibility.Collapsed;
+        FProduct.Visibility = k is ReportKind.ItemMovement or ReportKind.ProductStatement ? Visibility.Visible : Visibility.Collapsed;
+        FWarehouse.Visibility = k is ReportKind.Stock or ReportKind.ItemMovement or ReportKind.ProductStatement ? Visibility.Visible : Visibility.Collapsed;
+        FBy.Visibility = k is ReportKind.Profit or ReportKind.SalesSummary or ReportKind.PeriodProfit ? Visibility.Visible : Visibility.Collapsed;
         // One "grouped by" field: profit groups by invoice, customer, product, warehouse or company; sales by day, month, user, customer or product.
         if (k == ReportKind.Profit && CmbBy.SelectedValue is not ProfitBy)
         {
@@ -161,6 +167,11 @@ public partial class PageReports : UserControl
         {
             CmbBy.ItemsSource = EnumText.Items<SalesBy>();
             CmbBy.SelectedValue = SalesBy.Day;
+        }
+        else if (k == ReportKind.PeriodProfit && CmbBy.SelectedValue is not PeriodBy)
+        {
+            CmbBy.ItemsSource = EnumText.Items<PeriodBy>();
+            CmbBy.SelectedValue = PeriodBy.Month;
         }
         // Stagnant: no sale since the "from" date, so it has no end date.
         if (k == ReportKind.Stagnant) FTo.Visibility = Visibility.Collapsed;
@@ -303,6 +314,9 @@ public partial class PageReports : UserControl
                 allStatementMovements ? null : from, allStatementMovements ? null : to),
             ReportKind.Stock => await _svc.Stock(CmbWarehouse.SelectedValue as int?),
             ReportKind.ItemMovement when CmbProduct.SelectedValue is int p => await _svc.ItemMovement(p, from, to, CmbWarehouse.SelectedValue as int?),
+            ReportKind.ProductStatement when CmbProduct.SelectedValue is int p
+                => (_productStatement = await _svc.ProductStatement(p, from, to, CmbWarehouse.SelectedValue as int?))?.Rows ?? new List<MovementRow>(),
+            ReportKind.PeriodProfit => await _svc.PeriodProfit(_periodShownBy = CmbBy.SelectedValue as PeriodBy? ?? PeriodBy.Month, from, to),
             ReportKind.TrialBalance => await _svc.TrialBalance(),
             ReportKind.DebtAging => await _svc.DebtAging(DateOnly.FromDateTime(DateTime.Today)),
             ReportKind.StockAlerts => await _svc.StockAlerts(),
@@ -316,7 +330,9 @@ public partial class PageReports : UserControl
             ReportKind.Audit => await _svc.Audit(from, to, CmbUser.SelectedValue as int?),
             _ => new List<object>(),
         };
-        if (rows.Count == 0 && k is ReportKind.Statement or ReportKind.ItemMovement && (account is null && k == ReportKind.Statement || CmbProduct.SelectedValue is null && k == ReportKind.ItemMovement))
+        if (k != ReportKind.ProductStatement) _productStatement = null;
+        if (rows.Count == 0 && k is ReportKind.Statement or ReportKind.ItemMovement or ReportKind.ProductStatement
+            && (account is null && k == ReportKind.Statement || CmbProduct.SelectedValue is null && k is ReportKind.ItemMovement or ReportKind.ProductStatement))
         {
             ShowRows(null, Lang.Rep_ChooseFilter);
             return;
@@ -351,6 +367,7 @@ public partial class PageReports : UserControl
         var empty = rows is null || rows.Count == 0;
         EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         TxtEmpty.Text = emptyText;
+        ShowProductHeader(rows is null ? null : _productStatement);
         var statementRows = rows?.Cast<object>().OfType<StatementReportRow>().ToList();
         if (statementRows is { Count: > 0 })
         {
@@ -380,6 +397,33 @@ public partial class PageReports : UserControl
     }
 
     private bool IsCashBoxStatement => _statementAccount?.Kind == AccountKind.CashBox;
+
+    /// <summary>The product statement's figures: quantities in the product's base unit, money in dinars; costs only when shown.</summary>
+    private List<ReportFigure> ProductFigures(ProductStatementData s)
+    {
+        string Qty(decimal q) => AppCulture.FormatQuantity(q) + (s.Unit is { Length: > 0 } u ? " " + u : "");
+        string Money(decimal v) => AppCulture.FormatMoney(v, Currency.IQD);
+        var figures = new List<ReportFigure>
+        {
+            new(Lang.Rep_ProductOpening, Qty(s.Opening)), new(Lang.Col_In, Qty(s.In)), new(Lang.Col_Out, Qty(s.Out)),
+            new(Lang.Rep_ProductClosing, Qty(s.Closing)), new(Lang.Rep_ProductSold, Qty(s.SoldQuantity)), new(Lang.Col_NetSales, Money(s.NetSales)),
+        };
+        if (s.AverageCost is { } avg) figures.Add(new(Lang.Rep_ProductAverageCost, Money(avg)));
+        if (s.StockValue is { } value) figures.Add(new(Lang.Rep_ProductStockValue, Money(value)));
+        if (s.Profit is { } profit) figures.Add(new(Lang.Rep_ProductProfit, Money(profit)));
+        return figures;
+    }
+
+    private void ShowProductHeader(ProductStatementData? s)
+    {
+        ProductHeader.Visibility = s is null ? Visibility.Collapsed : Visibility.Visible;
+        if (s is null) { ProductCards.ItemsSource = null; return; }
+        TxtProductName.Text = s.Product;
+        TxtProductName.ToolTip = s.Product;
+        TxtProductPeriod.Text = $"{Lang.Rep_Period}: {PeriodText()}  ·  {string.Format(Lang.Fmt_Count, s.Rows.Count(r => r.DocumentId != 0))}";
+        var figures = ProductFigures(s);
+        ProductCards.ItemsSource = figures;
+    }
 
     /// <summary>Whose statement it is, its period and the number of movements, above the movements themselves.</summary>
     private void ShowStatementHeader(List<StatementReportRow> rows)
@@ -428,7 +472,11 @@ public partial class PageReports : UserControl
             return $"{EnumText.For(Currency.IQD)}: {AppCulture.FormatMoney(closing.BalanceIqd, Currency.IQD)}    "
                    + $"{EnumText.For(Currency.USD)}: {AppCulture.FormatMoney(closing.BalanceUsd, Currency.USD)}";
         }
-        var amount = new[] { "Net", "Profit", "Value", "Balance", "Difference", "Remaining", "Closing" }.Select(type.GetProperty).FirstOrDefault(p => p is not null);
+        // A product's movements: their running quantity ends at the closing balance (it does not add up).
+        if (type == typeof(MovementRow))
+            return $"{Lang.Rep_ClosingBalance}: {AppCulture.FormatQuantity(((MovementRow)rows[^1]!).Balance)}    "
+                   + string.Format(Lang.Fmt_Count, rows.Cast<MovementRow>().Count(r => r.DocumentId != 0));
+        var amount = new[] { "NetProfit", "Net", "Profit", "Value", "Balance", "Difference", "Remaining", "Closing" }.Select(type.GetProperty).FirstOrDefault(p => p is not null);
         if (amount is null) return string.Format(Lang.Fmt_Count, rows.Count);
         var currency = type.GetProperty("Currency");
         if (amount.Name == "Balance" && type.Name == "StatementRow")
@@ -471,6 +519,8 @@ public partial class PageReports : UserControl
         // The sales grouping names its own key column (the day, the month, the user...).
         if (name == "Key" && sender is DataGrid { ItemsSource: List<SalesRow> })
             e.Column.Header = EnumText.For(_salesShownBy);
+        if (name == "Key" && sender is DataGrid { ItemsSource: List<PeriodProfitRow> })
+            e.Column.Header = EnumText.For(_periodShownBy);
         if (e.PropertyType == typeof(string) && sender is DataGrid { ItemsSource: List<StatementReportRow> })
         {
             // In a statement the note column holds the line state (opening, reversal), beside the document's own text.
@@ -595,6 +645,11 @@ public partial class PageReports : UserControl
             summary.Add((Lang.Rep_OpeningUsd, Balance(opening.BalanceUsd, Currency.USD)));
             summary.Add((Lang.Rep_ClosingIqd, Balance(closing.BalanceIqd, Currency.IQD)));
             summary.Add((Lang.Rep_ClosingUsd, Balance(closing.BalanceUsd, Currency.USD)));
+        }
+        else if (Kind == ReportKind.ProductStatement && _productStatement is { } product)
+        {
+            subtitle = $"{product.Product}  {period}";
+            summary.AddRange(ProductFigures(product).Select(f => (f.Label, f.Value)));
         }
         else if (TxtTotals.Text.Length > 0) summary.Add((Lang.Export_Totals, TxtTotals.Text));
         var grid = StatementSummaryGrid.Visibility == Visibility.Visible ? StatementSummaryGrid : ResultGrid;
