@@ -3481,4 +3481,22 @@ F9  الدفع في القوائم</value>
   <data name="Enum_PeriodBy_Year" xml:space="preserve">
     <value>السنة</value>
   </data>
+  <data name="Recovery_Ask" xml:space="preserve">
+    <value>لم يُحفظ {0} من المستندات عند آخر إغلاق للبرنامج (انقطاع كهرباء أو إغلاق مفاجئ). هل تريد استرجاعها كما كانت؟</value>
+  </data>
+  <data name="Recovery_Restore" xml:space="preserve">
+    <value>استرجاع</value>
+  </data>
+  <data name="Recovery_Drop" xml:space="preserve">
+    <value>تجاهل</value>
+  </data>
+  <data name="Recovery_Done" xml:space="preserve">
+    <value>استُرجع {0} من {1}، وهي غير محفوظة بعد: احفظها أو اعتمدها.</value>
+  </data>
+  <data name="Rep_HideFigures" xml:space="preserve">
+    <value>إخفاء الأرقام</value>
+  </data>
+  <data name="Rep_ShowFigures" xml:space="preserve">
+    <value>إظهار الأرقام</value>
+  </data>
 </root>

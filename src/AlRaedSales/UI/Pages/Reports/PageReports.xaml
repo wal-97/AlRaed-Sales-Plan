@@ -195,17 +195,20 @@
                     </StackPanel>
                     <TextBlock x:Name="TxtProductPeriod" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
                 </StackPanel>
+                <!-- The figures fold away (the eye button) so the movements get the whole page. -->
+                <Button x:Name="BtnProductFigures" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" c:Ui.Icon="eye-off"
+                        VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="{x:Static l:Lang.Rep_HideFigures}" Click="ProductFigures_Click" />
                 <ItemsControl x:Name="ProductCards" VerticalAlignment="Center" Focusable="False">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Rows="2" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,5">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.H3}" Margin="0,2,0,0" FlowDirection="LeftToRight"
-                                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+                            <Border Style="{StaticResource Panel.Tint}" Margin="3" Padding="10,4">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Body}" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

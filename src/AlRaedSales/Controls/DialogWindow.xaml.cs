@@ -150,4 +150,7 @@ public partial class DialogWindow : Window
     public static bool ConfirmDanger(string message) => Show(Lang.Dlg_ConfirmTitle, message, DialogKind.Danger, Lang.Btn_ConfirmDelete, Lang.Btn_Cancel, dangerous: true);
 
     public static bool Confirm(string message) => Show(Lang.Dlg_ConfirmTitle, message, DialogKind.Warning, Lang.Yes, Lang.Btn_Cancel);
+
+    /// <summary>A question with its own two answers (both safe): true for the first.</summary>
+    public static bool Ask(string message, string yes, string no) => Show(Lang.Dlg_ConfirmTitle, message, DialogKind.Info, yes, no);
 }

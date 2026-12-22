@@ -49,7 +49,42 @@ public partial class MainWindow : AppWindow
             RefreshRate();
             RefreshStore();
             _ = AutoBackup.RunIfDue();
+            _ = OfferRecovery();
         };
+    }
+
+    // ── unsaved documents left by the last run ─────────────────────
+
+    /// <summary>The open document screens were left on purpose (signing out, closing the program): their copies go.</summary>
+    private void DiscardRecoveries()
+    {
+        foreach (var page in Tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<UI.Pages.Documents.PageDocument>())
+            page.DiscardRecovery();
+    }
+
+    /// <summary>
+    /// Documents not saved when the program last stopped (power cut, crash) are offered back after signing in: each
+    /// opens in its screen, unsaved, as it was typed. One a screen: the latest; turned down, they are dropped.
+    /// </summary>
+    public async Task OfferRecovery()
+    {
+        var pending = DraftRecovery.Pending();
+        if (pending.Count == 0) return;
+        var latest = pending.GroupBy(p => p.Document.MenuKey).Select(g => g.Last()).ToList();
+        var restore = DialogWindow.Ask(string.Format(Lang.Recovery_Ask, latest.Count), Lang.Recovery_Restore, Lang.Recovery_Drop);
+        var restored = 0;
+        if (restore)
+        {
+            foreach (var (_, document) in latest)
+            {
+                var item = SM.Find(document.MenuKey);
+                if (item is null || (item.Permission is not null && !SD.User.Has(item.Permission))) continue;
+                OpenPage(item);
+                if (CurrentPage is UI.Pages.Documents.PageDocument page && await page.Restore(document)) restored++;
+            }
+        }
+        foreach (var (file, _) in pending) DraftRecovery.Forget(file); // a restored screen keeps its own copy again
+        if (restore) SD.Notify(string.Format(Lang.Recovery_Done, restored, latest.Count), restored == latest.Count ? NotifyKind.Success : NotifyKind.Info);
     }
 
     // ── session & menu ─────────────────────────────────────────────
@@ -158,8 +193,12 @@ public partial class MainWindow : AppWindow
     {
         if (!Ui.GetClosable(tab)) return;
         if (tab.Content is IDirtyAware { IsDirty: true } && !DialogWindow.Confirm(Lang.Ask_DiscardChanges)) return;
+        (tab.Content as UI.Pages.Documents.PageDocument)?.DiscardRecovery();
         Tabs.Items.Remove(tab);
     }
+
+    /// <summary>The smoke check closes a tab the way the user does (the unsaved question included).</summary>
+    internal void TabCloseForSmoke(TabItem tab) => TryClose(tab);
 
     private void CloseCurrentTab()
     {
@@ -267,6 +306,7 @@ public partial class MainWindow : AppWindow
             Tabs.SelectedItem = dirty;
             if (!DialogWindow.Confirm(Lang.Ask_DiscardChanges)) return;
         }
+        DiscardRecoveries();
         _signingOut = true;
         SD.User.SignOut();
         SD.Main = null;
@@ -362,6 +402,7 @@ public partial class MainWindow : AppWindow
         if (!_signingOut && !_closeChecked && Tabs.Items.OfType<TabItem>().Any(t => t.Content is IDirtyAware { IsDirty: true })
             && !DialogWindow.Confirm(Lang.Ask_DiscardChanges))
             e.Cancel = true;
+        if (!e.Cancel) DiscardRecoveries();
         // Closing the program (not signing out) first looks at when the data was last backed up.
         if (!e.Cancel && !_signingOut && !_closeChecked && !Headless.Active && SD.User.Has(Permissions.SettingsManage))
         {

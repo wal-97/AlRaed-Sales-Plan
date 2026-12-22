@@ -423,6 +423,23 @@ public partial class PageReports : UserControl
         TxtProductPeriod.Text = $"{Lang.Rep_Period}: {PeriodText()}  ·  {string.Format(Lang.Fmt_Count, s.Rows.Count(r => r.DocumentId != 0))}";
         var figures = ProductFigures(s);
         ProductCards.ItemsSource = figures;
+        ApplyProductFigures();
+    }
+
+    /// <summary>The product statement's figures are folded away: the movements take their room.</summary>
+    private bool _productFiguresHidden;
+
+    private void ProductFigures_Click(object sender, RoutedEventArgs e)
+    {
+        _productFiguresHidden = !_productFiguresHidden;
+        ApplyProductFigures();
+    }
+
+    private void ApplyProductFigures()
+    {
+        ProductCards.Visibility = _productFiguresHidden ? Visibility.Collapsed : Visibility.Visible;
+        AlRaedSales.Controls.Ui.SetIcon(BtnProductFigures, _productFiguresHidden ? "eye" : "eye-off");
+        BtnProductFigures.ToolTip = _productFiguresHidden ? Lang.Rep_ShowFigures : Lang.Rep_HideFigures;
     }
 
     /// <summary>Whose statement it is, its period and the number of movements, above the movements themselves.</summary>

@@ -108,12 +108,29 @@ public static class Printing
         color:var(--muted);font-size:10.5px} .footer .thanks{color:var(--ink);font-weight:600;font-size:12px}
         """;
 
+    /// <summary>
+    /// The 80 mm receipt, in the spirit of the A4 invoice but in black only (a thermal printer): the program's own font,
+    /// the document's title on a black bar, each line under its product with dotted rules between, and the net on a black
+    /// box. Black and white print as shown.
+    /// </summary>
     private const string ReceiptCss = """
-        body{font-family:'Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:0;font-size:11.5px;width:72mm;color:#000}
-        @page{size:80mm auto;margin:3mm 4mm} .num{direction:ltr;unicode-bidi:embed} .c{text-align:center}
-        h1{font-size:16px;margin:0} .rule{border-top:1px dashed #000;margin:6px 0} .row{display:flex;justify-content:space-between;gap:6px}
-        .title{font-weight:700;font-size:13px} .item{margin:3px 0} .item .name{font-weight:600}
-        .big{font-size:14px;font-weight:700} .badge{border:1px solid #000;padding:0 6px;font-weight:700}
+        @page{size:80mm auto;margin:3mm 4mm}
+        *{box-sizing:border-box} html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        body{font-family:'Cairo Doc','Cairo','Segoe UI',Tahoma,sans-serif;direction:rtl;margin:0;font-size:11.5px;width:72mm;color:#000;line-height:1.45}
+        .num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums} .c{text-align:center} .muted{font-size:10.5px}
+        .shop h1{font-size:17px;font-weight:700;margin:2px 0 0;line-height:1.25}
+        .bar{display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;border-radius:4px;
+        padding:3px 8px;margin:8px 0 6px;font-weight:700;font-size:13px}
+        .row{display:flex;justify-content:space-between;gap:6px} .row span:first-child{white-space:nowrap}
+        .row b{font-weight:600;text-align:left}
+        .rule{border-top:1px dashed #000;margin:6px 0} .solid{border-top:1.5px solid #000;margin:6px 0 4px}
+        .head{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700}
+        .item{padding:3px 0} .item+.item{border-top:1px dotted #000} .item .name{font-weight:700}
+        .item .unit{font-weight:400;font-size:10.5px} .item .row{font-size:11px}
+        .net{display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;border-radius:4px;
+        padding:4px 8px;margin:5px 0;font-size:15px;font-weight:700}
+        .due b{font-weight:700} .badge{display:inline-block;border:1.5px solid #000;border-radius:4px;padding:0 8px;font-weight:700;margin-top:4px}
+        .thanks{font-weight:700;font-size:12px;margin-top:2px}
         """;
 
     /// <summary>A line as typed: quantity times its price after its own discount (the invoice discount is shown once, under the lines).</summary>
@@ -181,10 +198,6 @@ public static class Printing
 
     private static string TotalText(Document d, decimal v, string css) =>
         css.Contains("usd") ? AppCulture.FormatMoney(v, Currency.USD) : Money(d, v);
-
-    private static string Head(Document d, string css) =>
-        $"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(EnumText.For(d.Type))} {d.Number}</title>"
-        + $"<style>{css}</style></head><body onload=\"window.print()\">";
 
     /// <summary>A stored document as a PDF: always the A4 invoice (a file is read on a screen or sent on), without the print dialog.</summary>
     public static string DocumentPdfHtml(Document d) => InvoiceHtml(d, print: false);
@@ -290,31 +303,50 @@ public static class Printing
 
     private static string ReceiptHtml(Document d)
     {
-        var sb = new StringBuilder(Head(d, ReceiptCss));
+        var sb = new StringBuilder("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">")
+            .Append($"<title>{E(EnumText.For(d.Type))} {d.Number}</title><style>{FontCss}{ReceiptCss}</style></head>")
+            .Append("<body onload=\"window.print()\">");
         // A thermal printer prints in black only: the logo is printed in greys.
-        sb.Append($"<div class=\"c\">{Logo(54, "display:block;margin:0 auto 4px;filter:grayscale(1)")}<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
-        foreach (var x in new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x))) sb.Append($"<div>{E(x)}</div>");
-        sb.Append("</div><div class=\"rule\"></div>")
-          .Append($"<div class=\"row title\"><span>{E(EnumText.For(d.Type))}</span><span class=\"num\">#{d.Number}</span></div>")
-          .Append($"<div class=\"row\"><span>{E(Lang.Lbl_Date)}</span><span class=\"num\">{d.Date:yyyy/MM/dd}</span></div>");
-        if (d.ReversalOfId is not null) sb.Append($"<div class=\"c\"><span class=\"badge\">{E(Lang.Doc_StatusReversed)}</span></div>");
+        sb.Append($"<div class=\"c shop\">{Logo(54, "display:block;margin:0 auto 2px;filter:grayscale(1)")}")
+          .Append($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>");
+        foreach (var x in new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x)))
+            sb.Append($"<div class=\"muted\">{E(x)}</div>");
+        sb.Append("</div>")
+          .Append($"<div class=\"bar\"><span>{E(EnumText.For(d.Type))}</span><span class=\"num\">#{d.Number}</span></div>");
+        var when = d.PostedAt is { } posted ? posted.ToString("yyyy/MM/dd  HH:mm", AppCulture.Culture) : d.Date.ToString("yyyy/MM/dd", AppCulture.Culture);
+        sb.Append($"<div class=\"row\"><span>{E(Lang.Lbl_Date)}</span><b class=\"num\">{when}</b></div>");
         foreach (var (label, value) in PartyFields(d).Where(f => f.Label != Lang.Lbl_Warehouse))
             sb.Append($"<div class=\"row\"><span>{E(label)}</span><b>{E(value)}</b></div>");
-        sb.Append("<div class=\"rule\"></div>");
+        if (d.ReversalOfId is not null) sb.Append($"<div class=\"c\"><span class=\"badge\">{E(Lang.Doc_StatusReversed)}</span></div>");
 
-        foreach (var l in d.Lines)
+        if (d.Lines.Count > 0)
         {
-            var price = l.LineDiscount != 0 ? $"{Money(d, l.Price)} - {Money(d, l.LineDiscount)}" : Money(d, l.Price);
-            sb.Append($"<div class=\"item\"><div class=\"name\">{E(l.Product?.Name)} <span style=\"font-weight:400\">({E(l.Unit?.Name)})</span></div>")
-              .Append($"<div class=\"row\"><span class=\"num\">{AppCulture.FormatQuantity(l.Quantity)} &#215; {price}</span>")
-              .Append($"<span class=\"num\">{Money(d, LineAmount(l))}</span></div></div>");
+            sb.Append("<div class=\"solid\"></div>")
+              .Append($"<div class=\"head\"><span>{E(Lang.Lbl_ProductName)}</span><span>{E(Lang.Doc_LineTotal)}</span></div>")
+              .Append("<div class=\"solid\" style=\"margin-top:3px\"></div>");
+            foreach (var l in d.Lines)
+            {
+                var price = l.LineDiscount != 0 ? $"{Money(d, l.Price)} - {Money(d, l.LineDiscount)}" : Money(d, l.Price);
+                sb.Append($"<div class=\"item\"><div class=\"name\">{E(l.Product?.Name)} <span class=\"unit\">({E(l.Unit?.Name)})</span></div>")
+                  .Append($"<div class=\"row\"><span class=\"num\">{AppCulture.FormatQuantity(l.Quantity)} &#215; {price}</span>")
+                  .Append($"<b class=\"num\">{Money(d, LineAmount(l))}</b></div></div>");
+            }
+            sb.Append("<div class=\"solid\"></div>")
+              .Append($"<div class=\"muted\">{E(string.Format(Lang.Print_ItemsCount, d.Lines.Count))}</div>");
         }
-        if (d.Lines.Count > 0) sb.Append("<div class=\"rule\"></div>");
+        else sb.Append("<div class=\"rule\"></div>");
 
         foreach (var (label, value, css) in Totals(d))
-            sb.Append($"<div class=\"row{(css.Contains("big") ? " big" : "")}\"><span>{E(label)}</span><span class=\"num\">{TotalText(d, value, css)}</span></div>");
+        {
+            var text = TotalText(d, value, css);
+            sb.Append(css.Contains("big")
+                ? $"<div class=\"net\"><span>{E(label)}</span><span class=\"num\">{text}</span></div>"
+                : $"<div class=\"row{(css == "due" ? " due" : "")}\"><span>{E(label)}</span><b class=\"num\">{text}</b></div>");
+        }
         if (!string.IsNullOrWhiteSpace(d.Notes)) sb.Append($"<div class=\"rule\"></div><div>{E(d.Notes)}</div>");
-        if (!string.IsNullOrWhiteSpace(Store.InvoiceFooter)) sb.Append($"<div class=\"rule\"></div><div class=\"c\">{E(Store.InvoiceFooter)}</div>");
+        sb.Append("<div class=\"rule\"></div><div class=\"c\">");
+        if (!string.IsNullOrWhiteSpace(Store.InvoiceFooter)) sb.Append($"<div class=\"thanks\">{E(Store.InvoiceFooter)}</div>");
+        sb.Append($"<div class=\"muted\">{E(string.Format(Lang.Export_PrintedAt, DateTime.Now.ToString("yyyy/MM/dd HH:mm", AppCulture.Culture)))}</div></div>");
         return sb.Append("</body></html>").ToString();
     }
 

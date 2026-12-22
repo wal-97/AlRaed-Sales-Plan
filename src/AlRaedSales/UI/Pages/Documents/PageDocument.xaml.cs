@@ -189,6 +189,7 @@ public partial class PageDocument : UserControl, IDirtyAware
             if (_pending is { } id) { _pending = null; await Load(id); }
             _ready = true;
             UpdateDirtyMark();
+            await RestorePending();
         };
         // Accounts added while this screen was open (a new customer from the customers tab) are offered once the user
         // comes back to it, or starts typing a customer.
@@ -682,7 +683,11 @@ public partial class PageDocument : UserControl, IDirtyAware
         UpdateDirtyMark();
     }
 
-    private void UpdateDirtyMark() => TxtDirtyMark.Visibility = IsDirty ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdateDirtyMark()
+    {
+        TxtDirtyMark.Visibility = IsDirty ? Visibility.Visible : Visibility.Collapsed;
+        KeepRecovery();
+    }
 
     private void UpdateTitle()
     {

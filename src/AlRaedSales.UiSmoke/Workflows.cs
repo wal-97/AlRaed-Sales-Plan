@@ -52,6 +52,7 @@ internal sealed partial class Child
         await SettingsAdditionsFlow();
         await ProductStatementFlow(data);
         await PeriodProfitFlow();
+        await DraftRecoveryFlow(data);
         await HomeFiguresFlow();
         await LastPriceFlow(data);
         await ReportsHeaderFlow();
@@ -384,6 +385,19 @@ internal sealed partial class Child
         Step(flow, "المجموع رصيد آخر الفترة", totals.StartsWith(Lang.Rep_ClosingBalance)
             && totals.Contains(AppCulture.FormatQuantity(movements[^1].Balance)), totals);
         Shot(SD.Main!, "light/workflow-product-statement");
+        // The figures sit in one compact band and fold away, giving the movements their room back.
+        var figures = (ItemsControl)page.FindName("ProductCards");
+        var movementsGrid = (DataGrid)page.FindName("ResultGrid");
+        var bandHeight = ((FrameworkElement)page.FindName("ProductHeader")).ActualHeight;
+        var gridBefore = movementsGrid.ActualHeight;
+        Press((Button)page.FindName("BtnProductFigures"));
+        await Settle(300);
+        var folded = !figures.IsVisible && movementsGrid.ActualHeight > gridBefore;
+        var gridFolded = movementsGrid.ActualHeight;
+        Press((Button)page.FindName("BtnProductFigures"));
+        await Settle(300);
+        Step(flow, "الأرقام تُطوى وتُفتح", folded && figures.IsVisible,
+            $"band {bandHeight:0}px, movements {gridBefore:0}px -> {gridFolded:0}px folded");
         var bar = (ExportBar)page.FindName("ExportBar");
         var pdf = await FileAfter("*.pdf", () => Press(bar.PdfButton), 120_000);
         await Until(() => bar.PdfButton.IsEnabled, 30_000);
@@ -891,12 +905,61 @@ internal sealed partial class Child
         await Settle(200);
     }
 
+    /// <summary>
+    /// An invoice left unsaved when the program stops (a power cut) comes back at the next sign-in: its copy is written a
+    /// moment after the change, the screen is lost without asking, the offer restores it unsaved with its line, and
+    /// discarding it leaves no copy behind.
+    /// </summary>
+    private async Task DraftRecoveryFlow(SmokeData data)
+    {
+        const string flow = "استرجاع فاتورة غير محفوظة";
+        foreach (var (file, _) in DraftRecovery.Pending()) DraftRecovery.Forget(file);
+        var product = (await SD.Get<ProductDataServices>().Get(data.TeaProduct))!;
+        var page = await FreshSale();
+        Lines(page).Add(TeaLine(data, product, "3"));
+        ((TextBox)page.FindName("TxtNotes")).Text = "recovery check";
+        var written = await Until(() => DraftRecovery.Pending().Count == 1, 6_000);
+        var copy = DraftRecovery.Pending().FirstOrDefault().Document;
+        Step(flow, "نسخة تُكتب بعد التعديل", written && copy?.Lines.Count == 1 && copy.Lines[0].Quantity == "3",
+            copy is null ? "no copy" : $"{copy.Lines.Count} lines, quantity {copy.Lines[0].Quantity}");
+
+        // The power cut: the tab goes without the discard question, so its copy stays.
+        var tab = SD.Main!.Tabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, page));
+        SD.Main.Tabs.Items.Remove(tab);
+        await Settle(300);
+        Headless.AnswerNextDialog = true;
+        await SD.Main.OfferRecovery();
+        var asked = Headless.AnsweredDialog ?? "";
+        var back = SD.Main.CurrentPage as PageDocument;
+        if (back is not null) await Until(() => back.IsReady && Lines(back).Count == 1, 10_000);
+        var line = back is null ? null : Lines(back).FirstOrDefault();
+        Step(flow, "يُعرض الاسترجاع عند الدخول", asked.Contains(string.Format(Lang.Recovery_Ask, 1)), asked);
+        Step(flow, "الفاتورة ترجع بسطرها وملاحظتها غير محفوظة",
+            back is { IsDirty: true } && line is { Quantity: "3" } && line.ProductId == data.TeaProduct
+            && ((TextBox)back.FindName("TxtNotes")).Text == "recovery check",
+            back is null ? "no screen" : $"{Lines(back).Count} lines, quantity {line?.Quantity}, dirty={back.IsDirty}");
+        if (back is not null) Shot(SD.Main!, "light/workflow-draft-recovery");
+
+        // Closing it on purpose (the discard question answered) leaves nothing to offer next time.
+        if (back is not null)
+        {
+            await Until(() => DraftRecovery.Pending().Count == 1, 6_000);
+            Headless.AnswerNextDialog = true;
+            SD.Main.TabCloseForSmoke(SD.Main.Tabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, back)));
+            await Settle(300);
+        }
+        Step(flow, "الإغلاق بالتجاهل لا يترك نسخة", DraftRecovery.Pending().Count == 0, $"{DraftRecovery.Pending().Count} left");
+    }
+
     /// <summary>Forgets a screen's unsaved changes (a scenario that only looked, and leaves nothing to ask about).</summary>
     private static void Discard(object page)
     {
         const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        if (page is PageDocument)
+        if (page is PageDocument document)
+        {
             typeof(PageDocument).GetField("_documentDirty", flags)!.SetValue(page, false);
+            document.DiscardRecovery();
+        }
         else
             page.GetType().GetProperty("IsDirty")!.GetSetMethod(true)!.Invoke(page, [false]);
     }
