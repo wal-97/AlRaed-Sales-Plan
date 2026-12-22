@@ -179,6 +179,8 @@ public class StoreProfile
     public string? InvoiceFooter { get; set; }
     /// <summary>The shop's logo (PNG or JPEG, at most 512 KB), printed at the top of documents and reports; null = none.</summary>
     public byte[]? Logo { get; set; }
+    /// <summary>A credit sale that would take a customer past their credit limit is refused (false: it asks first and may go on).</summary>
+    public bool RefuseOverCreditLimit { get; set; }
 }
 
 public class ExchangeRate

@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using AlRaedSales.Controls;
+using AlRaedSales.Utils;
 using EntityDB.ServicesFolder.MasterFolder;
 using Utility;
 using Utility.Properties.Langs;
@@ -28,7 +30,12 @@ public partial class PageDocument
         HelperGap.Width = new GridLength(12);
         HelperColumn.Width = new GridLength(0.85, GridUnitType.Star);
         BtnSave.Content = Lang.Cashier_Hold;
+        Ui.SetHint(BtnSave, "F4");
         BtnToggleHelper.Content = Lang.Cashier_HeldAndPrevious;
+        Ui.SetHint(BtnToggleHelper, "F6");
+        BtnShiftClose.Visibility = Visibility.Visible;
+        CashierKeys.ToolTip = Lang.Cashier_Keys;
+        PreviewKeyDown += Cashier_PreviewKeyDown;
         foreach (var (field, column) in new[] { (FTendered, TenderedColumn), (FChange, ChangeColumn) })
         {
             field.Visibility = Visibility.Visible;
@@ -36,6 +43,33 @@ public partial class PageDocument
             column.MinWidth = 120;
         }
     }
+
+    /// <summary>
+    /// The cashier works from the keyboard: F2 the product search, F3 the tiles' search, F4 hold, F6 the held and previous
+    /// sales, F8 the cash handed over, F10 the shift's close (F1 new and F9 receive are every document's keys). Read before the
+    /// focused control, so a key works from the table too (where F2 would otherwise edit a cell).
+    /// </summary>
+    private async void Cashier_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None) return;
+        switch (e.Key)
+        {
+            case Key.F2: e.Handled = true; ProductPicker.FocusSearch(); break;
+            case Key.F3: e.Handled = true; TxtCatalogFind.Focus(); TxtCatalogFind.SelectAll(); break;
+            case Key.F4: e.Handled = true; await Save(); break;
+            case Key.F6: e.Handled = true; ToggleCashierHelper(); break;
+            case Key.F8: e.Handled = true; TxtTendered.Focus(); TxtTendered.SelectAll(); break;
+            case Key.F10:
+            case Key.System when e.SystemKey == Key.F10:
+                e.Handled = true; OpenShiftClose(); break;
+        }
+    }
+
+    private void ShiftClose_Click(object sender, RoutedEventArgs e) => OpenShiftClose();
+
+    /// <summary>The shift's close for the cash box on this sale (the cashier's own box when bound to one).</summary>
+    private void OpenShiftClose() =>
+        new ShiftCloseWindow(CmbCashBox.SelectedValue as int? ?? SD.User.CashBoxId) { Owner = Window.GetWindow(this) }.ShowDialog();
 
     /// <summary>The cashier's table shares the width with the tiles: its fixed columns take a little less room.</summary>
     private void CompactCashierColumns()

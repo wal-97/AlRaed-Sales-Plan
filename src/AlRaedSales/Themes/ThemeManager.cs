@@ -24,7 +24,7 @@ public static class ThemeManager
         string SuccessSubtle, string WarningSubtle, string DangerSubtle, string InfoSubtle, string Shadow, byte OverlayAlpha);
 
     private static readonly Neutrals Light = new("#F3F4F7", "#FFFFFF", "#F8F9FB", "#EEF0F3", "#E3E6EB", "#C8CDD5",
-        "#1E2330", "#596072", "#8A909D", "#B2B7C1", "#E6F5EE", "#FDF3DC", "#FCEBEB", "#E8F1FC", "#101828", 0x73);
+        "#1E2330", "#596072", "#646B78", "#B2B7C1", "#E6F5EE", "#FDF3DC", "#FCEBEB", "#E8F1FC", "#101828", 0x73);
 
     private static readonly Neutrals Dark = new("#0E1319", "#161C24", "#1B232D", "#222C38", "#2A3542", "#3A4757",
         "#E7ECF2", "#AEB8C5", "#7F8B9A", "#566273", "#13301F", "#33280C", "#3A1A1A", "#162A42", "#000000", 0x99);
@@ -127,6 +127,13 @@ public static class ThemeManager
         SetHex("Shadow", n.Shadow);
         SetHex("White", "#FFFFFF");
         foreach (var (key, hex) in Fixed) SetHex(key, hex);
+        // Light mode: the same green and red a shade deeper, so their text reads on white and on their light tints and
+        // white reads on them (contrast 4.5:1). The dark mode keeps the brighter shades, whose white text reads there.
+        if (!dark)
+        {
+            SetHex("Success", "#187A4C");
+            SetHex("Danger", "#C53030");
+        }
         ApplyLogin(res, dark, SetHex);
 
         // Side menu: coloured with the primary in light mode (translucent overlays work with any primary);

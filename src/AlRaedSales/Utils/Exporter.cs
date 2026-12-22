@@ -137,6 +137,15 @@ public static class Exporter
     /// </summary>
     public static string ShownName(string path) => "\u202A" + Path.GetFileName(path) + "\u202C";
 
+    /// <summary>A folder chosen in the system's folder dialog, starting at <paramref name="start"/>; null when cancelled (and in the smoke check).</summary>
+    public static string? AskFolder(string? start)
+    {
+        if (Headless.Active) return null;
+        var dlg = new OpenFolderDialog();
+        if (!string.IsNullOrWhiteSpace(start) && System.IO.Directory.Exists(start)) dlg.InitialDirectory = start;
+        return dlg.ShowDialog() == true ? dlg.FolderName : null;
+    }
+
     public static string? AskOpenPath(string filter)
     {
         if (Headless.Active) return Headless.OpenFile;
@@ -151,6 +160,10 @@ public static class Exporter
     /// <summary>The table as an HTML page in the program's print style; <paramref name="print"/> opens the print dialog on load.</summary>
     public static string Html(ExportTable t, bool print)
     {
+        // A4 and every PDF: the program's report design. Only a list printed on an 80 mm roll keeps the narrow plain page.
+        if (!print || SD.Prefs.PaperSize == PaperSize.A4)
+            return Printing.ReportHtml(t.Title, t.Subtitle, t.Columns.Select(c => new Printing.ReportColumn(c.Header, c.Kind != ExportKind.Text)).ToList(),
+                t.Rows.Select(r => (IReadOnlyList<string>)r.Select(Text).ToList()).ToList(), t.Summary, print);
         var sb = new StringBuilder();
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(t.Title)}</title>")
           // A wide table (a statement has twelve columns) prints across a landscape page instead of wrapping every cell.

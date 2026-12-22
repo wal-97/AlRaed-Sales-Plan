@@ -122,6 +122,9 @@ internal sealed partial class Child(string desktop, string connection, string ou
                 await Screen($"{theme}/admin-product-{tab}", () => ShowProductTab(index));
         }
 
+        // The rest is named "light": back to the light theme and the default colour after the dark round.
+        ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);
+        await Settle(400);
         await Screen("light/admin-product-search", async () =>
         {
             SD.Main!.OpenPage(SM.Find("sale")!);

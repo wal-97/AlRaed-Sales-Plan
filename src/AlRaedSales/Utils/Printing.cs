@@ -346,10 +346,86 @@ public static class Printing
         return sb.ToString();
     }
 
-    /// <summary>A report table as printable HTML (headers and rows already formatted).</summary>
+    /// <summary>A column of a printed list: its header, and whether its values are numbers (read left to right, aligned left).</summary>
+    public sealed record ReportColumn(string Header, bool Numeric);
+
+    /// <summary>
+    /// Every list and report on A4 and as a PDF, in the invoice's look: the band in the program's colour, the shop beside
+    /// the report's title with its period and row count, the table under a tinted header with every other row shaded,
+    /// the totals as cards under it, and the time printed with the page number at the foot of each page.
+    /// A table of more than eight columns takes a landscape page, and smaller type past ten.
+    /// </summary>
+    public static string ReportHtml(string title, string subtitle, IReadOnlyList<ReportColumn> columns,
+        IReadOnlyList<IReadOnlyList<string>> rows, IEnumerable<(string Label, string Value)>? summary, bool print)
+    {
+        var printed = string.Format(Lang.Export_PrintedAt, DateTime.Now.ToString("yyyy/MM/dd HH:mm", AppCulture.Culture));
+        var page = $"@page{{size:A4{(columns.Count > 8 ? " landscape" : "")};margin:11mm 11mm 14mm;"
+            + "@bottom-left{content:counter(page) \" / \" counter(pages);font:10px 'Segoe UI',Tahoma,sans-serif;color:#5b6470}"
+            + $"@bottom-right{{content:\"{CssText(printed)}\";font:10px 'Segoe UI',Tahoma,sans-serif;color:#5b6470;direction:rtl}}}}"
+            + (columns.Count > 10 ? "body{font-size:10.5px} table.lines th,table.lines td{padding:5px 6px}" : "");
+        var sb = new StringBuilder("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">")
+            .Append($"<title>{E(title)}</title><style>{FontCss}{BrandCss()}{InvoiceCss}{ReportCss}{page}</style></head>")
+            .Append(print ? "<body onload=\"window.print()\">" : "<body>");
+        var contact = string.Join(" · ", new[] { Store.Phone, Store.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        sb.Append("<div class=\"band\"></div><div class=\"top\"><div class=\"shop\">").Append(Logo(52)).Append("<div>")
+          .Append($"<h1>{E(string.IsNullOrWhiteSpace(Store.Name) ? Lang.AppTitle : Store.Name)}</h1>")
+          .Append(contact.Length > 0 ? $"<div class=\"muted\">{E(contact)}</div>" : "")
+          .Append("</div></div>")
+          .Append($"<div class=\"title\"><h2>{E(title)}</h2><div class=\"chips\">");
+        // The subtitle's parts (the period, the account) each in a chip of their own.
+        foreach (var part in subtitle.Split("  ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            sb.Append($"<span class=\"chip\"><b>{E(part)}</b></span>");
+        var sums = summary?.ToList() ?? [];
+        // The row count once: as a chip, unless the totals already carry it.
+        if (!sums.Any(s => s.Label == Lang.Export_RowCount))
+            sb.Append($"<span class=\"chip\">{E(string.Format(Lang.Fmt_Count, rows.Count))}</span>");
+        sb.Append("</div></div></div>");
+
+        sb.Append("<table class=\"lines report\"><thead><tr>");
+        foreach (var c in columns) sb.Append(c.Numeric ? $"<th class=\"num\">{E(c.Header)}</th>" : $"<th>{E(c.Header)}</th>");
+        sb.Append("</tr></thead><tbody>");
+        foreach (var r in rows)
+        {
+            sb.Append("<tr>");
+            for (var i = 0; i < columns.Count; i++)
+            {
+                var cell = i < r.Count ? r[i] : "";
+                sb.Append(columns[i].Numeric ? $"<td class=\"num\">{E(cell)}</td>" : $"<td>{E(cell)}</td>");
+            }
+            sb.Append("</tr>");
+        }
+        if (rows.Count == 0) sb.Append($"<tr><td class=\"empty\" colspan=\"{Math.Max(1, columns.Count)}\">{E(Lang.Export_Nothing)}</td></tr>");
+        sb.Append("</tbody></table>");
+
+        if (sums.Count > 0)
+        {
+            sb.Append("<div class=\"sums\">");
+            foreach (var (label, value) in sums)
+                sb.Append($"<div class=\"sum\"><span>{E(label)}</span><b>{E(value)}</b></div>");
+            sb.Append("</div>");
+        }
+        return sb.Append("</body></html>").ToString();
+    }
+
+    /// <summary>The list's own additions to the invoice style: the totals as cards, the line of an empty table.</summary>
+    private const string ReportCss = """
+        table.report{margin-top:16px} table.report td{vertical-align:top}
+        table.report td.empty{text-align:center;color:var(--muted);padding:18px}
+        .sums{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;page-break-inside:avoid}
+        .sum{flex:1 1 160px;max-width:260px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--panel)}
+        .sum span{display:block;color:var(--muted);font-size:11px}
+        .sum b{display:block;font-size:15px;font-weight:700;color:var(--brand);unicode-bidi:plaintext;text-align:right}
+        """;
+
+    /// <summary>Text for a CSS string: quotes and backslashes escaped.</summary>
+    private static string CssText(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+    /// <summary>A report table as printable HTML (headers and rows already formatted): the settings' test page.</summary>
     public static string TableHtml(string title, string subtitle, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows,
         IEnumerable<(string Label, string Value)>? summary = null)
     {
+        if (SD.Prefs.PaperSize == PaperSize.A4)
+            return ReportHtml(title, subtitle, headers.Select(h => new ReportColumn(h, false)).ToList(), rows.ToList(), summary, print: true);
         var sb = new StringBuilder();
         sb.Append($"<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{E(title)}</title><style>{Css}</style></head>");
         sb.Append("<body onload=\"window.print()\">").Append(StoreHeader())

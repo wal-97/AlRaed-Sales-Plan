@@ -34,6 +34,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<PlanDue> PlanDues => Set<PlanDue>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+    public DbSet<CashCount> CashCounts => Set<CashCount>();
     public DbSet<QuickAccessItem> QuickAccessItems => Set<QuickAccessItem>();
     public DbSet<UserQuickAccess> UserQuickAccess => Set<UserQuickAccess>();
 
@@ -305,6 +306,14 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.ToTable(t => t.HasCheckConstraint("CK_PlanDues_Settled", "[Paid] >= 0 AND [Discounted] >= 0 AND [Paid] + [Discounted] <= [Amount]"));
         });
         m.Entity<DocumentLine>().ToTable(t => t.HasCheckConstraint("CK_DocumentLines_Quantity", "[Quantity] <> 0"));
+
+        m.Entity<CashCount>(e =>
+        {
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.CashBox).WithMany().HasForeignKey(x => x.CashBoxId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId);
+            e.HasIndex(x => new { x.CashBoxId, x.CountedAt });
+        });
 
         m.Entity<AuditEntry>(e =>
         {

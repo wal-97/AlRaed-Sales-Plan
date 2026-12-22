@@ -26,6 +26,15 @@ public sealed class LocalSettings
     /// <summary>Days between automatic backups taken at sign-in on this machine; 0 turns them off.</summary>
     public int AutoBackupDays { get; set; }
 
+    /// <summary>
+    /// The folder of the automatic copies (on the database server's computer, which writes them; for LocalDB or a server
+    /// on this computer, a folder here, such as a second drive or a flash drive). Empty: the server's backup folder.
+    /// </summary>
+    public string? AutoBackupFolder { get; set; }
+
+    /// <summary>How many automatic copies are kept in that folder; the older ones are removed.</summary>
+    public int AutoBackupKeep { get; set; } = 7;
+
     /// <summary>When this machine last took an automatic backup.</summary>
     public DateTime? LastAutoBackup { get; set; }
     /// <summary>The day the backup reminder at closing was last turned down: it is not asked again that day.</summary>

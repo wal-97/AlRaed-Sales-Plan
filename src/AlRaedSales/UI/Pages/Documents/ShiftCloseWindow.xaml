@@ -1,0 +1,82 @@
+<c:AppWindow x:Class="AlRaedSales.UI.Pages.Documents.ShiftCloseWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AlRaedSales.Controls"
+             xmlns:l="clr-namespace:Utility.Properties.Langs;assembly=Utility"
+             Title="{x:Static l:Lang.Shift_Title}" Width="620" SizeToContent="Height" CaptionHeight="40"
+             WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="{DynamicResource Surface}"
+             FlowDirection="RightToLeft">
+    <StackPanel Margin="28,24">
+        <StackPanel Orientation="Horizontal">
+            <Border Style="{StaticResource IconTile}"><c:Icon Kind="lock" Size="22" Foreground="{DynamicResource Primary}" /></Border>
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{x:Static l:Lang.Shift_Title}" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{x:Static l:Lang.Shift_Hint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Text="{x:Static l:Lang.Lbl_CashBox}" Style="{StaticResource Text.Label}" Margin="0,16,0,0" />
+        <ComboBox x:Name="CmbBox" DisplayMemberPath="Text" SelectedValuePath="Value" SelectionChanged="Box_Changed" />
+        <TextBlock x:Name="TxtPeriod" Style="{StaticResource Text.Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+        <DataGrid x:Name="MovesGrid" Margin="0,10,0,0" MaxHeight="220" AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" CanUserAddRows="False" />
+        <TextBlock x:Name="TxtNoMoves" Text="{x:Static l:Lang.Shift_NoMoves}" Style="{StaticResource Text.Caption}" Margin="0,10,0,0"
+                   Visibility="Collapsed" />
+
+        <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{x:Static l:Lang.Shift_Expected}" Style="{StaticResource Text.Label}" />
+                <TextBlock x:Name="TxtExpected" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="{x:Static l:Lang.Shift_Counted}" Style="{StaticResource Text.Label}" />
+                <TextBox x:Name="TxtCountedIqd" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Counted_Changed" />
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+                <TextBlock Text="{x:Static l:Lang.Shift_Difference}" Style="{StaticResource Text.Label}" />
+                <TextBlock x:Name="TxtDifference" Style="{StaticResource Text.H2}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+            </StackPanel>
+        </Grid>
+        <Grid x:Name="UsdRow" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{x:Static l:Lang.Shift_ExpectedUsd}" Style="{StaticResource Text.Label}" />
+                <TextBlock x:Name="TxtExpectedUsd" Style="{StaticResource Text.H3}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="{x:Static l:Lang.Shift_CountedUsd}" Style="{StaticResource Text.Label}" />
+                <TextBox x:Name="TxtCountedUsd" Style="{StaticResource Input.Ltr}" MaxLength="18" TextChanged="Counted_Changed" />
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+                <TextBlock Text="{x:Static l:Lang.Shift_Difference}" Style="{StaticResource Text.Label}" />
+                <TextBlock x:Name="TxtDifferenceUsd" Style="{StaticResource Text.H3}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="{x:Static l:Lang.Lbl_Notes}" Style="{StaticResource Text.Label}" Margin="0,12,0,0" />
+        <TextBox x:Name="TxtNotes" MaxLength="500" />
+        <TextBlock x:Name="TxtError" Foreground="{DynamicResource Danger}" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+            <Button x:Name="BtnSave" Content="{x:Static l:Lang.Shift_Save}" Style="{StaticResource Btn.Primary}" c:Ui.Icon="save"
+                    Click="Save_Click" IsDefault="True" />
+            <Button x:Name="BtnPrint" Content="{x:Static l:Lang.Btn_Print}" c:Ui.Icon="printer" Click="Print_Click" />
+            <Button x:Name="BtnPdf" Content="{x:Static l:Lang.Btn_Pdf}" c:Ui.Icon="file-pdf" c:Ui.IconBrush="{DynamicResource Danger}" Click="Pdf_Click" />
+            <Button x:Name="BtnClose" Content="{x:Static l:Lang.Btn_Close}" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</c:AppWindow>

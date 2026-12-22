@@ -219,12 +219,20 @@
                         <TextBox x:Name="TxtCatalogFind" Style="{StaticResource Input.Search}" c:Ui.Placeholder="{x:Static l:Lang.Cashier_FindProduct}"
                                  TextChanged="CatalogFind_Changed" />
                     </DockPanel>
-                    <ScrollViewer DockPanel.Dock="Top" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
-                        <Border Background="{DynamicResource Surface.Hover}" CornerRadius="{StaticResource Radius.Control}" Padding="2"
-                                HorizontalAlignment="Left">
-                            <StackPanel x:Name="CatalogGroups" Orientation="Horizontal" />
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <!-- The cashier's keys: shown on hover, beside the groups, so they take none of the tiles' room -->
+                        <Border x:Name="CashierKeys" DockPanel.Dock="Right" Background="{DynamicResource Surface.Hover}" Width="36" Height="36"
+                                CornerRadius="{StaticResource Radius.Control}" Margin="8,0,0,0" VerticalAlignment="Top"
+                                ToolTipService.ShowDuration="60000" ToolTipService.InitialShowDelay="150">
+                            <c:Icon Kind="keyboard" Size="18" Foreground="{DynamicResource Text.Secondary}" />
                         </Border>
-                    </ScrollViewer>
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <Border Background="{DynamicResource Surface.Hover}" CornerRadius="{StaticResource Radius.Control}" Padding="2"
+                                    HorizontalAlignment="Left">
+                                <StackPanel x:Name="CatalogGroups" Orientation="Horizontal" />
+                            </Border>
+                        </ScrollViewer>
+                    </DockPanel>
                     <TextBlock x:Name="TxtCatalogNote" DockPanel.Dock="Bottom" Style="{StaticResource Text.Caption}" Margin="0,6,0,0"
                                TextWrapping="Wrap" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -316,6 +324,8 @@
 
             <Button x:Name="BtnToggleHelper" DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Content="{x:Static l:Lang.Doc_PreviousShort}"
                     ToolTip="{x:Static l:Lang.Doc_Previous}" c:Ui.Icon="list" Click="ToggleHelper_Click" Margin="0" />
+            <Button x:Name="BtnShiftClose" DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Content="{x:Static l:Lang.Shift_Close}"
+                    c:Ui.Icon="lock" c:Ui.Hint="F10" Click="ShiftClose_Click" Visibility="Collapsed" />
             <Button x:Name="BtnReverse" DockPanel.Dock="Right" Style="{StaticResource Btn.DangerSoft}" Content="{x:Static l:Lang.Doc_Reverse}"
                     c:Ui.Icon="refresh" Click="Reverse_Click" />
             <Button x:Name="BtnDelete" DockPanel.Dock="Right" Style="{StaticResource Btn.Danger}" Content="{x:Static l:Lang.Doc_DeleteDraft}"

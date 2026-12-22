@@ -1440,11 +1440,18 @@ public partial class PageDocument : UserControl, IDirtyAware
         var change = PaysAll && _paidTyped ? handed - _lastNet : 0;
         var id = await SaveDraft(notify: false);
         if (id is null) return;
-        // A sale on credit past the customer's limit asks first; the limit warns, it does not block.
-        if (_type == DocumentType.Sale && await _docs.CreditCheck(id.Value) is { } over
-            && !DialogWindow.Confirm(string.Format(Lang.Ask_CreditLimit, AppCulture.FormatMoney(over.Limit, Currency.IQD),
-                AppCulture.FormatMoney(over.Owed, Currency.IQD), AppCulture.FormatMoney(over.After, Currency.IQD))))
-            return;
+        // A sale on credit past the customer's limit: refused when the shop says so (the service refuses it too), else asked first.
+        if (_type == DocumentType.Sale && await _docs.CreditCheck(id.Value) is { } over)
+        {
+            var amounts = new object[] { AppCulture.FormatMoney(over.Limit, Currency.IQD),
+                AppCulture.FormatMoney(over.Owed, Currency.IQD), AppCulture.FormatMoney(over.After, Currency.IQD) };
+            if (over.Refuses)
+            {
+                DialogWindow.Alert(string.Format(Lang.Err_OverCreditLimitDetail, amounts), DialogKind.Danger);
+                return;
+            }
+            if (!DialogWindow.Confirm(string.Format(Lang.Ask_CreditLimit, amounts))) return;
+        }
         _postKey ??= Guid.NewGuid().ToString("N");
         BtnPost.IsEnabled = false;
         BtnPlan.IsEnabled = false;

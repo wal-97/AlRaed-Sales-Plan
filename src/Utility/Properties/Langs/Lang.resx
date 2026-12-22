@@ -3296,4 +3296,141 @@ F9  الدفع في القوائم</value>
   <data name="Msg_ChangeDue" xml:space="preserve">
     <value>الباقي للزبون: {0}.</value>
   </data>
+  <data name="Err_OverCreditLimit" xml:space="preserve">
+    <value>هذه الفاتورة تتجاوز حد الدين لهذا الزبون، والمحل لا يسمح بالبيع بالآجل فوق الحد. استلم مبلغاً أكبر أو ارفع الحد من بطاقة الزبون.</value>
+  </data>
+  <data name="Err_OverCreditLimitDetail" xml:space="preserve">
+    <value>هذه الفاتورة تتجاوز حد الدين لهذا الزبون، والمحل لا يسمح بالبيع بالآجل فوق الحد.
+الحد: {0}
+عليه الآن: {1}
+يصير عليه بعدها: {2}
+
+استلم مبلغاً أكبر، أو ارفع الحد من بطاقة الزبون.</value>
+  </data>
+  <data name="Lbl_RefuseOverCreditLimit" xml:space="preserve">
+    <value>رفض البيع بالآجل الذي يتجاوز حد دين الزبون</value>
+  </data>
+  <data name="Hint_RefuseOverCreditLimit" xml:space="preserve">
+    <value>مفعّل: لا تُعتمد الفاتورة التي تتجاوز الحد. معطّل: يسأل البرنامج ويسمح بالمتابعة. يسري على كل الأجهزة.</value>
+  </data>
+  <data name="Lbl_AutoBackupFolder" xml:space="preserve">
+    <value>مجلد النسخ التلقائية</value>
+  </data>
+  <data name="Btn_ChooseFolder" xml:space="preserve">
+    <value>اختيار مجلد</value>
+  </data>
+  <data name="Hint_AutoBackupFolder" xml:space="preserve">
+    <value>اتركه فارغاً لمجلد النسخ في الخادم. يكتب النسخةَ خادمُ SQL نفسه، فاختر مجلداً على جهاز الخادم. مع LocalDB أو خادم على هذا الجهاز يصلح أي مجلد هنا، والأفضل قرص ثانٍ أو فلاشة.</value>
+  </data>
+  <data name="Lbl_AutoBackupKeep" xml:space="preserve">
+    <value>النسخ المحفوظة</value>
+  </data>
+  <data name="AutoBackup_KeepCopies" xml:space="preserve">
+    <value>آخر {0}</value>
+  </data>
+  <data name="Btn_AutoBackupNow" xml:space="preserve">
+    <value>نسخ تلقائي الآن</value>
+  </data>
+  <data name="Msg_AutoBackupStarted" xml:space="preserve">
+    <value>بدأ النسخ الاحتياطي، وتصلك رسالة عند انتهائه.</value>
+  </data>
+  <data name="Cashier_Keys" xml:space="preserve">
+    <value>F1 جديدة · F2 بحث المادة · F3 بحث المربعات · F4 تعليق · F6 المعلّقة والسابقة · F8 المستلم · F9 استلام · F10 إغلاق الوردية</value>
+  </data>
+  <data name="Shift_Title" xml:space="preserve">
+    <value>إغلاق الوردية</value>
+  </data>
+  <data name="Shift_Close" xml:space="preserve">
+    <value>إغلاق الوردية</value>
+  </data>
+  <data name="Shift_Hint" xml:space="preserve">
+    <value>عُدّ النقد في الصندوق واكتبه: يُحفظ مع ما تقوله الدفاتر والفرق بينهما، ولا يغيّر شيئاً في الحسابات.</value>
+  </data>
+  <data name="Shift_NoBox" xml:space="preserve">
+    <value>لا يوجد صندوق تستطيع جرده.</value>
+  </data>
+  <data name="Shift_Since" xml:space="preserve">
+    <value>الوردية من آخر جرد ({0}) إلى الآن</value>
+  </data>
+  <data name="Shift_FirstCount" xml:space="preserve">
+    <value>أول جرد لهذا الصندوق: الحركات منذ البداية</value>
+  </data>
+  <data name="Shift_NoMoves" xml:space="preserve">
+    <value>لا حركات على الصندوق منذ آخر جرد.</value>
+  </data>
+  <data name="Shift_In" xml:space="preserve">
+    <value>الداخل</value>
+  </data>
+  <data name="Shift_Out" xml:space="preserve">
+    <value>الخارج</value>
+  </data>
+  <data name="Shift_Expected" xml:space="preserve">
+    <value>المفروض في الصندوق</value>
+  </data>
+  <data name="Shift_Counted" xml:space="preserve">
+    <value>المعدود (دينار)</value>
+  </data>
+  <data name="Shift_Difference" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="Shift_ExpectedUsd" xml:space="preserve">
+    <value>المفروض بالدولار</value>
+  </data>
+  <data name="Shift_CountedUsd" xml:space="preserve">
+    <value>المعدود (دولار)</value>
+  </data>
+  <data name="Shift_Balanced" xml:space="preserve">
+    <value>مطابق</value>
+  </data>
+  <data name="Shift_Excess" xml:space="preserve">
+    <value>زيادة</value>
+  </data>
+  <data name="Shift_Shortage" xml:space="preserve">
+    <value>نقص</value>
+  </data>
+  <data name="Shift_CountInvalid" xml:space="preserve">
+    <value>اكتب المبلغ المعدود رقماً، صفراً أو أكثر.</value>
+  </data>
+  <data name="Shift_AlreadySaved" xml:space="preserve">
+    <value>حُفظ جرد هذه الوردية. أغلق النافذة وافتحها من جديد لجرد آخر.</value>
+  </data>
+  <data name="Shift_Save" xml:space="preserve">
+    <value>حفظ الجرد</value>
+  </data>
+  <data name="Shift_SavedBalanced" xml:space="preserve">
+    <value>حُفظ الجرد: الصندوق مطابق.</value>
+  </data>
+  <data name="Shift_SavedExcess" xml:space="preserve">
+    <value>حُفظ الجرد: في الصندوق زيادة {0}.</value>
+  </data>
+  <data name="Shift_SavedShortage" xml:space="preserve">
+    <value>حُفظ الجرد: في الصندوق نقص {0}.</value>
+  </data>
+  <data name="Enum_ReportKind_CashCounts" xml:space="preserve">
+    <value>جرد الصناديق (إغلاق الورديات)</value>
+  </data>
+  <data name="Col_ShiftStart" xml:space="preserve">
+    <value>بداية الوردية</value>
+  </data>
+  <data name="Col_ExpectedIqd" xml:space="preserve">
+    <value>المفروض دينار</value>
+  </data>
+  <data name="Col_CountedIqd" xml:space="preserve">
+    <value>المعدود دينار</value>
+  </data>
+  <data name="Col_DifferenceIqd" xml:space="preserve">
+    <value>الفرق دينار</value>
+  </data>
+  <data name="Col_ExpectedUsd" xml:space="preserve">
+    <value>المفروض دولار</value>
+  </data>
+  <data name="Col_CountedUsd" xml:space="preserve">
+    <value>المعدود دولار</value>
+  </data>
+  <data name="Col_DifferenceUsd" xml:space="preserve">
+    <value>الفرق دولار</value>
+  </data>
+  <data name="Col_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
 </root>

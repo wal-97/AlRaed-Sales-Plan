@@ -194,6 +194,28 @@ public class PlanDue
     public decimal Remaining => Amount - Paid - Discounted;
 }
 
+/// <summary>
+/// A cash box counted at the close of a shift: what the books say it holds (dinars and dollars) at that moment, what was
+/// counted in it, and who counted. A record only: a difference is not posted to the books.
+/// </summary>
+public class CashCount
+{
+    public int Id { get; set; }
+    public int CashBoxId { get; set; }
+    public Account? CashBox { get; set; }
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    /// <summary>When the count was saved; the next shift of this box starts here.</summary>
+    public DateTime CountedAt { get; set; }
+    /// <summary>The previous count of this box (null: the box's first count).</summary>
+    public DateTime? ShiftStart { get; set; }
+    public decimal ExpectedIqd { get; set; }
+    public decimal CountedIqd { get; set; }
+    public decimal ExpectedUsd { get; set; }
+    public decimal CountedUsd { get; set; }
+    public string? Notes { get; set; }
+}
+
 public class AuditEntry
 {
     public long Id { get; set; }

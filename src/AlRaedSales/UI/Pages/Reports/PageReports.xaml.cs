@@ -22,7 +22,7 @@ public enum ReportKind
     Sales = 1, Purchases, SaleReturns, PurchaseReturns, Quotations, StockIn, StockOut, Transfers, Damages, Adjustments,
     Receipts, Payments, Expenses, Profit, LosingSales, Statement, Stock, ItemMovement, TrialBalance, Audit,
     AccountOpenings, AccountTransfers, StockAlerts, InstallmentsLate, InstallmentsDue, CashBoxDay, DebtAging,
-    SalesSummary, BestSellers, Stagnant, Incomes,
+    SalesSummary, BestSellers, Stagnant, Incomes, CashCounts,
 }
 
 public sealed record StatementSummaryRow(string Type, int Count, decimal Iqd, decimal Usd);
@@ -86,7 +86,7 @@ public partial class PageReports : UserControl
             "profit" => [ReportKind.Profit, ReportKind.LosingSales],
             "sales" => [ReportKind.SalesSummary, ReportKind.BestSellers],
             "stock" => [ReportKind.Stock, ReportKind.StockAlerts, ReportKind.Stagnant, ReportKind.ItemMovement, ReportKind.StockIn, ReportKind.StockOut, ReportKind.Transfers, ReportKind.Damages, ReportKind.Adjustments],
-            "accounts" => [ReportKind.Statement, ReportKind.DebtAging, ReportKind.CashBoxDay, ReportKind.TrialBalance],
+            "accounts" => [ReportKind.Statement, ReportKind.DebtAging, ReportKind.CashBoxDay, ReportKind.CashCounts, ReportKind.TrialBalance],
             "installments" => [ReportKind.InstallmentsLate, ReportKind.InstallmentsDue],
             _ => [ReportKind.Audit],
         };
@@ -307,6 +307,7 @@ public partial class PageReports : UserControl
             ReportKind.DebtAging => await _svc.DebtAging(DateOnly.FromDateTime(DateTime.Today)),
             ReportKind.StockAlerts => await _svc.StockAlerts(),
             ReportKind.CashBoxDay when from <= to => await _svc.CashBoxDay(from, to),
+            ReportKind.CashCounts when from <= to => await SD.Get<CashCountService>().Counts(from, to),
             // Late: still open and past their date. Due: every installment dated in the period, paid or not.
             ReportKind.InstallmentsLate => await SD.Get<InstallmentService>().Dues(account, onlyOpen: true,
                 dueUntil: DateOnly.FromDateTime(DateTime.Today).AddDays(-1)),

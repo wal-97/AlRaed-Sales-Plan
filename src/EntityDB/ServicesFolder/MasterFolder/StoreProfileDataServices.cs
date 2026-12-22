@@ -38,6 +38,7 @@ public sealed class StoreProfileDataServices(AppDbContextFactory factory, UserCo
         e.Address = Clean(input.Address);
         e.InvoiceFooter = Clean(input.InvoiceFooter);
         e.Logo = input.Logo is { Length: > 0 } ? input.Logo : null;
+        e.RefuseOverCreditLimit = input.RefuseOverCreditLimit;
         return await Persist.Save(db);
     }
 

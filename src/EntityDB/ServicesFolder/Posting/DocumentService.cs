@@ -13,7 +13,8 @@ namespace EntityDB.ServicesFolder.Posting;
 
 public sealed record PostResult(int DocumentId, long Number);
 /// <summary>A sale that would take its customer past the credit limit: the limit, what they owe now and after it, in dinars.</summary>
-public sealed record CreditWarning(decimal Limit, decimal Owed, decimal After);
+/// <summary>A credit sale past the customer's limit: the limit, the debt before and after it, and whether the shop refuses it.</summary>
+public sealed record CreditWarning(decimal Limit, decimal Owed, decimal After, bool Refuses = false);
 
 /// <summary>A product's price on the account's latest posted invoice, in that packaging: the price, the discount off each unit, and the invoice.</summary>
 public sealed record LastPrice(decimal Price, decimal UnitDiscount, Currency Currency, DateOnly Date, long? Number);
@@ -545,6 +546,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
             var sys = await SystemIds(db);
             var gl = new GeneralLedger(db);
             await gl.Lock(AccountKeys(d, sys));
+            // With the customer's account locked: a shop that refuses sales past the credit limit refuses this one here.
+            if (d.Type == DocumentType.Sale && await OverLimit(db, d) is { Refuses: true })
+                throw new PostingRejected(ResultCode.Rejected, "Err_OverCreditLimit");
             var stock = new StockLedger(db);
             var damaged = await db.Warehouses.Where(w => w.SystemCode == SystemWarehouses.Damaged).Select(w => w.Id).SingleAsync();
             await stock.Lock(StockKeys(d, products, damaged));
@@ -1185,7 +1189,8 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
     /// <summary>
     /// What a customer would owe, in dinars, once a sale draft is posted, when it leaves part unpaid and that crosses the
     /// customer's credit limit (dollars at the rate of the document's date; without a rate they are left out). Null when the
-    /// customer has no limit, the sale is paid in full, or the limit holds. The limit warns: posting is not refused.
+    /// customer has no limit, the sale is paid in full, or the limit holds. Whether it only warns or refuses is the shop's
+    /// setting (<see cref="StoreProfile.RefuseOverCreditLimit"/>); posting checks it again under its locks.
     /// </summary>
     [Requires(Permissions.SalesPost)]
     public async Task<CreditWarning?> CreditCheck(int draftId)
@@ -1194,6 +1199,12 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         using var db = factory.Create();
         var d = await db.Documents.AsNoTracking().Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == draftId);
         if (d is null || d.Type != DocumentType.Sale || d.Status != DocumentStatus.Draft || d.AccountId is null) return null;
+        return await OverLimit(db, d);
+    }
+
+    private async Task<CreditWarning?> OverLimit(AppDbContext db, Document d)
+    {
+        if (d.Type != DocumentType.Sale || d.AccountId is null) return null;
         var limit = await db.Accounts.Where(a => a.Id == d.AccountId && a.Kind == AccountKind.Customer)
             .Select(a => a.CreditLimit).SingleOrDefaultAsync();
         var unpaid = d.LinesNet - d.Paid;
@@ -1203,7 +1214,9 @@ public sealed class DocumentService(AppDbContextFactory factory, UserContext ctx
         var owed = (await db.AccountBalances.AsNoTracking().Where(b => b.AccountId == d.AccountId).ToListAsync())
             .Sum(b => Iqd(b.Currency, b.Balance));
         var after = owed + Iqd(d.Currency, unpaid);
-        return after > limit ? new CreditWarning(limit.Value, Math.Round(owed, 0), Math.Round(after, 0)) : null;
+        if (after <= limit) return null;
+        var refuses = await db.StoreProfiles.AsNoTracking().Select(s => s.RefuseOverCreditLimit).FirstOrDefaultAsync();
+        return new CreditWarning(limit.Value, Math.Round(owed, 0), Math.Round(after, 0), refuses);
     }
 
     // ── quotations ───────────────────────────────────────────────

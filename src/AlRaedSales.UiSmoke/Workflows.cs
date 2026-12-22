@@ -7,6 +7,7 @@ using AlRaedSales.Controls;
 using AlRaedSales.UI.Pages.Documents;
 using AlRaedSales.UI.Pages.Reports;
 using AlRaedSales.Utils;
+using AlRaedSales.Themes;
 using Domain.Models;
 using EntityDB.ServicesFolder.MasterFolder;
 using EntityDB.ServicesFolder.Posting;
@@ -47,6 +48,8 @@ internal sealed partial class Child
         await CashierTilesFlow(data);
         await TypingFlow(data);
         await PaidAndContactFlow(data);
+        await ShiftCloseFlow();
+        await SettingsAdditionsFlow();
         await HomeFiguresFlow();
         await LastPriceFlow(data);
         await ReportsHeaderFlow();
@@ -239,6 +242,131 @@ internal sealed partial class Child
         Step(flow, "هاتف الشراء وعنوانه يُحفظان", draft is { Status: DocumentStatus.Draft, CustomerPhone: "07700000009", CustomerAddress: "Basra" },
             $"draft {draft?.Id}: {draft?.CustomerPhone} {draft?.CustomerAddress}");
         if (draft is { Status: DocumentStatus.Draft }) await SD.Get<DocumentService>().DeleteDraft(draft.Id);
+    }
+
+    /// <summary>
+    /// The cashier's keys and the shift's close: the key strip shows, F8 and F3 move to their boxes, and the close window
+    /// shows what the box should hold; a count 500 short shows the difference in red, is saved (the books unchanged),
+    /// is saved as a PDF, and appears in the report of counts.
+    /// </summary>
+    private async Task ShiftCloseFlow()
+    {
+        const string flow = "إغلاق الوردية واختصارات الكاشير";
+        var page = await OpenNew("cashier");
+        await Settle(300);
+        var keys = (FrameworkElement)page.FindName("CashierKeys");
+        var close = (Button)page.FindName("BtnShiftClose");
+        Step(flow, "أيقونة الاختصارات وزر إغلاق الوردية", keys.IsVisible && Equals(keys.ToolTip, Lang.Cashier_Keys) && close.IsVisible,
+            keys.ToolTip?.ToString() ?? "");
+
+        void Key(Key key)
+        {
+            var source = PresentationSource.FromVisual(page);
+            if (source is null) return;
+            page.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        }
+        var tendered = (TextBox)page.FindName("TxtTendered");
+        var find = (TextBox)page.FindName("TxtCatalogFind");
+        Key(System.Windows.Input.Key.F8);
+        await Settle(200);
+        var onTendered = tendered.IsKeyboardFocusWithin;
+        Key(System.Windows.Input.Key.F3);
+        await Settle(200);
+        Step(flow, "F8 للمستلم وF3 لبحث المربعات", onTendered && find.IsKeyboardFocusWithin, $"F8 {onTendered}, F3 {find.IsKeyboardFocusWithin}");
+        Key(System.Windows.Input.Key.F2);
+        await Settle(200);
+        var picker = (FrameworkElement)page.FindName("ProductPicker");
+        Step(flow, "F2 لبحث المادة", picker.IsKeyboardFocusWithin, picker.IsKeyboardFocusWithin.ToString());
+        Key(System.Windows.Input.Key.F6);
+        await Settle(800);
+        var helperShown = ((FrameworkElement)page.FindName("HelperPanel")).IsVisible && !((FrameworkElement)page.FindName("CatalogPanel")).IsVisible;
+        Key(System.Windows.Input.Key.F6);
+        await Settle(300);
+        Step(flow, "F6 يبدّل بين المعلقة والمواد", helperShown && ((FrameworkElement)page.FindName("CatalogPanel")).IsVisible, $"held list shown {helperShown}");
+        var tiles = (ItemsControl)page.FindName("CatalogTiles");
+        await Until(() => tiles.Items.Count > 0, 10_000);
+        if (tiles.Items.OfType<Button>().FirstOrDefault(b => b.IsEnabled) is { } tile)
+        {
+            Press(tile);
+            await Until(() => Lines(page).Count == 1, 5_000);
+            Key(System.Windows.Input.Key.F4);
+            await Until(() => Lines(page).Count == 0, 10_000);
+            var held = await LatestDocument(DocumentType.Sale);
+            Step(flow, "F4 يعلّق القائمة", held is { Status: DocumentStatus.Draft } && Lines(page).Count == 0, $"draft {held?.Id}");
+            if (held is { Status: DocumentStatus.Draft }) await SD.Get<DocumentService>().DeleteDraft(held.Id);
+        }
+        else Step(flow, "F4 يعلّق القائمة", false, "no tile to add");
+
+        var svc = SD.Get<CashCountService>();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var countsBefore = (await svc.Counts(today, today)).Count;
+        string? pdf = null;
+        var checks = new List<(string Step, bool Ok, string Note)>();
+        _ = System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(async () =>
+        {
+            ShiftCloseWindow? w = null;
+            try
+            {
+                if (!await Until(() => Application.Current.Windows.OfType<ShiftCloseWindow>().Any(x => x.IsLoaded), 10_000)) return;
+                w = Application.Current.Windows.OfType<ShiftCloseWindow>().First();
+                var expectedText = (TextBlock)w.FindName("TxtExpected");
+                await Until(() => expectedText.Text.Length > 0, 10_000);
+                var shown = AppCulture.TryParseInput(expectedText.Text.Split(' ')[0], out var expected);
+                checks.Add(("المفروض في الصندوق", shown, expectedText.Text));
+                ((TextBox)w.FindName("TxtCountedIqd")).Text = AppCulture.FormatInput(expected - 500);
+                await Settle(200);
+                var diff = (TextBlock)w.FindName("TxtDifference");
+                checks.Add(("الفرق نقص بالأحمر", diff.Text.StartsWith("-500") && diff.Foreground == Application.Current.FindResource("Danger"),
+                    diff.Text));
+                Shot(w, "light/workflow-shift-close");
+                ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Dark); // never saved
+                await Settle(400);
+                Shot(w, "dark/workflow-shift-close");
+                ThemeManager.Apply(PrimaryShades.DefaultHex, Utility.ThemeMode.Light);
+                await Settle(400);
+                Press((Button)w.FindName("BtnSave"));
+                await Settle(1_000);
+                pdf = await FileAfter("*.pdf", () => Press((Button)w.FindName("BtnPdf")));
+            }
+            finally { w?.Close(); }
+        });
+        Press(close);
+        await Settle(300);
+        foreach (var (step, ok, note) in checks) Step(flow, step, ok, note);
+        var counts = await svc.Counts(today, today);
+        Step(flow, "الجرد يُحفظ بفرقه", counts.Count == countsBefore + 1 && counts[0].DifferenceIqd == -500,
+            $"{counts.Count} counts, difference {counts.FirstOrDefault()?.DifferenceIqd}");
+        Step(flow, "ملخص الوردية PDF", pdf is not null, pdf is null ? "no file" : Path.GetFileName(pdf));
+
+        SD.Main!.OpenPage(SM.Find("rep-accounts")!);
+        await Until(() => SD.Main.CurrentPage is PageReports { IsLoaded: true }, 10_000);
+        var reports = (PageReports)SD.Main.CurrentPage!;
+        await reports.ShowReport(ReportKind.CashCounts, DateTime.Today, DateTime.Today);
+        var grid = (DataGrid)reports.FindName("ResultGrid");
+        await Until(() => grid.Items.Count > 0, 10_000);
+        var headers = grid.Columns.Where(c => c.Visibility == Visibility.Visible).Select(c => c.Header?.ToString() ?? "").ToList();
+        Step(flow, "تقرير جرد الصناديق", grid.Items.Count == counts.Count && headers.Contains(Lang.Col_DifferenceIqd),
+            $"{grid.Items.Count} rows; {string.Join(" | ", headers)}");
+        Shot(SD.Main!, "light/workflow-cash-counts");
+    }
+
+    /// <summary>The settings' additions are there: the credit limit's choice, the backup folder and the number of copies kept.</summary>
+    private async Task SettingsAdditionsFlow()
+    {
+        const string flow = "الإعدادات: حد الدين والنسخ التلقائي";
+        SD.Main!.OpenPage(SM.Find("settings")!);
+        await Until(() => SD.Main.CurrentPage is FrameworkElement { IsLoaded: true }, 10_000);
+        var page = (FrameworkElement)SD.Main.CurrentPage!;
+        await Settle(800);
+        var refuse = (CheckBox)page.FindName("ChkRefuseCredit");
+        Step(flow, "خيار رفض البيع فوق الحد", refuse.IsVisible && refuse.IsChecked == false, $"{refuse.IsVisible} {refuse.IsChecked}");
+        var keep = (ComboBox)page.FindName("CmbAutoBackupKeep");
+        var folder = (TextBox)page.FindName("TxtAutoBackupFolder");
+        Step(flow, "مجلد النسخ وعددها", keep.IsVisible && keep.Items.Count == 4 && keep.SelectedValue is 7 && folder.IsVisible,
+            $"{keep.Items.Count} choices, {keep.SelectedValue}");
+        refuse.BringIntoView();
+        await Settle(300);
+        Shot(SD.Main!, "light/workflow-settings-additions");
     }
 
     private static string FieldName(TextBox box)

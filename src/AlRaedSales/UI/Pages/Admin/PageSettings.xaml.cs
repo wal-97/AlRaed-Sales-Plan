@@ -56,9 +56,52 @@ public partial class PageSettings : UserControl
             new Choice<int>(0, Lang.AutoBackup_Off), new Choice<int>(1, Lang.AutoBackup_Daily), new Choice<int>(7, Lang.AutoBackup_Weekly),
         };
         CmbAutoBackup.SelectedValue = AutoBackup.Choices.Contains(s.AutoBackupDays) ? s.AutoBackupDays : 0;
+        CmbAutoBackupKeep.ItemsSource = AutoBackup.KeepChoices.Select(n => new Choice<int>(n, string.Format(Lang.AutoBackup_KeepCopies, n))).ToList();
+        CmbAutoBackupKeep.SelectedValue = AutoBackup.KeepChoices.Contains(s.AutoBackupKeep) ? s.AutoBackupKeep : 7;
+        TxtAutoBackupFolder.Text = s.AutoBackupFolder ?? "";
         _loading = false;
         TxtLastAutoBackup.Text = s.LastAutoBackup is { } at
             ? string.Format(Lang.AutoBackup_Last, at.ToString("yyyy/MM/dd HH:mm", AppCulture.Culture)) : "";
+    }
+
+    private void AutoBackupKeep_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || Headless.Active || CmbAutoBackupKeep.SelectedValue is not int keep) return;
+        LocalSettings.Update(s => s.AutoBackupKeep = keep);
+        SD.Notify(Lang.Msg_Saved, NotifyKind.Success);
+    }
+
+    private void AutoBackupFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (Exporter.AskFolder(TxtAutoBackupFolder.Text) is not { } folder) return;
+        TxtAutoBackupFolder.Text = folder;
+        SaveAutoBackupFolder();
+    }
+
+    private void AutoBackupFolder_LostFocus(object sender, RoutedEventArgs e) => SaveAutoBackupFolder();
+
+    /// <summary>Keeps the typed or chosen folder for this machine (empty: the server's backup folder).</summary>
+    private void SaveAutoBackupFolder()
+    {
+        if (_loading || Headless.Active) return;
+        var folder = string.IsNullOrWhiteSpace(TxtAutoBackupFolder.Text) ? null : TxtAutoBackupFolder.Text.Trim();
+        if (folder == LocalSettings.Load().AutoBackupFolder) return;
+        LocalSettings.Update(s => s.AutoBackupFolder = folder);
+        SD.Notify(Lang.Msg_Saved, NotifyKind.Success);
+    }
+
+    private async void AutoBackupNow_Click(object sender, RoutedEventArgs e)
+    {
+        // The smoke check never writes this machine's settings, and a scheduled copy writes the time it ran.
+        if (Headless.Active) { SD.Notify(Lang.Msg_AutoBackupStarted, NotifyKind.Info); return; }
+        SaveAutoBackupFolder();
+        BtnAutoBackupNow.IsEnabled = false;
+        try
+        {
+            SD.Notify(Lang.Msg_AutoBackupStarted, NotifyKind.Info);
+            if (await AutoBackup.RunNow()) ShowAutoBackup();
+        }
+        finally { BtnAutoBackupNow.IsEnabled = true; }
     }
 
     private void AutoBackup_Changed(object sender, SelectionChangedEventArgs e)
@@ -134,6 +177,7 @@ public partial class PageSettings : UserControl
         TxtStorePhone.Text = store.Phone ?? "";
         TxtStoreAddress.Text = store.Address ?? "";
         TxtStoreFooter.Text = store.InvoiceFooter ?? "";
+        ChkRefuseCredit.IsChecked = store.RefuseOverCreditLimit;
         ShowLogo(store.Logo);
     }
 
@@ -194,7 +238,7 @@ public partial class PageSettings : UserControl
             var r = await SD.Get<StoreProfileDataServices>().Save(new StoreProfile
             {
                 Name = TxtStoreName.Text, Phone = TxtStorePhone.Text, Address = TxtStoreAddress.Text, InvoiceFooter = TxtStoreFooter.Text,
-                Logo = _logo,
+                Logo = _logo, RefuseOverCreditLimit = ChkRefuseCredit.IsChecked == true,
             });
             if (!SD.Report(r)) return;
             SD.Main?.RefreshStore();

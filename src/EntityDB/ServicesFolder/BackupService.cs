@@ -81,14 +81,14 @@ public sealed class BackupService(AppDbContextFactory factory, UserContext ctx)
     }
 
     /// <summary>
-    /// The scheduled copy (&lt;database&gt;_auto_&lt;time&gt;.bak in the default folder); only the newest
-    /// <paramref name="keep"/> scheduled copies are kept. Backups taken by hand are never removed.
+    /// The scheduled copy (&lt;database&gt;_auto_&lt;time&gt;.bak in <paramref name="folder"/>, or the default folder when it is
+    /// empty); only the newest <paramref name="keep"/> scheduled copies are kept there. Backups taken by hand are never removed.
     /// </summary>
     [Exempt("asked for by this machine's own schedule and run at whoever's sign-in: it only writes a verified backup, never restores")]
-    public async Task<Result<string>> AutoBackup(int keep = 7)
+    public async Task<Result<string>> AutoBackup(int keep = 7, string? folder = null)
     {
-        var r = await BackupAs(null, "_auto");
-        if (r.IsOk) await PruneAuto(r.Value!, keep);
+        var r = await BackupAs(folder, "_auto");
+        if (r.IsOk) await PruneAuto(r.Value!, Math.Clamp(keep, 1, 100));
         return r;
     }
 
