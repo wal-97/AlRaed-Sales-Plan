@@ -19,7 +19,9 @@ public sealed class CashBoxSalesDataServices(AppDbContextFactory factory, UserCo
     {
         ctx.Require(Permissions.ReportsView);
         using var db = factory.Create();
-        var boxes = await db.Accounts.AsNoTracking().Where(a => a.Kind == AccountKind.CashBox)
+        // The employees' boxes only: the main cash box is not listed.
+        var boxes = await db.Accounts.AsNoTracking()
+            .Where(a => a.Kind == AccountKind.CashBox && a.SystemCode != SystemAccounts.MainCashBox)
             .OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync();
         var documents = await SalesOn(db, date).ToListAsync();
         var totals = documents.GroupBy(d => d.CashBoxId!.Value)

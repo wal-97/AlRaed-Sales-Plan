@@ -51,7 +51,13 @@ public class CashBoxSalesDataTests : BooksTest
             await db.SaveChangesAsync();
         }
 
-        var total = Assert.Single(await Svc<CashBoxSalesDataServices>().TotalsByCashBox(date), row => row.CashBoxId == CashBox);
+        var rows = await Svc<CashBoxSalesDataServices>().TotalsByCashBox(date);
+        await using (var db = Factory.Create())
+        {
+            var main = await db.Accounts.Where(a => a.SystemCode == SystemAccounts.MainCashBox).Select(a => a.Id).SingleAsync();
+            Assert.DoesNotContain(rows, row => row.CashBoxId == main);
+        }
+        var total = Assert.Single(rows, row => row.CashBoxId == CashBox);
         Assert.Equal(500m, total.TotalIqd);
         Assert.Equal(8m, total.TotalUsd);
 

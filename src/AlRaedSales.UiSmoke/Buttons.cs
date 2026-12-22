@@ -436,6 +436,21 @@ internal sealed partial class Child
     }
 
     /// <summary>A screen's export bar pressed when its grid has rows (an empty grid has nothing to export, and says so).</summary>
+    /// <summary>The cash box balances list the employees' boxes only: an employee box is listed, the main box is not.</summary>
+    private async Task CashBoxBalancesScreen()
+    {
+        var accounts = SD.Get<AccountDataServices>();
+        var employeeBox = (await accounts.Save(new Domain.Models.Account { Name = "صندوق موظف تجريبي", Kind = Utility.AccountKind.CashBox })).Value;
+        var main = (await accounts.GetBySystemCode(Domain.Models.SystemAccounts.MainCashBox))!.Id;
+        SD.Main!.OpenPage(SM.Find("cashbox-balances")!);
+        var grid = (DataGrid)((FrameworkElement)SD.Main.CurrentPage!).FindName("CashBoxesGrid");
+        await Until(() => grid.Items.Count > 0, 10_000);
+        var ids = grid.Items.Cast<object>().Select(r => (int)r.GetType().GetProperty("Id")!.GetValue(r)!).ToList();
+        Record("cashbox-balances", Lang.Nav_CashBoxBalances, ids.Contains(employeeBox) && !ids.Contains(main),
+            $"{ids.Count} boxes, employee listed={ids.Contains(employeeBox)}, main listed={ids.Contains(main)}");
+        await ExportScreen("cashbox-balances", "CashBoxesGrid");
+    }
+
     private async Task ExportScreen(string menu, string gridName, Func<Task>? prepare = null)
     {
         SD.Main!.OpenPage(SM.Find(menu)!);
@@ -525,7 +540,7 @@ internal sealed partial class Child
         await ExerciseExport("debt-aging", (ExportBar)report.FindName("ExportBar"), grid);
 
         await ExportScreen("suppliers", "ListGrid");
-        await ExportScreen("cashbox-balances", "CashBoxesGrid");
+        await CashBoxBalancesScreen();
         await ExportScreen("plan-due", "DuesGrid");
         await ExportScreen("users", "ListGrid");
         await ExportScreen("rates", "ListGrid");
