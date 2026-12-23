@@ -3499,4 +3499,7 @@ F9  الدفع في القوائم</value>
   <data name="Rep_ShowFigures" xml:space="preserve">
     <value>إظهار الأرقام</value>
   </data>
+  <data name="CashBoxBalances_NoBoxes" xml:space="preserve">
+    <value>لا توجد صناديق موظفين. الصندوق الرئيسي لا يظهر هنا؛ أضف صندوقاً لكل موظف من الحسابات ← الصناديق، واربطه به من المستخدمين.</value>
+  </data>
 </root>

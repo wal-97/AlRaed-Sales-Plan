@@ -440,13 +440,25 @@ internal sealed partial class Child
     private async Task CashBoxBalancesScreen()
     {
         var accounts = SD.Get<AccountDataServices>();
+        // Before any employee box: the list says so (the main box alone is never listed).
+        SD.Main!.OpenPage(SM.Find("cashbox-balances")!);
+        var before = (FrameworkElement)SD.Main.CurrentPage!;
+        await Settle(800);
+        var emptyNote = (FrameworkElement)before.FindName("BoxesEmpty");
+        var noBoxes = ((DataGrid)before.FindName("CashBoxesGrid")).Items.Count == 0;
+        Record("cashbox-balances", Lang.CashBoxBalances_NoBoxes.Split('.')[0], !noBoxes || emptyNote.IsVisible,
+            noBoxes ? $"empty note shown={emptyNote.IsVisible}" : "boxes already listed");
+        var tab = SD.Main.Tabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, before));
+        SD.Main.TabCloseForSmoke(tab);
+        await Settle(200);
         var employeeBox = (await accounts.Save(new Domain.Models.Account { Name = "صندوق موظف تجريبي", Kind = Utility.AccountKind.CashBox })).Value;
         var main = (await accounts.GetBySystemCode(Domain.Models.SystemAccounts.MainCashBox))!.Id;
         SD.Main!.OpenPage(SM.Find("cashbox-balances")!);
         var grid = (DataGrid)((FrameworkElement)SD.Main.CurrentPage!).FindName("CashBoxesGrid");
         await Until(() => grid.Items.Count > 0, 10_000);
+        var shownNote = ((FrameworkElement)((FrameworkElement)SD.Main.CurrentPage!).FindName("BoxesEmpty")).IsVisible;
         var ids = grid.Items.Cast<object>().Select(r => (int)r.GetType().GetProperty("Id")!.GetValue(r)!).ToList();
-        Record("cashbox-balances", Lang.Nav_CashBoxBalances, ids.Contains(employeeBox) && !ids.Contains(main),
+        Record("cashbox-balances", Lang.Nav_CashBoxBalances, ids.Contains(employeeBox) && !ids.Contains(main) && !shownNote,
             $"{ids.Count} boxes, employee listed={ids.Contains(employeeBox)}, main listed={ids.Contains(main)}");
         await ExportScreen("cashbox-balances", "CashBoxesGrid");
     }

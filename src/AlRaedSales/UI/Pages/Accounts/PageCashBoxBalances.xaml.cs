@@ -49,6 +49,7 @@ public partial class PageCashBoxBalances : UserControl
         CashBoxesGrid.ItemsSource = balances.Select(r => new CashBoxBalanceView(r.CashBoxId, r.CashBoxName,
             Money(r.TotalIqd, Currency.IQD), Money(r.TotalUsd, Currency.USD),
             Money(r.BalanceIqd, Currency.IQD), Money(r.BalanceUsd, Currency.USD))).ToList();
+        BoxesEmpty.Visibility = balances.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         _summaryIqd = balances.Sum(r => r.TotalIqd);
         _summaryUsd = balances.Sum(r => r.TotalUsd);
         if (DetailsView.Visibility != Visibility.Visible) TxtTotals.Text = TotalsText(_summaryIqd, _summaryUsd);
